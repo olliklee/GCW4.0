@@ -32,9 +32,11 @@ Stand 2026-12-01: **22 Annahmen, 21 Fragen (20 entschieden, 1 zurückgezogen), 6
 | A-19 | `longId` wird heute aus `runtimeType` gebildet (Review m9); im Web-Release kann der Name minifiziert sein. Die Migration ordnet Favoriten/Verlauf über Tool-ID und Aliase zu, nicht über `longId`. | Alte Web-Favoriten könnten ohne Mapping verloren gehen; ein Mapping-Test ist Pflicht. |
 | A-20 | **1.182 Registry-Einträge = 1.056 Tools + 118 Selections + 8 App-Seiten.** Die Doku nutzt diese Zählung; „1.182 Tools“ ist überzeichnet. | Wenn Selections als Tools gezählt werden, ändern sich 501-Anteile und Migrationszahlen. |
 | A-21 | **CI-Runner: Woodpecker** (Codeberg-Standard); im Prototyp bestätigen. Fallback: Forgejo Actions. | Wenn Woodpecker nicht verfügbar ist, ändert sich nur die YAML-Technik, nicht die Stages. |
-| A-22 | **Job-Registry im Server ist RAM-basiert** (TTL 10 min, 2 gleichzeitige Jobs, kein Neustart-Überleben). | Wenn Jobs persistiert oder horizontal skaliert werden müssen, kommt ein Speicher/Queue-Adapter hinzu; die Tool-Logik ändert sich nicht. |
+| A-22 | **Job-Registry im Server ist RAM-basiert** (TTL 10 min, 2 gleichzeitige Jobs, kein Neustart-Überleben). | Wenn Jobs persistiert oder horizontal skaliert werden müssen, kommt ein Speicher/Queue-Adapter hinzu; die Tool-Logik ändert sich nicht. Seit [ADR-0053](adr/ADR-0053-server-isolate.md) läuft jeder Job in einem eigenen Isolate (`GCW_ISOLATE`); der Zustand (Job-Tabelle, `partial`, `output`) bleibt im Server-Isolate im RAM, ein Neustart verliert ihn weiterhin. |
 | A-23 | **Strenge Eingabeschlüssel gelten auch für Deeplinks** (ADR-0041, TOOL-041): Ein Link mit unbekanntem Parameter öffnet das Tool, der Lauf meldet `error_field_unknown`. | Wenn alte Links mit Zusatzparametern weiter funktionieren müssen, filtert der Router bekannte Altparameter vor dem Lauf. |
 | A-24 | **Weitere Feldarten bei Bedarf** (ADR-0042, DELTA-032): Datum/Zeit, Farbe, Datei, Textliste und Schlüssel-Wert-Liste werden ergänzt, sobald das erste migrierte Tool sie braucht. | Wenn die Pilotmigration früher viele davon braucht: vor der Migration ergänzen. |
+| A-25 | **Standardwerte des Aufräumens** (ADR-0043, STATE-041): Verlauf `keepDays` 30 / `keepEntries` 0, Zwischenablage `keepDays` 7 / `keepEntries` 0 (0 = aus). | Standardwerte in STATE-041, Einstellungen und Tests anpassen. |
+| A-26 | **Zeitpunkt des Aufräumens** (STATE-042): beim App-Start und nach Änderung der Einstellung, nicht bei jedem Hinzufügen. | Aufrufstellen im Host und `*_cleanup_test.dart` anpassen. |
 
 ## 2. Fragen an die Maintainer
 
@@ -180,7 +182,7 @@ Begründung (Quellen, abgerufen 2026-11-30):
 - Nur eine echte Paketgrenze macht „flutterfrei" prüfbar; Ordnerdisziplin allein verhindert keinen
   transitiven Flutter-Import (P2).
 
-Warum nicht vier Pakete: `ui_kit` wird nur von der App genutzt; eine eigene Versionierung bringt dem
+Warum nicht vier Pakete: der Ordner `ui_kit/` (kein Dart-Paket) wird nur von der App genutzt; eine eigene Versionierung bringt dem
 Server nichts (Option B verworfen). Warum nicht ein Paket: P2 bliebe Papier (Option C verworfen).
 
 Folgen:
@@ -264,8 +266,8 @@ Englisch ist Fallback. UI-Tests laufen auf Englisch, Logiktests ohne Locale (ADR
 
 ### Q-20 · Bytes im Server – **entschieden (2026-12-01)**
 
-Entscheidung: **Bytes erlaubt, bis 1 MB base64, nur bei explizit `exposed` Tools.** Größere/streaming-
-Dateien sind `omitted` (404, ADR-0030). BUILD-022, ADR-0020.
+Entscheidung: **Bytes erlaubt, nur bei explizit `exposed` Tools.** Streaming-Dateien sind `omitted`
+(404, ADR-0030). BUILD-022, ADR-0020. Die frühere Grenze „1 MB base64“ entfällt (Maintainer 2026-12-02, ADR-0043).
 
 ### Q-21 · Ort des Prototyps und Kommentarsprache – **entschieden (2026-12-02, Maintainer)**
 Entscheidung: Kommentare im Prototyp bleiben **Deutsch** (Maintainer). Der Ordner bleibt `prototype/` (Standard ohne Gegenantwort).
@@ -295,3 +297,47 @@ Formale Fragen sind geschlossen (Q-11/Q-20 entschieden, Q-18 zurückgezogen). De
 Annahme A-21 (Woodpecker) festgehalten und wird im Prototyp bestätigt. Die redaktionelle
 `MUSS NICHT`/`DARF NICHT`-Vereinheitlichung ist erledigt. Alle Spikes S-1…S-10 sind bestanden; offen
 sind nur Plattformdetails (iOS-Flavors, Web-Jobs im Browser).
+
+## Offen nach Maintainer-Review 2026-12-02 (ADR-0043)
+
+| Nr. | Frage / Annahme | Auswirkung bei Irrtum |
+|---|---|---|
+| Q-24 | **entschieden 2026-12-02** (Maintainer): Aufbewahrung von App-Zwischenablage und Verlauf nach Nutzereinstellung `keepDays`/`keepEntries` (0 = aus), siehe ADR-0043, STATE-041/042. Standardwerte und Zeitpunkt: A-25, A-26 (ANNAHME). | Standardwerte/Zeitpunkt anpassen (STATE-041/042). |
+| Q-25 | **entschieden 2026-12-02** (Maintainer: „ja, keine Begrenzung“): keine Tab-Obergrenze (UI-Spec ST-105/111 nennt 20, Abweichung in `ui-abgleich.md`); STATE-016 bleibt ENTFALLEN, Tabs werden nie aufgeräumt. | – |
+| Q-26 | **Server-Jobs** (JOB-019/024: 2 parallele Jobs, 10 min Aufbewahrung, 429) sind Betriebsschutz, kein Datenlimit. Annahme: bleibt. | JOB-019/024, BUILD-013 ändern. |
+| Q-27 | **Fachliche Grenzen** der Zahlenfolgen (`maxIndex`, `maxDigits`, ADR-0017) und das Job-Zeitlimit (JOB-021) sind Rechengrenzen, keine Datenlimits. Annahme: bleiben. | ADR-0017, EXT/CHK-011 ändern. |
+| Q-28 | **Spike S-13** (volle Browser-Quota: Fehlerpfad, Anzeige) ist geplant, nicht ausgeführt. | Fehlerdialog für Schreibfehler später festlegen. |
+| Q-29 | **Capabilities:** welche realen Plattformunterschiede es gibt, ist **unverifiziert** (bekannt: Standort/Berechtigung, Audio/MIDI, Dateizugriff). Kamera, Mikrofon: nicht genutzt; Teilen/QR läuft auch auf Desktop. | Capability-Liste (ARC-015/028) anpassen. |
+
+## Offen nach R6 Schritt 3 (ADR-0044–0050) [R6-S3]
+| Nr. | Frage / Annahme | Auswirkung bei Irrtum |
+|---|---|---|
+| A-27 | **ANNAHME** Lauf-Schwellen: 500 ms (Fortschritt sichtbar), 2 s Hartgrenze, zwei langsame Läufe in Folge, 250 ms Entprellung; nur **beendete** Läufe (done/error) zählen. Startwerte aus S-12, nicht kalibriert (ein Rechner, kein Gerätemix). | `RUN-013/021/023` anpassen; Kalibrierung per Nutzertest. |
+| A-28 | **ANNAHME** Server wartet `GCW_RUN_SYNC_MS` = 500 ms, bevor ein Lauf zum Job (`202`) wird. | `BUILD-028`/`RUN-028` Standardwert ändern. |
+| A-29 | **ANNAHME** Der Tool-Autor schreibt den engen Rückgabetyp `FutureOr<Result<ToolOutput>>` (oder `Stream<RunEvent>`); der Controller bleibt bei `FutureOr<Object>` (wie S-12). | RUN-001, Prototyp-Signaturen. |
+| A-30 | **ANNAHME** Ein Pilot-Tool in V5 (`tools/<id>/logic`+`ui`) genügt zur Erprobung; V5 wird nicht Standard, bevor S-14 gemessen ist. | `TOOL-046/047`, ADR-0045. |
+| A-31 | **ANNAHME** `CustomBody`: Richtwert „wenige“ statt harter Grenze „≤ 15“; keine Testgrenze (Maintainer: keine Größen-/Mengenlimits). | BODY-007 zur Pflicht machen. |
+| A-32 | **ANNAHME** „Alles kopieren“ bei `SectionsOutput` = Abschnitts-`copy` durch Leerzeile getrennt, ohne Beschriftung. | OUT-005. |
+| A-33 | **ANNAHME** Bildhafte Ausgaben ohne Textform haben `copy == null`; der Kopieren-Knopf entfällt (Speichern/Teilen bleiben). | OUT-006. |
+| A-34 | **ANNAHME** Die Tab-Vorschau-Funktion liegt am `Tool` (`run.dart`), nicht an `ToolDefinition` (Definition = nur Daten, TOOL-023). Abweichung vom Auftrag „ToolDefinition.preview“. | TOOL-052, NAV-031; sonst Definition mit Funktion im Startbundle. |
+| A-35 | **ANNAHME** `resultPreview` (display-Text) wird im Tab-Record mitgespeichert; fehlt er, bleibt die Zeile leer/„berechnet …“. Das Sheet startet nie einen Lauf. | STATE-044, NAV-031. |
+| A-36 | **ANNAHME** Link/Teilen trägt nur das oberste Tool; ein per `OpenToolAction` geöffnetes Kind zählt als Nutzung (Verlauf, „Zuletzt“, Zähler). | NAV-027/028. |
+| A-37 | **ANNAHME** Binärdaten zwischen Tools laufen als `AssetRef` auf einen Sitzungsspeicher (RAM, je Tab), nicht serialisiert. **[R6-S6b-B belegt, ADR-0052]** Im Prototyp: `AssetRef`/`AssetStore` in `gcw_core/lib/src/files.dart`, Sitzungsspeicher je Tab (`TabSnapshot.assets`); Abweichung: Das Ziel bekommt die Datei über `OpenToolAction.values` (Feld-ID), es gibt kein getrenntes `assets`-Feld. `ToolAssetSlot` bleibt nur UI-Spec. | NAV-029, NAV-035–039; Datei-/Bild-Tools. |
+| A-38 | **ANNAHME** „Menü“ als fünftes Ziel der unteren Leiste ist ein **Experiment**; Passen bei 360 dp/Textskala 3.0 und die M3-Vereinbarkeit sind **nicht verifiziert**. Rückfall: Menü oben. | NAV-033. |
+| A-39 | **ANNAHME** `TableOutput.copy` = TSV mit Kopfzeile; `Koordinate` kopiert im Standardformat der Einstellungen. | OUT-006. |
+| A-40 | **ANNAHME** `SharedPreferencesWithCache` ohne `allowList` (dynamische Schlüssel `v1/tabs/<id>`). | STATE-045. |
+| A-41 | **ANNAHME** Hook-Namen `encodeHook`/`sortHook` für `SymbolTableBody`; die 8 Sonderverschlüsselungen und 3 Sortierungen stammen aus der Zählung im Bestand (`lib/tools/symbol_tables/…`), nicht je Tabelle geprüft. | BODY-010. |
+| A-43 | **ANNAHME** [R6-S6b] Views und Maler liegen in einem **gespiegelten App-Ordner** `gcw_app/lib/tools/<kategorie>/<id>/{view,painter}.dart` (gleiche Kategorie/ID wie im Kern) statt im Kern-Ordner; der eine Generator `gcw_core/tool/gen.dart` erzeugt auch `custom_views.g.dart`. Irrtum (Maintainer will die View physisch im Kern-Ordner): V5 (ADR-0045) oder Generator-Kopie nötig; der Vertrag `createView()`/`createPainter()` bleibt gleich, nur Ort und Generatorpfad ändern sich. | ADR-0051, BODY-012/014. |
+| A-44 | **ANNAHME** [R6-S6b] Die 8 bildproduzierenden Sonderverschlüsselungen des Bestands (`special_encryption_painters/`) lassen sich als `encodeHook` (Text → Folge, Kern) **plus** `SymbolPainterBuilder` (Folge → Bild, UI) zerlegen. Nicht je Maler geprüft; braucht ein Maler Daten, die nicht in `SymbolEntry`/`config` passen (z. B. Größen, Farben je Eingabezeichen), wird `SymbolPaintRequest` um ein JSON-Feld erweitert (neue Regel, kein Umbau). | ADR-0051, BODY-014. |
+| A-45 | **ANNAHME** [R6-S6b-B] Die Dateiauswahl ist im Prototyp **nicht verdrahtet** (UnwiredFilePicker); ein Paket (z. B. file_picker) kommt später hinter FilePickerPort. Die Checkliste 5.6 ist dafür nicht durchlaufen. Bei Irrtum: nur der Wrapper ändert sich. | UI-029, ADR-0011. |
+| A-46 | **ANNAHME** [R6-S6b-B] Der Sitzungsspeicher je Tab hat **keine Summengrenze**; nur FileFieldKind.maxBytes begrenzt eine Datei. Bei Irrtum (RAM-Druck, Web): Grenze je Tab/App und Hinweis ergänzen. | NAV-036/037. |
+| A-47 | **ANNAHME** [R6-S6b-B] Nach „Abbrechen“ durch den Nutzer verwirft die UI das Teilergebnis (wie idle); der Server behält partial im Job. Bei Irrtum: RunState.partial bei cancelled behalten, GcwRunArea anpassen. | RUN-032/033. |
+| A-48 | **ANNAHME** [R6-S6b-B] Server-Dateien als Base64 im JSON; Startwerte 1 MiB je Dateifeld (maxBytes) und 2 MiB je Body (GCW_MAX_BODY_BYTES), kein Streaming. Bei Irrtum (große Dateien): multipart oder Streaming. | BUILD-029/030. |
+| A-49 | **ANNAHME** [R6-S6b-B] BinaryOutput hat im Prototyp weder „Speichern“ noch „Teilen“ (A-33 verspricht beides); dafür braucht es einen Schreib-Port. | OUT-011. |
+| A-50 | **ANNAHME** [R6-S6b-C] Die Startkosten eines Isolate-Laufs (gemessen ≈ 0,4–0,6 ms, Windows, Dart 3.14, ADR-0053) gelten auch auf den Zielsystemen des Servers (Linux-Container, andere CPUs). Bei Irrtum (> 10 ms): Isolate nur für Tools mit `timeLimit`/`manual` (Option B) oder Pool. | RUN-034, `isolate_test.dart` („Startkosten“). |
+| A-51 | **ANNAHME** [R6-S6b-C] Unbeförderte Läufe (innerhalb von `GCW_RUN_SYNC_MS`) brauchen im Prototyp keine Obergrenze für gleichzeitige Isolates; Schutz ist der Betrieb hinter einem Proxy mit Rate-Limit (BUILD-014). Bei Irrtum: Semaphor in `JobRegistry.start` (429). | ADR-0053, RUN-034. |
+| A-52 | **ANNAHME** [R6-S6b-C] Alle Eingabe- und `ToolOutput`-Typen bleiben über Isolate-Grenzen sendbar (keine Closures, keine Handles). Bei Irrtum: neuer Typ liefert einen sendbaren Ersatz oder das Tool läuft ohne Isolate. | RUN-036; Test deckt nur die heutigen Tools. |
+| Q-30 | **Spike S-14** (Workspace mit 100/400/800 `logic`/`ui`-Paaren: `pub get`, Analyse, IDE, Server ohne Flutter) wann? **Empfehlung/Standard:** erst bei Pilot-Erfolg oder > ca. 15 `CustomBody`-Tools; Auftrag nicht in dieser Runde. | ADR-0045; V5 bleibt Ausnahme. |
+| Q-31 | **ENTSCHIEDEN (Maintainer):** Grenze niedriger als die harte Kapazität (2.953 Bytes, V40-L). **ANNAHME A-42:** benannte Konstante `qrMaxBytes = 1.000` (≈ Version 25–26, gut scanbar); nach Gerätetest anpassbar. | NAV-032. |
+| Q-32 | **Persistenz-Migration:** Wie bildet `migrateLegacy…` das Präfix `flutter.` auf Android/iOS/Web ab? An echten 3.x-Daten prüfen (Schritt 4). **Standard:** vor dem Löschen alter Schlüssel prüfen (STATE-046). | ADR-0050. |
+| Q-33 | **ENTSCHIEDEN (Maintainer): nein.** Kein Zurückschalten auf live in der Sitzung; nur Tool-Neustart/neuer Tab. | RUN-024. |

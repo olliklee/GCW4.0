@@ -45,15 +45,36 @@ umgebaut werden; sie werden bei Gelegenheit umgestellt.
 | TEST-016 | Architekturtests MÜSSEN Importregeln, Klassenlisten, Generat-Drift, Assets und `.gitignore` prüfen. | Q1, Q4 | `architecture_test.dart` |
 | TEST-017 | Der generische Smoke-Test MUSS alle Tools über `examples` öffnen und Ergebnis/Fehler prüfen; Einzeltests ergänzen nur Sonderfälle. | Q2 | `smoke_test.dart` |
 | TEST-018 | Jede Testdatei MUSS auf `_test.dart` enden und von `dart test`/`flutter test` gefunden werden. | Q3 | `test_layout_test.dart` |
-| TEST-019 | Job-Tools MÜSSEN mit einem Stream-Test geprüft werden: Fortschritt, genau ein `JobDone`/`JobFailed`, Abbruch ohne Folgeereignisse und Zeitlimit. | Q2, ADR-0034 | `job_test.dart` |
+| TEST-019 | ENTFALLEN (siehe TEST-031): Lauf-Tests statt Job-Stream-Tests. | Q2, ADR-0044 | – |
 | TEST-020 | UI-Tests MÜSSEN auf Englisch laufen; Logiktests MÜSSEN ohne Localizations/Locale auskommen. | Q2/Q3, ADR-0032 | `test_env_test.dart` |
-| TEST-021 | Ein Job-Test MUSS `runJob` direkt konsumieren und Ereignisse sammeln; echte Wartezeiten über 50 ms je Fall sind unzulässig. | Q2, ADR-0034 | `job_test.dart` |
-| TEST-022 | Widget-Tests für Jobs MÜSSEN einen `FakeJobRunner` mit `StreamController<JobEvent>` injizieren; echte Isolates sind im Widget-Test unzulässig. | Q2, ADR-0009/0034 | `job_ui_test.dart` |
-| TEST-023 | `GcwJobArea` MUSS alle vier Anzeigezustände und den Abbruch testen; Goldens nur für `running` (mit/ohne `total`). | Q2, ADR-0034 | `golden_test.dart` |
-| TEST-024 | Server-Job-Tests MÜSSEN `runJob` durch einen geskripteten Stream ersetzen und 202 → running → done, DELETE → cancelled, zweites DELETE → 409 prüfen. | P2, ADR-0034 | `api_job_test.dart` |
-| TEST-025 | Der echte Isolate-Adapter MUSS genau einen Integrationstest mit Tag `isolate` haben (Nachtlauf), der Ereignisse und Abbruch belegt. | Q2, ADR-0034 | `isolate_runner_test.dart` |
+| TEST-021 | ENTFALLEN (siehe TEST-031): kein `runJob`. | Q2, ADR-0044 | – |
+| TEST-022 | ENTFALLEN (siehe TEST-032): `FakeRunController`. | Q2, ADR-0044 | – |
+| TEST-023 | ENTFALLEN (siehe TEST-033): `GcwRunArea`. | Q2, ADR-0044 | – |
+| TEST-024 | ENTFALLEN (siehe TEST-034): Server-Lauf-Tests. | P2, ADR-0044 | – |
+| TEST-025 | ENTFALLEN (siehe TEST-035): Isolate-Adapter ist optional. | Q2, ADR-0044 | – |
 | TEST-026 | **Neue oder inhaltlich geänderte** Falltabellen MÜSSEN typisiert sein (Record oder Klasse). Bestehende `Map`-Tabellen dürfen unverändert bleiben und werden nur bei Gelegenheit umgestellt; ein Massenumbau ist nicht gefordert. | Q3 | Review |
 | TEST-027 | Jeder Tabelleneintrag MUSS ein eigener `test(...)`/`testWidgets(...)` sein; ein einzelner Test mit interner Schleife über alle Fälle ist unzulässig. | Q3 | `test_layout_test.dart` |
 | TEST-028 | Der Testname MUSS Fall und Erwartung knapp nennen (z. B. `A+B -> 23`), nicht die ganze Eingabe serialisieren. | Q3 | Review |
 | TEST-029 | Widget-Fälle SOLLEN `testWidgets(..., variant: ValueVariant<T>)` nutzen, damit Flutter je Variante Baum und Zustand zurücksetzt. | Q2 | Review |
 | TEST-030 | Falltabellen über ~100 Zeilen SOLLEN als `*_cases.dart` neben dem Test liegen; diese Datei enthält Daten und Hilfsfunktionen, keine `expect`-Aufrufe. | Q3 | Review |
+
+## 5. R6 Schritt 3: Lauf-, Ausgabe- und Tab-Tests (ADR-0044 bis ADR-0049)
+
+| ID | Regel | Bezug | Prüfweg |
+|---|---|---|---|
+| TEST-031 | Der `RunController` MUSS mit `fake_async` getestet werden: sync-Wert ohne sichtbaren Zwischenzustand, `runningVisible` nach 500 ms, Abbruch ohne Fortschrittsschritte, genau ein `RunDone`/`RunError`, nur der neueste Lauf schreibt; echte Wartezeiten über 50 ms je Fall sind unzulässig. | Q2, ADR-0044 | `run_controller_test.dart` |
+| TEST-032 | Widget-Tests für Läufe MÜSSEN einen `FakeRunController` mit `StreamController<RunEvent>` injizieren; echte Isolates sind im Widget-Test unzulässig. | Q2, ADR-0044 | `run_area_test.dart` |
+| TEST-033 | `GcwRunArea` MUSS alle Zustände aus RUN-026 und den Abbruch testen; Goldens nur für `runningVisible` (mit/ohne `total`). | Q2, ADR-0044 | `golden_test.dart` |
+| TEST-034 | Server-Lauf-Tests MÜSSEN einen geskripteten Lauf nutzen und `200` (innerhalb `GCW_RUN_SYNC_MS`), `202` → running → done, `DELETE` → cancelled, zweites `DELETE` → 409 prüfen. | P2, ADR-0044 | `api_run_test.dart` |
+| TEST-035 | Wird ein Isolate-Adapter gebaut (RUN-010), SOLL er genau einen Integrationstest mit Tag `isolate` haben (Nachtlauf). | Q2, ADR-0044 | `isolate_runner_test.dart` |
+| TEST-036 | Kooperativer Abbruch und Timer-Fluss (RUN-007) MÜSSEN auf VM **und** Web (`dart test -p chrome`) getestet werden. | P4, Q2, S-12 | `run_web_test.dart` |
+| TEST-037 | Jede `ToolOutput`-Variante MUSS einen Property-Test haben: `copy` ist exakt (Zahl: Rückparsen gleich) und Kopieren liefert `copy`, nicht `display`. | Q1, ADR-0046 | `output_copy_property_test.dart` |
+| TEST-038 | Tabs MÜSSEN Stapel (push, pop, Neustart), Lauf läuft beim Push weiter, „Kind in neuem Tab“ und das Lesen alter `v:1`-Sätze testen. | U3, ADR-0048 | `tabs_stack_test.dart` |
+
+## 6. R6 Schritt 6b: Generierte Views (ADR-0051)
+
+| ID | Regel | Bezug | Prüfweg |
+|---|---|---|---|
+| TEST-039 | Der Generator für Views/Maler MUSS mit **erfundenen** Tool-Ordnern im Speicher getestet werden (kein Schreiben ins Projekt): ein neues Tool fügt nur seine `deferred`-Importe und IDs hinzu, falsche Tiefe/Ordner/Body/Einstiegsfunktion werden gemeldet, die Ausgabe ist reihenfolgestabil. | T1, Q3, ADR-0051 | `gcw_core/test/generated_views_test.dart` |
+| TEST-040 | Widget-Tests MÜSSEN alle `deferred`-Teile (Views, Maler, Sprachen) **vor** dem ersten `pumpWidget` im echten Ereignis-Loop laden (`tester.runAsync`, Hilfsfunktion `preloadViews` in `test/support/pump.dart`); den Platzhalter prüft ein eigener Test mit steuerbarem Lader (`viewModuleLoader`). Hintergrund: `loadLibrary()` wird von `pumpAndSettle` nicht angetrieben (Flutter 3.50.1, VM-Test, beobachtet). | Q2, ADR-0051 | `custom_views_test.dart`, `test/support/pump.dart` |
+| TEST-041 | UI-Tests von Tools mit Dateifeld MÜSSEN den Port `FilePickerPort` durch einen Test-Port (`FakeFilePicker`) ersetzen, der vorgegebene Bytes liefert (`inMemoryServices(filePicker: …)`); ein Test DARF keinen Dateidialog und kein Auswahlpaket brauchen. Logiktests MÜSSEN Dateien als `FileValue` oder Base64-JSON an `runTool` geben. | Q2, Q3, ADR-0052 | `files_app_test.dart`, `files_test.dart` |

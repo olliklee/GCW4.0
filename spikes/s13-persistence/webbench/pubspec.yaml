@@ -1,0 +1,9 @@
+name: s13_webbench
+publish_to: none
+environment:
+  sdk: ^3.14.0
+dependencies:
+  web: ^1.1.2
+dev_dependencies:
+  test: ^1.25.0
+

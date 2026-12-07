@@ -90,3 +90,14 @@ figure.diagram img {
 }
 /* Teil-Überschriften in der Seitenleiste (nav.json: group) */
 .pages li.nav-group { margin: 14px 0 4px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--text3); }
+/* Farbfeld vor einem Farbwert: {{sw:#RRGGBB}} in den Markdown-Quellen (R6-Punkt 23). */
+.sw {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  box-sizing: border-box;
+  vertical-align: middle;
+  margin-right: 6px;
+  border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+  border-radius: 3px;
+}

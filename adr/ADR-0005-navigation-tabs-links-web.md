@@ -1,7 +1,7 @@
 # ADR-0005: Navigation, Tabs, Deeplinks und Web-Auslieferung
 
 Hinweis: KI-unterstützter Entwurf, nicht reviewt
-Status: Vorschlag   Klasse: C   Datum: 2026-12-01
+Status: Vorschlag (Tool-zu-Tool: ADR-0048, Tabs-Sheet: ADR-0049)   Klasse: C   Datum: 2026-12-01
 Betrifft: U3, P3, P4
 
 ## Entscheidung
@@ -63,7 +63,7 @@ werden von Android/iOS nicht als Pfad ausgewertet.
   der Wasm-Build legt alle Module in `main.dart.wasm`. Wasm bleibt optionaler Zusatzbuild (ARC-2).
 - **Hosting:** Pfad-URLs brauchen eine Rewrite-Regel (`/tool/*` → `index.html`), sonst liefert der
   Webserver 404. Die Web-Auslieferung dokumentiert das; die Hash-URLs der Altapp bleiben als Redirect.
-- **Tabs:** Die Tab-Liste ist auf 20 begrenzt (ST-111); volle Liste ⇒ Hinweis, kein Verdrängen.
+- **Tabs:** Die Tab-Anzahl folgt der UI-Spec (ST-111, 20); volle Liste ⇒ Hinweis, kein Verdrängen. Ob das bleibt, ist offen (Q-25, ADR-0043).
 - **Web-Start:** Zu feine `deferred`-Schnitte erzeugen viele Requests; der Generator kann je
   Kategorie bündeln (A12). Die Entscheidung fällt anhand der Messung (S8).
 

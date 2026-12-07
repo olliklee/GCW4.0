@@ -5,7 +5,8 @@
 library;
 
 import '../../../src/fields.dart';
-import '../../../src/job.dart';
+import '../../../src/output.dart';
+import '../../../src/run_contract.dart';
 import '../../../src/result.dart';
 import '../../../src/tool.dart';
 import 'definition.dart';

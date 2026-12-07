@@ -8,7 +8,7 @@ Status: Entwurf (Runde 4) · Datum: 2026-12-01 · Betrifft: P2, Q3, U1, T1, T2
 |---|---|---|---|
 | ARC-001 | Das Repository MUSS ein Pub-Workspace mit genau den Paketen `packages/gcw_core`, `packages/gcw_app` und `packages/gcw_server` sein. | P2, ADR-0002 | `pubspec_test.dart` |
 | ARC-002 | `gcw_core` MUSS reines Dart sein: kein `package:flutter/*`, kein `dart:ui`, kein `dart:io`, kein Paket der Klasse a. | P2, ADR-0002 | `imports_test.dart` |
-| ARC-003 | Importe dürfen nur zeigen: `app → core`, `server → core`, `ui_kit → core`, `platform → core`. | ADR-0002 | `imports_test.dart` |
+| ARC-003 | Importe dürfen nur zeigen: `app → core`, `server → core`, `ui_kit → core`, `platform → core`. `ui_kit` ist **kein** Dart-Paket, sondern ein **Ordner** in `gcw_app` (Prototyp: `gcw_app/lib/src/ui_kit/`; Zielbild: `lib/ui_kit/<kategorie>/`); dasselbe gilt für `app` und `platform`. | ADR-0002 | `imports_test.dart` |
 | ARC-004 | `core` DARF NICHT `app`, `server`, `ui_kit` oder `platform` importieren. | ADR-0002 | `imports_test.dart` |
 | ARC-005 | Die Composition Root (Verdrahtung) MUSS ausschließlich in `gcw_app` und `gcw_server` liegen. | ADR-0002 | Review, `imports_test.dart` |
 | ARC-006 | `ui_kit` DARF NICHT die `logic/` eines Tools importieren; es kennt nur `core` und `platform`-Schnittstellen. | U1, ADR-0006 | `imports_test.dart` |
@@ -25,7 +25,7 @@ Status: Entwurf (Runde 4) · Datum: 2026-12-01 · Betrifft: P2, Q3, U1, T1, T2
 | ARC-012 | `dart:io` KANN in `platform/**/*_io.dart`, `tool/`, Tests und `gcw_server` stehen; sonst MUSS es fehlen. | P4, ADR-0002 | `imports_test.dart` |
 | ARC-013 | `dart:js_interop` und `package:web` KÖNNEN nur in `platform/**/*_web.dart` stehen. | P4 | `imports_test.dart` |
 | ARC-014 | `kIsWeb`, `defaultTargetPlatform` und `Platform.is*` MÜSSEN ausschließlich in `platform/**` stehen. | A6 | `imports_test.dart` |
-| ARC-015 | Eine fehlende Plattformfähigkeit MUSS über `Capability` (`requires`/`optional`) gemeldet werden, nicht über Plattformweichen im Tool. | A4 | Review, `capability_test.dart` |
+| ARC-015 | Eine fehlende Plattformfähigkeit MUSS über `Capability` (`requires`/`optional`) gemeldet werden, nicht über Plattformweichen im Tool. Das Konzept ist für künftigen Bedarf vorgesehen und beschreibt nur **reale** Unterschiede; GC Wizard nutzt weder Kamera noch Mikrofon, und Teilen (Link, QR) funktioniert auch auf Desktop (ADR-0043). | A4 | Review, `capability_test.dart` |
 
 ## 3. Startsequenz
 
@@ -62,3 +62,12 @@ import 'package:gcw_core/tools/crypto/rot13/logic/rot13.dart';
 // KONFORM: gemeinsame Logik in _common
 import 'package:gcw_core/tools/crypto/_common/text.dart';
 ```
+
+## 6. R6 Schritt 3: Architekturtest (ADR-0045)
+
+Der vollständige Architekturtest steht in [`18-architekturqualitaet.md`](18-architekturqualitaet.md) §6 (ARCH-017–032). Hier nur die zwei Importregeln als Prüfweg.
+
+| ID | Regel | Bezug | Prüfweg |
+|---|---|---|---|
+| ARC-032 | Tool-Logik (`gcw_core/**`, `tools/<id>/logic/**`) DARF weder `package:flutter*` noch `dart:ui` importieren. Ein V5-`logic`-Paket DARF in der `pubspec.yaml` keine Flutter-Abhängigkeit haben. | P2, Q3, ADR-0045 | `architecture_test.dart` (Importscanner), `pubspec_test.dart` |
+| ARC-033 | `gcw_server` und alles, was der Server baut, DARF keine View (`view.dart`, `gcw_app`, `tools/<id>/ui`) importieren. | P2, ADR-0045 | `architecture_test.dart` (Importscanner) |

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="de" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ADR-0043-vereinfachungen-ohne-limits-und-geheimnisse – GC Wizard 4.0</title>
+<meta name="color-scheme" content="light dark">
+<script>(function(){var t='dark';try{if(localStorage.getItem('gcw-handbuch-theme')==='light'){t='light';}}catch(e){}document.documentElement.setAttribute('data-theme',t);})();</script>
+<link rel="stylesheet" href="../assets/handbuch.css">
+<link rel="stylesheet" href="../assets/extra.css">
+</head>
+<body>
+<a class="skip" href="#inhalt">Zum Inhalt</a>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menu-btn" aria-controls="sidebar" aria-expanded="false">Menü</button>
+  <a class="brand" href="../index.html">GC Wizard 4.0 – Handbuch</a>
+  <div class="theme" role="group" aria-label="Darstellung">
+    <button type="button" data-theme-choice="light" aria-pressed="false">Hell</button>
+    <button type="button" data-theme-choice="dark" aria-pressed="false">Dunkel</button>
+  </div>
+</header>
+<div class="layout">
+  <nav class="sidebar" id="sidebar" aria-label="Handbuch">
+    <p class="nav-title">Handbuch</p>
+    <ul class="pages"><li class="nav-group">Einstieg</li><li><a href="../00-aenderungen-r6.html">00 · Änderungen aus Review R6</a></li><li><a href="../00-einstieg.html">00 · Einstieg: Wie dieses Handbuch funktioniert</a></li><li><a href="../01-rundgang.html">01 · Rundgang durch den Prototyp</a></li><li><a href="../02-prototyp.html">02 · Der Prototyp von innen: Dateien, Datenfluss, Start</a></li><li><a href="../03-konzepte.html">03 · Alle Konzepte auf einen Blick</a></li><li class="nav-group">UI/UX: was man sieht</li><li><a href="../05-ui-ueberblick.html">05 · UI/UX im Überblick: Quellen, Rahmen, Fensterklassen</a></li><li><a href="../06-ui-start-listen.html">06 · Willkommen, Startseite, Suche, Werkzeuglisten, Favoriten</a></li><li><a href="../07-ui-tool-seite.html">07 · Die Tool-Seite: Eingabe, Ergebnis, Aktionsleiste, Verlauf, Zwischenablage, Teilen</a></li><li><a href="../08-ui-tabs-menue.html">08 · Tabs, Menü, Einstellungen, Capabilities</a></li><li><a href="../09-ui-design.html">09 · Design: Tokens, Farben, Typografie, Schriftstufen, Abstände</a></li><li class="nav-group">Architektur-Grundlagen</li><li><a href="../10-architektur.html">10 · Architektur: Pakete, Schichten, Abhängigkeitsregel</a></li><li><a href="../12-tool-modell.html">12 · Das Tool-Modell: Definition, Tool-Arten, Eintrag</a></li><li><a href="../13-feldmodell.html">13 · Das Feldmodell: FieldSpec, Feldarten, zentrale Prüfung</a></li><li><a href="../15-generator.html">15 · Der Generator: aus Ordnern wird die Registrierung</a></li><li><a href="../16-architektur-qualitaet.html">16 · Architekturanalyse: Clean Architecture und SOLID am Prototyp</a></li><li class="nav-group">HowTos und Erweiterungen</li><li><a href="../20-neues-tool.html">20 · HowTo: ein neues Tool bauen, Schritt für Schritt</a></li><li><a href="../21-familien.html">21 · HowTo: Familien und Zahlenfolgen</a></li><li><a href="../22-symboltabellen.html">22 · HowTo: Symboltabellen und Assets</a></li><li><a href="../23-coord-multitool.html">23 · HowTo: Koordinatenformat und Multitool-Decoder</a></li><li><a href="../24-daten-erweiterungen.html">24 · HowTo: Einheiten, Konstanten, Alphabete</a></li><li><a href="../25-views-und-maler.html">25 · HowTo: Eigene Views und Symbol-Maler (generiert, lazy geladen)</a></li><li><a href="../26-dateien-bilder-teilergebnisse.html">26 · HowTo: Dateien, Bilder und Teilergebnisse</a></li><li class="nav-group">Querschnittskonzepte</li><li><a href="../30-zustand.html">30 · Zustand: Eingaben, Tabs, Verlauf, Favoriten, Persistenz</a></li><li><a href="../31-zwischenablage.html">31 · Zwischenablage und Kontextmenü</a></li><li><a href="../35-navigation.html">35 · Navigation, Deeplinks und Web-Auslieferung</a></li><li><a href="../40-fehler.html">40 · Fehler: melden, zeigen, abfangen</a></li><li><a href="../45-jobs.html">45 · Lauf-Vertrag: ein `run` für jedes Tool</a></li><li><a href="../50-i18n.html">50 · Texte, Übersetzungen und Suche</a></li><li class="nav-group">UI-Technik: wie es gebaut ist</li><li><a href="../55-ui.html">55 · UI-Technik: Objektkatalog, Renderer, Bausteine</a></li><li><a href="../56-objektkatalog.html">56 · Objektkatalog: alle Bausteine und ihre Abbildung</a></li><li><a href="../57-ui-und-architektur.html">57 · UI-Handbuch und Architektur: wer regelt was</a></li><li><a href="../58-erweiterungen.html">58 · Erweiterungspunkte im Überblick</a></li><li class="nav-group">Qualität und Betrieb</li><li><a href="../60-tests.html">60 · Tests: Logik, UI, Architektur</a></li><li><a href="../65-server.html">65 · Server: derselbe Kern als REST-API</a></li><li><a href="../66-server-laeufe-beenden.html">66 · Wie der Server Läufe beendet</a></li><li class="nav-group">Varianten, Abhängigkeiten, Spezialfälle</li><li><a href="../70-varianten.html">70 · Build-Varianten: Normal, Gold, Nightly</a></li><li><a href="../75-abhaengigkeiten.html">75 · Abhängigkeiten und Wrapper</a></li><li><a href="../80-spezial.html">80 · Spezialkomponenten</a></li><li><a href="../85-migration.html">85 · Migration: vom Bestand zum Neubau</a></li><li><a href="../88-ai.html">88 · Arbeiten mit AI-Agents</a></li><li class="nav-group">Referenz</li><li><a href="../90-build-pipeline.html">90 · Build-Pipeline und Setup</a></li><li><a href="../95-glossar.html">95 · Glossar</a></li><li><a href="../96-dart-flutter-referenz.html">96 · Dart- und Flutter-Referenz für Einsteiger</a></li></ul>
+    <p class="nav-title">Quellen</p>
+    <ul class="pages">
+      <li><a href="../spec/README.html">Spezifikation</a></li>
+      <li><a href="../adr/README.html">ADR-Überblick</a></li>
+      <li><a href="../adr/index.html">Alle ADRs</a></li>
+      <li><a href="../zielbild.html">Zielbild</a></li>
+      <li><a href="../anforderungen.html">Anforderungen</a></li>
+      <li><a href="../ui-abgleich.html">UI-Abgleich</a></li>
+      <li><a href="../spikes/index.html">Spikes</a></li>
+      <li><a href="../prototype/HOWTO.html">Prototyp-HOWTO</a></li>
+      <li><a href="../ui/00-start.html">UI-/UX-Handbuch</a></li>
+    </ul>
+  </nav>
+  <main id="inhalt" class="content">
+<h1 id="adr-0043-vereinfachungen-keine-limits-keine-vertraulichen-daten">ADR-0043: Vereinfachungen: keine Limits, keine vertraulichen Daten</h1>
+<p>Hinweis: KI-unterstützter Entwurf, nicht reviewt</p>
+<p>Status: Vorschlag   Klasse: B   Datum: 2026-12-02 Betrifft: Q1, U2, U4, U7, P2, P4 Ersetzt: ADR-0037 (vollständig). Ändert: ADR-0004, ADR-0005 (Tab-Hinweis), ADR-0013, ADR-0014, ADR-0016, ADR-0020, ADR-0030.</p>
+<h2 id="entscheidung">Entscheidung</h2>
+<ol><li><strong>Keine festen Größen- oder Mengenlimits, Aufräumen nach Einstellung:</strong> Zwischenablage, Verlauf, JSON-Objekte, Tabellen, Records und Server-<code>Bytes</code> haben keine feste Obergrenze und keine Größenbegrenzung; Tabs haben keine Obergrenze. Verlauf und App-Zwischenablage werden über je zwei Nutzereinstellungen aufgeräumt: nach X Tagen (<code>keepDays</code>) <strong>oder</strong> jenseits von Y Einträgen (<code>keepEntries</code>), je Bereich, <code>0</code> = aus. Einträge werden entfernt, wenn sie älter als X Tage sind (X&gt;0) oder nicht unter den neuesten Y liegen (Y&gt;0). <strong>ANNAHME</strong> Standardwerte: Verlauf 30 Tage / 0, Zwischenablage 7 Tage / 0. <strong>ANNAHME</strong> Aufräumen beim App-Start und nach Änderung der Einstellung, nicht bei jedem Hinzufügen. Die Regel ist eine reine Funktion im Kern (<code>retention.dart</code>, flutterfrei, Uhr injizierbar), von Verlauf und Zwischenablage gemeinsam genutzt (STATE-041/042). Schreibfehler der Plattform (Browser-Quota ~4,7 MB, S-7; Platte voll) bleiben typisierte Fehler, nie verschluckt.</li><li><strong>Keine vertraulichen Nutzerdaten:</strong> Alles, was Nutzer eingeben, ist öffentlich. Kein <code>sensitive</code>-Flag, kein <code>SecretStore</code>, kein Keystore-Adapter.</li><li><strong>Systemzwischenablage:</strong> Ein aus der Systemzwischenablage eingefügter Wert wird in diesem Moment in der App-Zwischenablage gespeichert.</li><li><strong>Capabilities</strong> bleiben als Konzept für künftigen Bedarf, beschreiben aber nur reale Unterschiede. GC Wizard nutzt weder Kamera noch Mikrofon; Teilen (Link, QR) funktioniert auch auf Desktop.</li><li><strong>Mapbox-Token</strong> ist ein öffentlicher Client-Token (<code>pk.</code>), per Build-Konfiguration (<code>--dart-define</code>) einkompiliert, nicht exportiert, nicht in den Einstellungen. Ein geheimer (<code>sk.</code>) Token darf nie einkompiliert werden.</li></ol>
+<h2 id="kontext">Kontext</h2>
+<p>Maintainer-Review 2026-12-02. Die Entwürfe hatten Obergrenzen (Verlauf 1.000 Einträge/512 KiB, Tabs 20 × 16 KiB, Zwischenablage 10 Einträge/20 KB, Tabellen 150 Zeilen, Server-Bytes 1 MB) und einen <code>SecretStore</code> samt Keystore-Adapter (ADR-0037) vorgesehen. Beides erzeugt Pflegelast ohne Nutzen für ein Werkzeug, dessen Eingaben öffentlich sind.</p>
+<h2 id="optionen">Optionen</h2>
+<div class="table-wrap"><table><thead><tr><th>Option</th><th>Deckt IDs ab</th><th>Wartbarkeit</th><th>Abhängigkeiten</th><th>Migration</th><th>Web/Performance</th></tr></thead><tbody><tr><td>A. Limits und <code>SecretStore</code> behalten</td><td>Q1, U4</td><td>mehr Regeln, Tests, Plugin</td><td><code>flutter_secure_storage</code></td><td>keine</td><td>Quota geschützt, Daten gekürzt</td></tr><tr><td>B. <strong>Limits entfernen, <code>SecretStore</code> verschieben</strong></td><td>Q1, U2, U4</td><td>weniger Regeln, kein Plugin</td><td>keine</td><td>keine</td><td>Quota kann Schreibfehler auslösen</td></tr></tbody></table></div>
+<h2 id="begruendung"><a id="begründung"></a>Begründung</h2>
+<p>Option B ist die einfachere (AGENTS 5.1). Stilles Kürzen verliert Nutzerdaten; ein typisierter Schreibfehler ist ehrlicher und nutzt das Fehlerkonzept (ADR-0007). Nutzer-API-Schlüssel gibt es nicht; ein <code>SecretStore</code> wäre Vorrat ohne Bedarf.</p>
+<p>Spätere Idee: Nutzer-API-Schlüssel (nicht Teil des Umfangs). Dann wäre ein <code>SecretStore</code> hinter einer Schnittstelle sinnvoll; bis dahin nicht gebaut.</p>
+<h2 id="konsequenzen-und-risiken">Konsequenzen und Risiken</h2>
+<ul><li><strong>Browser-Quota</strong> (~4,7 MB, gemessen in Spike S-7) ist ein technischer Fehler, kein eigenes Limit: Schreibfehler → <code>ErrorKind.io</code> (STATE-040). Spike <strong>S-13</strong> (Verhalten bei voller Quota, Fehlerpfad und Anzeige) ist geplant, nicht ausgeführt.</li><li>Beantwortet (2026-12-02, Maintainer): Q-24 (Aufbewahrung nach Tagen/Anzahl als Einstellung, s. o.), Q-25 („ja, keine Begrenzung“, keine Tab-Obergrenze). Neue Annahmen A-25 (Standardwerte), A-26 (Zeitpunkt).</li><li>Offen (offene-fragen.md): Q-26 Job-Begrenzung im Server (Parallelität/TTL), Q-27 fachliche Grenzen der Zahlenfolgen (<code>maxIndex</code>, <code>maxDigits</code>).</li><li>Die UI-Spec nennt Zahlen für Zwischenablage (ST-133) und Tabs (ST-105/111); Abweichung in <code>ui-abgleich.md</code>.</li></ul>
+<h2 id="betroffene-regeln">Betroffene Regeln</h2>
+<div class="table-wrap"><table><thead><tr><th>Wirkung</th><th>Regel-IDs</th></tr></thead><tbody><tr><td>ENTFALLEN</td><td>STATE-004, STATE-009, STATE-010, STATE-024, STATE-025, STATE-026, STATE-028, NAV-006, CHK-021, COMP-011</td></tr><tr><td>neu gefasst</td><td>STATE-008, STATE-021, STATE-027 (Mapbox-Token), STATE-030, STATE-039, BUILD-022, BUILD-023, ERR-003, EXT-023, ARCH-005, ARC-003, ARC-015</td></tr><tr><td>ersetzt durch STATE-041</td><td>STATE-010 (bleibt ENTFALLEN; STATE-016 Tabs ohne Obergrenze bleibt ENTFALLEN)</td></tr><tr><td>neu</td><td>STATE-040 (Schreibfehler typisiert), STATE-041 (Aufräumen nach <code>keepDays</code>/<code>keepEntries</code>), STATE-042 (Zeitpunkt, <code>retention.dart</code>)</td></tr></tbody></table></div>
+<h2 id="umkehrbarkeit-ueberpruefen-wenn"><a id="umkehrbarkeit--überprüfen-wenn"></a>Umkehrbarkeit / Überprüfen, wenn</h2>
+<p>Hoch. Überprüfen, wenn Spike S-13 häufige Quota-Fehler zeigt (dann ein eigenes, dokumentiertes Limit per neuem ADR) oder wenn Nutzer-API-Schlüssel gebraucht werden (dann <code>SecretStore</code> per neuem ADR).</p>
+<h2 id="annahmen-refactoring-arc-offene-fragen-md"><a id="annahmen--refactoringarcoffene-fragenmd"></a>Annahmen (→ refactoring/arc/offene-fragen.md)</h2>
+<p>Q-24/Q-25 entschieden; A-25, A-26 (Standardwerte, Zeitpunkt des Aufräumens); Q-26, Q-27 offen. Capabilities: welche realen Unterschiede es gibt, ist <strong>unverifiziert</strong> (bestand.md und Spec nennen Standort/Berechtigung, Audio/MIDI, Dateizugriff).</p>
+
+  </main>
+</div>
+<dialog id="lightbox" aria-label="Bild groß"><button type="button" id="lightbox-close">Schließen</button><img alt=""><p></p></dialog>
+<script src="../assets/handbuch.js"></script>
+<script src="../assets/extra.js"></script>
+</body>
+</html>

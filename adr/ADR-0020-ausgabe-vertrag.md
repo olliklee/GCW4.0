@@ -1,7 +1,7 @@
 # ADR-0020: Ausführungs- und Ausgabevertrag (ToolOutput, run)
 
 Hinweis: KI-unterstützter Entwurf, nicht reviewt
-Status: Vorschlag   Klasse: C   Datum: 2026-12-01
+Status: Vorschlag (verfeinert durch ADR-0046 Anzeige-/Kopierwert und ADR-0044 Lauf-Vertrag)   Klasse: C   Datum: 2026-12-01
 Betrifft: T5, P2, Q2, U2
 Ersetzt teilweise: ADR-0003, ADR-0006
 
@@ -61,13 +61,13 @@ Server auseinanderlaufen lassen.
   mechanische Teil der Migration (familienweise).
 - **JSON-Abbildung** ist festgelegt: `{"type":"text","value":"…"}`, `{"type":"table","columns":[…],"rows":[…]}`,
   `{"type":"coordinate","latitude":…,"longitude":…}`, `{"type":"bytes","base64":"…"}`.
-- **Bytes:** nur bei explizit `exposed` Tools, maximal 1 MB base64; größere/streaming-Dateien sind
+- **Bytes:** nur bei explizit `exposed` Tools, ohne Größenobergrenze (ADR-0043); streaming-Dateien sind
   `omitted` (404, ADR-0030).
 - **UI:** Der Rahmen rendert `ToolOutput`; `CustomBody` darf zusätzlich eigene Darstellung haben,
   muss aber `run()` liefern (Server).
 - **`describe()`** liefert das Eingabeschema; die Feldtypen bleiben Quelle.
 - **Tests:** Contract-Test Kern ↔ REST ↔ UI-Harnisch nutzt dieselben `examples`.
-- **`PainterScene`/`Bytes`** sind im Server base64 (max. 1 MB) oder `omitted` (404); die Grenze steht in BUILD-011/022.
+- **`PainterScene`/`Bytes`** sind im Server base64 (ohne Größenobergrenze) oder `omitted` (404); siehe BUILD-011/022.
 
 ## Umkehrbarkeit / Überprüfen, wenn
 

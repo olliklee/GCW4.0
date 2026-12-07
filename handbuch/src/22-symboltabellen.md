@@ -113,9 +113,9 @@ flowchart TB
 
 | Umsetzung | Datei | Wie sie liest |
 |---|---|---|
-| `RootBundleAssetSource` | [`gcw_app/lib/src/root_bundle_asset_source.dart`](../../prototype/packages/gcw_app/lib/src/root_bundle_asset_source.dart) | `rootBundle.loadString('packages/gcw_core/$path')` |
-| `FileAssetSource` | [`gcw_server/lib/file_asset_source.dart`](../../prototype/packages/gcw_server/lib/file_asset_source.dart) | `File('$root/$path').readAsString()` |
-| `InMemoryAssetSource` | [`gcw_core/lib/src/assets.dart`](../../prototype/packages/gcw_core/lib/src/assets.dart) | eine `Map<String, String>` aus dem Test |
+| `RootBundleAssetSource` | [`gcw_app/lib/src/root_bundle_asset_source.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/root_bundle_asset_source.dart) | `rootBundle.loadString('packages/gcw_core/$path')` |
+| `FileAssetSource` | [`gcw_server/lib/file_asset_source.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_server/lib/file_asset_source.dart) | `File('$root/$path').readAsString()` |
+| `InMemoryAssetSource` | [`gcw_core/lib/src/assets.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/assets.dart) | eine `Map<String, String>` aus dem Test |
 
 Das Tool nennt immer denselben Pfad (`flagTablePath = 'lib/tools/symbols/flag_lookup/assets/flags.json'`, relativ zur Paketwurzel von `gcw_core`) und bekommt über `RunContext.assets` die Quelle der
 jeweiligen Umgebung. Das ist das Prinzip der **Abhängigkeitsumkehr** (Dependency Inversion): Der Kern definiert,
@@ -138,7 +138,7 @@ Der Typ `AssetSource?` ist **nullable**: Eine Umgebung ohne Assets gibt `null` m
 
 ## 4. `flag_lookup`: zwei Fehlerarten sauber getrennt
 
-Das Tool [`flag_lookup`](../../prototype/packages/gcw_core/lib/tools/symbols/flag_lookup/run.dart) sucht zu einem
+Das Tool [`flag_lookup`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/symbols/flag_lookup/run.dart) sucht zu einem
 ISO-Ländercode den Namen und das Flaggen-Emoji. Die Tabelle ist eine JSON-Liste:
 
 ```json
@@ -148,7 +148,7 @@ ISO-Ländercode den Namen und das Flaggen-Emoji. Die Tabelle ist eine JSON-Liste
 ]
 ```
 
-Datei im Tool-Ordner: [`packages/gcw_core/lib/tools/symbols/flag_lookup/assets/flags.json`](../../prototype/packages/gcw_core/lib/tools/symbols/flag_lookup/assets/flags.json) (10 Einträge im Prototyp).
+Datei im Tool-Ordner: [`packages/gcw_core/lib/tools/symbols/flag_lookup/assets/flags.json`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/symbols/flag_lookup/assets/flags.json) (10 Einträge im Prototyp).
 Die Logik ist ein `CalcTool`. Sie darf asynchron sein, weil `run` ein `FutureOr` liefert ([Kapitel 12](12-tool-modell.md)):
 
 ```dart
@@ -186,7 +186,7 @@ Future<Result<ToolOutput>> run(FlagLookupModel model, RunContext ctx) async {
 }
 ```
 
-Der Datensatz selbst ist ein kleiner Wertetyp in [`src/symbols.dart`](../../prototype/packages/gcw_core/lib/src/symbols.dart):
+Der Datensatz selbst ist ein kleiner Wertetyp in [`src/symbols.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/symbols.dart):
 `SymbolEntry.fromJson` liefert `null`, wenn ein Pflichtfeld fehlt, und der Aufrufer entscheidet, was das heißt (hier:
 der Eintrag wird übersprungen).
 
@@ -230,14 +230,14 @@ leeres `catch`: Der Fehler wird nicht verschluckt, sondern als `error_symbol_ass
 
 ### Tests ohne echte Datei
 
-Der Logiktest füllt `InMemoryAssetSource` mit dem Inhalt, den er braucht ([`flag_asset_test.dart`](../../prototype/packages/gcw_core/test/flag_asset_test.dart)):
+Der Logiktest füllt `InMemoryAssetSource` mit dem Inhalt, den er braucht ([`flag_asset_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/test/flag_asset_test.dart)):
 
 ```dart
 // packages/gcw_core/test/flag_asset_test.dart (Ausschnitt)
 test('fehlendes Asset -> error_symbol_asset (io)', () async {
   const empty = RunContext(assets: InMemoryAssetSource());
   final events = await createEntry().runValues({'code': 'DE'}, empty).toList();
-  final error = (events.single as JobFailed).error;
+  final error = (events.single as RunError).error;
   expect(error.code, 'error_symbol_asset');
   expect(error.kind, ErrorKind.io);
 });
@@ -247,7 +247,7 @@ test('kaputtes Asset -> error_symbol_asset', () async {
     assets: InMemoryAssetSource({flagTablePath: '{kaputt'}),
   );
   final events = await createEntry().runValues({'code': 'DE'}, broken).toList();
-  expect((events.single as JobFailed).error.code, 'error_symbol_asset');
+  expect((events.single as RunError).error.code, 'error_symbol_asset');
 });
 ```
 
@@ -256,13 +256,25 @@ Vier Tests decken Treffer, unbekannten Code, fehlende und kaputte Datei ab. Für
 [Kapitel 20](20-neues-tool.md), Variante C). Ohne eigene Quelle zeigt die Oberfläche
 „The symbol table could not be loaded.“ (vorhandener Test in `field_renderer_test.dart`).
 
+## 4a. Stand R6: `SymbolTableBody`, Hooks und Maler
+> **Änderung (Review R6):** Symboltabellen sind jetzt ein eigener Body ([ADR-0047](../../adr/ADR-0047-body-varianten-komplexe-ein-ausgabe.md), [ADR-0051](../../adr/ADR-0051-generierte-views-und-symbolmaler.md), [BODY-011](../../spec/20-ausgabe-body.md) bis [BODY-014](../../spec/20-ausgabe-body.md)). Die ausführliche Erklärung, auch zur Frage, wie ein neues Tool dazukommt, steht in [Kapitel 25](25-views-und-maler.md); hier nur die Punkte, die diese Anleitung ändern.
+
+| Neu | Was es ist |
+|---|---|
+| `SymbolTableBody(tablePath, fields, config)` | Body-Variante für Nachschlage-Tabellen. `tablePath` zeigt auf das JSON im Tool-Ordner, `config` trägt Schalter wie `case_sensitive` und `ignore`. |
+| `parseSymbolTable(json)` | liest `[{"code", "name", "image"?}]`; kaputte Einträge fehlen, kaputtes JSON wirft `FormatException`. |
+| `SymbolEntry.image` | optionaler **relativer** Asset-Pfad (`isRelativeAssetPath`); im Prototyp wird kein Bild angezeigt. |
+| Symbol-Hooks (`HasSymbolHooks`, `SymbolTableHooks`) | zwei **optionale** Funktionen am Tool: `sortHook` (Reihenfolge) und `encodeHook` (Kodierung, im Beispiel Zwei-Buchstaben-Paare). Eine schmale Schnittstelle statt eines Feldes in jedem `Tool` (ISP). `sortSymbols` und `encodeSymbols` wenden sie an. |
+| `SymbolPainterBuilder` (`painter.dart` in der App) | zeichnet die Symbole (im Beispiel `flag_lookup` ein `CustomPainter`-Kachelstreifen); wird per `deferred`-Import geladen, vom Generator eingetragen ([Kapitel 15](15-generator.md), Schritt 4b). |
+| Server | Symboltabellen-Tools sind `omitted` ([BODY-011](../../spec/20-ausgabe-body.md)); `flag_lookup` setzt `server: ServerExposure.omitted`, `POST /tools/flag_lookup` antwortet `404`. Die Server-Teile weiter oben in diesem Kapitel, die `flag_lookup` per REST aufrufen, sind damit überholt; der Asset-Port bleibt im Kern durch `flag_asset_test` belegt. |
+
 ## 5. Was im Prototyp vom Zielbild abweicht
 
 | Zielbild | Prototyp | Grund |
 |---|---|---|
 | Ordner je Tabelle mit ZIP, `logo.png`, `config.file` | eine JSON-Datei | Bilder und ZIP sind Fleißarbeit ohne neue Architekturaussage |
 | generischer Renderer (`TableBody`/`PainterBody`) | ein Nachschlage-Tool als `FormBody` | der Renderer gehört zur UI-Arbeit ([Kapitel 80](80-spezial.md), [TOOL-032](../../spec/02-tool.md)) |
-| `server: omitted` für Tabellen | `flag_lookup` ist `exposed` und liefert Text per REST | Der Prototyp belegt den Port im Server. Echte Bildtabellen sind `omitted` |
+| `server: omitted` für Tabellen | **erfüllt** (R6): `flag_lookup` ist `omitted`, `POST /tools/flag_lookup` antwortet `404` | Der Asset-Port ist im Kern durch `flag_asset_test` belegt |
 
 **Wichtig für T1:** Die Asset-Datei liegt im Tool-Ordner (`.../flag_lookup/assets/`), wie [TOOL-014](../../spec/02-tool.md)
 es verlangt. `tool/gen.dart` (Abschnitt „4. Assets“) trägt jeden Ordner `lib/tools/**/assets/` in den markierten Block

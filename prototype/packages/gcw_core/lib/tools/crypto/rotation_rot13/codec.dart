@@ -7,7 +7,7 @@
 /// (`GcwResult`), wie sie als JSON erscheint, der Server (ADR-0020).
 library;
 
-import '../../../src/job.dart';
+import '../../../src/output.dart';
 import '../../../src/result.dart';
 import '../_common/rot13.dart';
 import 'model.dart';

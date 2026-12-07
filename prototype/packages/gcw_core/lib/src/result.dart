@@ -10,7 +10,7 @@
 ///   zu Werttypen wie Fehlern, die niemand ableiten soll.
 /// - `sealed class` heißt: Alle Untertypen müssen in **derselben Bibliothek**
 ///   stehen. Dadurch kann der Compiler prüfen, ob ein `switch` alle Fälle
-///   abdeckt („exhaustive“). Genau das nutzen `Result` und `JobEvent`.
+///   abdeckt („exhaustive“). Genau das nutzen `Result` und `RunEvent`.
 /// - `implements Exception` macht die Klasse mit `throw`/`on` nutzbar.
 library;
 

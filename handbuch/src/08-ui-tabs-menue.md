@@ -1,7 +1,7 @@
 # 08 · Tabs, Menü, Einstellungen, Capabilities
 Hinweis: KI-unterstützter Entwurf, nicht reviewt
 Status: Entwurf (Neubau nach Review R4) · Datum: 2026-12-02 · Betrifft: [U3](../../anforderungen.md), [U2](../../anforderungen.md), [U4](../../anforderungen.md), [U5](../../anforderungen.md), [U6](../../anforderungen.md), [Q1](../../anforderungen.md)
-Verbindlich: [`spec/03-zustand.md`](../../spec/03-zustand.md) (STATE-009, STATE-012 bis STATE-016, STATE-022, STATE-032, STATE-033, STATE-035, STATE-036, STATE-037), [`spec/04-navigation.md`](../../spec/04-navigation.md) (NAV-008 bis NAV-011), [`spec/ui/22-rahmen.md`](../../spec/ui/22-rahmen.md) (UIX-APP-013, UIX-APP-014, UIX-APP-021), [`spec/ui/23-bildschirme.md`](../../spec/ui/23-bildschirme.md) (UIX-SCR-002, UIX-SCR-003), [`spec/01-architektur.md`](../../spec/01-architektur.md) (ARC-015, ARC-016, ARC-028), [ADR-0038](../../adr/ADR-0038-tabs-vorschau.md), [ADR-0041](../../adr/ADR-0041-review-r3-korrekturen.md), [ADR-0005](../../adr/ADR-0005-navigation-tabs-links-web.md), [UI-Spezifikation 05 §7 und §8](../../../ui/doc/spec/05-app-rahmen.md), [UI-Kit 1.11](../../../ui/doc/spec/04-ui-kit.md)
+Verbindlich: [`spec/03-zustand.md`](../../spec/03-zustand.md) (STATE-009, STATE-012 bis STATE-016, STATE-022, STATE-032, STATE-033, STATE-035, STATE-036, STATE-037), [`spec/04-navigation.md`](../../spec/04-navigation.md) (NAV-008 bis NAV-011), [`spec/ui/22-rahmen.md`](../../spec/ui/22-rahmen.md) (UIX-APP-013, UIX-APP-014, UIX-APP-021), [`spec/ui/23-bildschirme.md`](../../spec/ui/23-bildschirme.md) (UIX-SCR-002, UIX-SCR-003), [`spec/01-architektur.md`](../../spec/01-architektur.md) (ARC-015, ARC-016, ARC-028), [ADR-0038](../../adr/ADR-0038-tabs-vorschau.md), [ADR-0041](../../adr/ADR-0041-review-r3-korrekturen.md), [ADR-0005](../../adr/ADR-0005-navigation-tabs-links-web.md), [UI-Spezifikation 05 §7 und §8](../../../ui/doc/spec/02-framework.md), [UI-Kit 1.11](../../../ui/doc/spec/03-objektkatalog.md)
 
 **Worum es geht und was du danach kannst.** Dieses Kapitel beantwortet vier Fragen. Wie hält die App mehrere Tools gleichzeitig offen, ohne dass Eingaben verloren gehen, und wie überlebt das einen Neustart? Was steht im Hauptmenü, und was kann man in den Einstellungen umstellen (Sprache, Hell oder Dunkel, Schriftgröße, Standard-Koordinatenformat)? Und wie geht die App damit um, dass nicht jedes Gerät alles kann (Kamera, Teilen, Standort)? Du lernst, welche Klassen im Prototyp dafür zuständig sind, warum der Tab-Zustand außerhalb der Widgets liegt und warum man einen Tab immer über seine ID anspricht. Danach kannst du Szenario 7 („dasselbe Tool in zwei Tabs, Eingaben übernehmen, Neustart, Zustand ist da“) Datei für Datei durchspielen und weißt, wo du eine neue Einstellung oder eine neue Fähigkeit ergänzt.
 
@@ -17,7 +17,7 @@ Wichtig ist, was **kein** Tab ist. Die UI-Spezifikation legt in Entscheidung D16
 | **Vorschau** (`preview`) | ein Tool, das gerade angesehen wird, ohne Tab | Tippen auf Zeile, Kachel, Karte, Suchtreffer, „Fortsetzen“, Link | Zurück, anderes Ziel, anderes Tool (wird ersetzt, nicht gestapelt) |
 | **Tab** | ein bewusst festgehaltenes Tool mit eigenem Stand | „In neuem Tab öffnen“ oder „Tab kopieren“ | Schließen (✕, „Alle schließen“) |
 
-Das ist **Zielbild und Architektur zugleich**: [STATE-013](../../spec/03-zustand.md) („Tabs entstehen nur durch In neuem Tab öffnen oder Tab kopieren; Tippen auf ein Tool öffnet keinen Tab“) und [ADR-0038](../../adr/ADR-0038-tabs-vorschau.md). Der Prototyp legte früher bei jedem Öffnen einen Tab an; das widersprach der UI-Spezifikation und ist deshalb der Anlass für ADR-0038. Das Verlassen eines Tools schließt keinen Tab, und Tabs werden nie automatisch geschlossen ([APP §7.2](../../../ui/doc/spec/05-app-rahmen.md), [ST-79](../../../ui/doc/spec/06-zustand.md)).
+Das ist **Zielbild und Architektur zugleich**: [STATE-013](../../spec/03-zustand.md) („Tabs entstehen nur durch In neuem Tab öffnen oder Tab kopieren; Tippen auf ein Tool öffnet keinen Tab“) und [ADR-0038](../../adr/ADR-0038-tabs-vorschau.md). Der Prototyp legte früher bei jedem Öffnen einen Tab an; das widersprach der UI-Spezifikation und ist deshalb der Anlass für ADR-0038. Das Verlassen eines Tools schließt keinen Tab, und Tabs werden nie automatisch geschlossen ([APP §7.2](../../../ui/doc/spec/02-framework.md), [ST-79](../../../ui/doc/spec/05-zustand-und-verlauf.md)).
 
 !shots[proto](proto-tabs-compact "Ein geöffneter Tab auf dem Handy: Zurück-Pfeil, Stern und Schließen im Kopf"; proto-tabs-expanded "Breite Ansicht: Seitenleiste mit Abschnitt OPEN TOOLS, der aktive Tab ist markiert")
 
@@ -32,7 +32,7 @@ flowchart TB
   Tab -->|"Schließen"| Zu["Tab weg, Stand im Verlauf"]
 ```
 
-Wie die Aktionen im Zielbild genau wirken, fasst die UI-Spezifikation in einer Tabelle zusammen ([§7.2](../../../ui/doc/spec/05-app-rahmen.md)). Hier mit dem Stand des Prototyps daneben:
+Wie die Aktionen im Zielbild genau wirken, fasst die UI-Spezifikation in einer Tabelle zusammen ([§7.2](../../../ui/doc/spec/02-framework.md)). Hier mit dem Stand des Prototyps daneben:
 
 | Aktion | Zielbild | Im Prototyp |
 |---|---|---|
@@ -142,7 +142,7 @@ class TabsController extends ChangeNotifier {
   bool get showsTool => preview != null || index > 0;
 ```
 
-`count` ist die **eine Quelle** der Tab-Zahl ([APP-5](../../../ui/doc/spec/05-app-rahmen.md)). Navigationsleiste, Seitenleiste und Tabs-Seite lesen dieselbe Zahl und können sich nicht widersprechen.
+`count` ist die **eine Quelle** der Tab-Zahl ([APP-5](../../../ui/doc/spec/02-framework.md)). Navigationsleiste, Seitenleiste und Tabs-Sheet lesen dieselbe Zahl und können sich nicht widersprechen.
 
 **Wie zeichnet der Rahmen die Tabs?** Mit einem `IndexedStack`. Das ist ein Flutter-Widget, das **genau ein Kind sichtbar** macht, aber **alle Kinder am Leben hält**. Genau deshalb behält jeder offene Tab seine Eingaben, wenn man zu einem anderen wechselt: Die Seite des anderen Tabs wird nicht zerstört, sondern nur nicht gezeichnet.
 
@@ -164,17 +164,58 @@ Das erste Kind (Position 0) ist die Vorschau, falls es eine gibt, sonst die Seit
 
 Der Kontrast zum Bestand ist deutlich: Statt Navigations-Hacks, die ein „Tab“ über Routen nachbauen ([U3](../../anforderungen.md): „ohne NavigationRoute-Hacks“), ist ein Tab hier eine gewöhnliche Seite in einem Stapel, deren Zustand in einem Objekt liegt, das man ohne Oberfläche testen kann.
 
-**Prototyp und Zielbild bei der Navigation.** Im Zielbild adressiert der Router jeden Tab über die URL (`/tool/<id>?_tab=<tabId>`, [NAV-008](../../spec/04-navigation.md)); eine unbekannte Tab-ID wird ignoriert. Der Prototyp benutzt keinen Router, sondern den `IndexedStack`. Die Regel „Tab-Wechsel bricht laufende Jobs ab, Eingaben bleiben“ ([NAV-011](../../spec/04-navigation.md), [UIX-APP-014](../../spec/ui/22-rahmen.md)) wird im Prototyp **nicht** über das Aushängen der Seite erreicht, weil der `IndexedStack` die Seiten am Leben hält. Das Zielbild ([ST-117](../../../ui/doc/spec/06-zustand.md)) sieht vor, dass ein Wechsel den Host entlädt; wie beides zusammenpasst, ist beim Bau des Routers zu entscheiden (siehe [Kapitel 45](45-jobs.md) für das Abonnement des Jobs).
+**Prototyp und Zielbild bei der Navigation.** Im Zielbild adressiert der Router jeden Tab über die URL (`/tool/<id>?_tab=<tabId>`, [NAV-008](../../spec/04-navigation.md)); eine unbekannte Tab-ID wird ignoriert. Der Prototyp benutzt keinen Router, sondern den `IndexedStack`. Die frühere Regel „Tab-Wechsel bricht laufende Jobs ab, Eingaben bleiben“ ([NAV-011](../../spec/04-navigation.md), [UIX-APP-014](../../spec/ui/22-rahmen.md)) ist **zurückgenommen** (R6, [RUN-016](../../spec/19-lauf.md)): Ein Tab-Wechsel bricht **nichts** ab; erst das **Schließen** des Tabs bricht den Lauf ab ([RUN-017](../../spec/19-lauf.md)). Das passt zum `IndexedStack`, der die Seiten am Leben hält. Das Zielbild ([ST-117](../../../ui/doc/spec/05-zustand-und-verlauf.md)) sieht vor, dass ein Wechsel den Host entlädt; wie beides zusammenpasst, ist beim Bau des Routers zu entscheiden (siehe [Kapitel 45](45-jobs.md) für das Abonnement des Jobs).
 
 ## 4. Die Tabs-Seite
-Das Ziel „Tabs“ zeigt, was gerade offen ist. **Zielbild:** Der Kopf trägt den Titel „<n> offene Tools“ und rechts, wenn n größer als 0 ist, den Knopf „Alle schließen“ ([APP-148](../../../ui/doc/spec/05-app-rahmen.md)). Darunter stehen die Tabs als **Kartenraster** (zwei Spalten auf dem Handy, im Web so viele Spalten, wie bei mindestens 240 dp passen). Jede Karte zeigt den Toolnamen, die Eingabe als Vorschau, die Ergebnisvorschau in fester Zeichenbreite und den Knopf „Kopie“ ([APP-150](../../../ui/doc/spec/05-app-rahmen.md)). Der Tab, dessen Tool gerade geöffnet ist, trägt einen Akzentrahmen ([APP-151](../../../ui/doc/spec/05-app-rahmen.md)). Am Ende steht die Karte „Neuer Tab“ und bei 0 Tabs eine Leerkarte mit dem Knopf „Zu den Tools“ ([APP-152, APP-153](../../../ui/doc/spec/05-app-rahmen.md)).
+> **Änderung (Review R6, Schritt 5b):** Im Prototyp gibt es keine Tabs-**Seite** mehr, sondern ein **Bottom-Sheet**. Der Rest dieses Abschnitts beschreibt zuerst das Sheet (Stand Prototyp), dann das ältere Zielbild „Kartenraster“ und den Stand vor R6 (`TabsPage`) zum Vergleich. Verbindlich: [NAV-020](../../spec/04-navigation.md) bis [NAV-022](../../spec/04-navigation.md), [NAV-030](../../spec/04-navigation.md), [NAV-031](../../spec/04-navigation.md), [ADR-0049](../../adr/ADR-0049-tabs-bottom-sheet-vorschau-neustart.md).
+
+### 4.1 Das Tabs-Sheet (Prototyp)
+
+Tippst du in der unteren Leiste auf „Tabs“, öffnet sich ein **modales Bottom-Sheet** über der aktuellen Ansicht ([`tabs_sheet.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/tabs_sheet.dart), Testschlüssel `tabs.sheet`). Die Auswahl der Leiste ändert sich dabei **nicht**: Du bleibst auf deinem Ziel, das Sheet liegt nur darüber. Auf breiten Fenstern öffnet der Eintrag in der Seitenleiste dasselbe Sheet.
+
+| Teil | Verhalten | Schlüssel |
+|---|---|---|
+| **Feste Kopfzeile** | „Neu“ und „Alle schließen“; sie scrollt **nicht** mit, auch wenn die Liste lang ist (NAV-021) | `tabs.new`, `tabs.close_all` |
+| **Liste** | ein Eintrag je Tab; hier scrollt es | `tabs.<tabId>` |
+| **Aktueller Tab** | hervorgehoben durch `selected` (Auswahlzustand, nicht nur Farbe, damit es auch ohne Farbsehen lesbar ist) | `tabs.<tabId>` |
+| **Textvorschau** | Titel, erster Text-Feldwert und `display` des letzten Ergebnisses, reiner Text **aus dem Snapshot** ([NAV-031](../../spec/04-navigation.md)); sie startet **nie einen Lauf**, nicht einmal eine Sitzung (Test „previewOf startet nie einen Lauf“); nach dem Neustart steht sie über `resultPreview` im Tab-Record sofort wieder da ([STATE-044](../../spec/03-zustand.md)) | – |
+| **Tiefe** | hat der Tab einen Tool→Tool-Stapel (Abschnitt 4.2), zeigt die Zeile die Anzahl der Ebenen und das oberste Tool ([NAV-030](../../spec/04-navigation.md)) | `tabs.depth.<tabId>` |
+| **Schließen** | ✕ je Zeile (Tooltip aus dem Schlüssel `close`); beendet den Tab und bricht seinen Lauf ab ([RUN-017](../../spec/19-lauf.md)) | – |
+| **Leer** | ohne Tabs ein Hinweistext | `tabs.empty` |
+
+„**Neu**“ öffnet die vollständige Werkzeugliste im **Auswahlmodus** (ohne Gruppen und ohne Suche); die Wahl legt direkt einen **Tab** an, Abbrechen ändert nichts ([NAV-022](../../spec/04-navigation.md)). „**Alle schließen**“ leert die Liste und den gespeicherten Stand ([Kapitel 30](30-zustand.md)). Es gibt **keine Obergrenze** für Tabs (Q-25, [ADR-0043](../../adr/ADR-0043-vereinfachungen-ohne-limits-und-geheimnisse.md)); darum berechnet das Sheet Vorschauen nur für **sichtbare** Zeilen.
+
+Tests: `tabs_sheet_test.dart` (u. a. „Kopfzeile bleibt sichtbar, auch wenn die Liste scrollt“, „aktueller Tab ist hervorgehoben“, „Vorschau: Titel, erster Text, Ergebnis; Neustart behält sie“, „previewOf startet nie einen Lauf“, „Neu“ und „Alle schließen“).
+!shot[proto](tabs-sheet-handy "Tabs-Sheet über der Startseite: feste Kopfzeile, Vorschau aus dem gespeicherten Stand, ✕ je Tab")
+
+!wide[proto](tabs-sheet-tiefe "Sheet über dem Tool (900 dp): aktueller Tab hervorgehoben, Tiefe Ebene 2 nach Tool→Tool")
+
+### 4.2 Von Tool zu Tool: der Stapel je Tab
+
+Öffnest du aus einem Ergebnis heraus ein anderes Tool (Aktionsknopf „In … öffnen“ unter dem Ergebnis, [Kapitel 07](07-ui-tool-seite.md), Abschnitt 7.2), entsteht **kein neuer Tab**. Das Ziel wird eine zusätzliche **Ebene im Stapel desselben Tabs** (`OpenToolAction` → `TabsController.push`). „Zurück“ (Pfeil im Kopf oder Systemzurück) entfernt die oberste Ebene und zeigt das Eltern-Tool so wieder, wie du es verlassen hast, **samt laufendem Lauf**. „In neuem Tab öffnen“ in der Kind-Ebene kopiert nur das Kind in einen eigenen Tab. Einen Link trägt nur das oberste Tool. Das ganze Konzept mit Diagramm: [Kapitel 35, Abschnitt 11](35-navigation.md#11-tool-zu-tool-stapel-je-tab-und-tab-record-v2-review-r6). Dateien als Eingabe wandern dabei als `AssetRef` im Speicher des Tabs ([Kapitel 26](26-dateien-bilder-teilergebnisse.md)).
+
+### 4.3 Das Menü als fünftes Ziel (Experiment, A-38)
+
+Die untere Leiste hat im Prototyp **fünf** Ziele: Start, Tools, Favoriten, Tabs, **Menü** (`menuInNavigationBar`, Standard `true`, [`tab_host.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/tab_host.dart); Material 3 erlaubt drei bis fünf). „Menü“ ist **kein** Ziel mit eigener Seite: Es ändert die Auswahl nicht, es öffnet nur das Menü-Sheet ([Abschnitt 8](#8-das-menue-app-14)). Es ist ein **Experiment** ([NAV-033](../../spec/04-navigation.md), Annahme A-38): Passt die Leiste bei 360 dp und Textskala 3,0 nicht mehr (UI-016), fällt der Prototyp auf „Menü oben, vier Ziele unten“ zurück (`menuInNavigationBar = false`). Beides ist getestet: `tab_host_menu_test.dart` („Standard laut ADR-0049: Menü unten“, „Rückfall: Menü oben, vier Ziele unten“, „360 dp, Textskala 3.0, en/de: fünf Ziele ohne Überlauf“).
+!shot[proto](leiste-fuenf-ziele-handy "Untere Leiste mit fünf Zielen: Start, Tools, Favorites, Tabs (Zähler), Menu")
+
+### 4.4 Teilen-Dialog mit QR-Code
+
+Der Teilen-Dialog der Tool-Seite ([`share_dialog.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/share_dialog.dart)) bietet immer „Link kopieren“ an. Die Option „QR-Code“ erscheint **nur**, wenn der Link nicht länger als `qrMaxBytes` ist (UTF-8-Bytes, Startwert **1.000**, Annahme A-42; die harte Grenze eines QR-Codes V40-L im Byte-Modus liegt bei 2.953). Ist der Link länger, fehlt die Option **ganz** (`fitsQr(link)` ist `false`), es gibt keinen halbfunktionierenden Knopf ([NAV-032](../../spec/04-navigation.md)). Der Link trägt nur das oberste Tool und **nie** Dateien ([NAV-027](../../spec/04-navigation.md), [NAV-038](../../spec/04-navigation.md)). Ausführlich: [Kapitel 07, Abschnitt 10](07-ui-tool-seite.md), Aufbau des Links: [Kapitel 35](35-navigation.md). Tests: `share_dialog_test.dart` („kurzer Link“, „langer Link: QR-Option fehlt“, „Grenze: genau qrMaxBytes passt, ein Byte mehr nicht“).
+!shot[proto](teilen-dialog-qr "Kurzer Link: Teilen-Dialog mit Copy link, Copy result und QR code")
+
+### 4.5 Älteres Zielbild: Kartenraster (aus der UI-Spezifikation)
+
+Das Ziel „Tabs“ zeigt, was gerade offen ist. **Zielbild laut UI-Spezifikation (noch nicht umgesetzt, vom Sheet abgelöst):** Der Kopf trägt den Titel „<n> offene Tools“ und rechts, wenn n größer als 0 ist, den Knopf „Alle schließen“ ([APP-148](../../../ui/doc/spec/02-framework.md)). Darunter stehen die Tabs als **Kartenraster** (zwei Spalten auf dem Handy, im Web so viele Spalten, wie bei mindestens 240 dp passen). Jede Karte zeigt den Toolnamen, die Eingabe als Vorschau, die Ergebnisvorschau in fester Zeichenbreite und den Knopf „Kopie“ ([APP-150](../../../ui/doc/spec/02-framework.md)). Der Tab, dessen Tool gerade geöffnet ist, trägt einen Akzentrahmen ([APP-151](../../../ui/doc/spec/02-framework.md)). Am Ende steht die Karte „Neuer Tab“ und bei 0 Tabs eine Leerkarte mit dem Knopf „Zu den Tools“ ([APP-152, APP-153](../../../ui/doc/spec/02-framework.md)).
 
 !shots[ui](tabs-handy "Tabs-Seite: Kartenraster mit Eingabe und Ergebnisvorschau, aktueller Tab mit Akzentrahmen, Neuer Tab am Ende"; tabs-leer-handy "Ohne Tabs: Leerkarte und Knopf Zu den Tools")
 
-**Im Prototyp** ist die Seite eine einfache Liste ohne Vorschau, aber mit den beiden Kernfunktionen: wechseln (Zeile antippen) und schließen (✕). Die Seite entscheidet nichts selbst, sie meldet nur „wechsle“ oder „schließe“ an den Controller zurück:
+### 4.6 Stand vor R6: die einfache Liste
+
+**Im Prototyp bis R5** war die Seite eine einfache Liste ohne Vorschau, aber mit den beiden Kernfunktionen: wechseln (Zeile antippen) und schließen (✕). Die Seite entscheidet nichts selbst, sie meldet nur „wechsle“ oder „schließe“ an den Controller zurück:
 
 ```dart
-// packages/gcw_app/lib/src/destination_pages.dart (TabsPage.build, Ausschnitt)
+// Stand vor R6 (Bestandsaufnahme; die TabsPage ist durch das Bottom-Sheet `tabs_sheet.dart` ersetzt): TabsPage.build, Ausschnitt
 itemBuilder: (_, i) {
   final tab = tabs.tabs[i];
   return Card(
@@ -196,11 +237,11 @@ itemBuilder: (_, i) {
 },
 ```
 
-!shots[proto](proto-tabs-page "Tabs-Seite mit zwei Tabs und Schließen-Knöpfen")
+!shot[proto](proto-tabs-sheet "Tabs-Sheet mit zwei Tabs von ROT-13 und je einem Schließen-Knopf")
 
-!shot[proto](proto-tab-copy "Nach „In neuen Tab kopieren“: zwei Tabs von ROT-13 mit denselben Eingaben, der Zähler unten zeigt 2")
+!shot[proto](proto-tab-copy "Nach „Tab kopieren“ (Kopfzeile des Tools): das Tabs-Sheet zeigt zwei Tabs von ROT-13 mit denselben Eingaben")
 
-Die Spalte „Offene Tools“ in der Seitenleiste und auf der Startseite liest **dieselbe Liste** wie diese Seite ([APP-155](../../../ui/doc/spec/05-app-rahmen.md)): Nach jeder Aktion zeigen alle drei denselben Stand. Das ist wieder das Prinzip „eine Quelle“. Wer die Karten umbauen will, ändert `destination_pages.dart`; der Controller bleibt unberührt. Die festen Schlüssel für Tests (`tab_card:<tabId>`, `tab_close:<tabId>`, `tabs_close_all`, `tabs_count`) legt [APP-177](../../../ui/doc/spec/05-app-rahmen.md) fest; der Prototyp benutzt ähnliche, aber noch nicht gleiche Schlüssel (`tabs.<id>`, `nav.tabs.counter`).
+Die Spalte „Offene Tools“ in der Seitenleiste und auf der Startseite liest **dieselbe Liste** wie diese Seite ([APP-155](../../../ui/doc/spec/02-framework.md)): Nach jeder Aktion zeigen alle drei denselben Stand. Das ist wieder das Prinzip „eine Quelle“. Wer die Karten umbauen will, ändert `destination_pages.dart`; der Controller bleibt unberührt. Die festen Schlüssel für Tests (`tab_card:<tabId>`, `tab_close:<tabId>`, `tabs_close_all`, `tabs_count`) legt [APP-177](../../../ui/doc/spec/02-framework.md) fest; der Prototyp benutzt ähnliche, aber noch nicht gleiche Schlüssel (`tabs.<id>`, `nav.tabs.counter`).
 
 ## 5. Der Tab-Lebenszyklus
 Ein Tab durchläuft einen kleinen, klar begrenzten Lebenslauf. Das Zustandsdiagramm zeigt ihn in der Sprache der Architektur-Spezifikation (die Zustandsnamen sind erklärend, keine Klassen):
@@ -227,7 +268,7 @@ Die Zustände im Einzelnen:
 - **Vorschau.** Das Tool ist offen, aber nicht festgehalten. Es hat noch keinen Tab. Zurück oder ein anderes Ziel verwirft die Vorschau, und ein anderes Tool ersetzt sie. In der Vorschau entsteht beim Verlassen ein Verlaufseintrag, wenn etwas eingegeben wurde ([Kapitel 07](07-ui-tool-seite.md), Abschnitt Verlauf).
 - **Offen.** Der Tab ist in der Liste, aber gerade nicht zu sehen. Seine Seite lebt im `IndexedStack` weiter, der Eingabestand bleibt.
 - **Angezeigt.** Der Tab ist das, was die Nutzerin sieht. Eingaben werden **entprellt** gesichert (nach 400 ms Ruhe), nicht bei jedem Tastendruck.
-- **Geschlossen.** Der Tab ist weg. Ein nicht leerer Stand landet im Verlauf (`tabClosed`, [ST-64](../../../ui/doc/spec/06-zustand.md)), ohne Rückfrage ([APP §7.2](../../../ui/doc/spec/05-app-rahmen.md)). Solange ein Tab lebt, schreibt weder ein Wechsel noch das Verlassen der Seite noch ein Neustart einen Verlaufseintrag ([ST-118](../../../ui/doc/spec/06-zustand.md)).
+- **Geschlossen.** Der Tab ist weg. Ein nicht leerer Stand landet im Verlauf (`tabClosed`, [ST-64](../../../ui/doc/spec/05-zustand-und-verlauf.md)), ohne Rückfrage ([APP §7.2](../../../ui/doc/spec/02-framework.md)). Solange ein Tab lebt, schreibt weder ein Wechsel noch das Verlassen der Seite noch ein Neustart einen Verlaufseintrag ([ST-118](../../../ui/doc/spec/05-zustand-und-verlauf.md)).
 - **Wiederhergestellt.** Nach einem Neustart liest `load()` die gespeicherten Tabs wieder ein.
 
 Ein **Tab-Wechsel** ist dabei ein eigener, kleiner Ablauf. Die Seite des neuen Tabs wird gezeigt, die des alten bleibt am Leben (Prototyp). Im Zielbild beendet der Wechsel einen laufenden Job und behält die Eingaben:
@@ -236,7 +277,7 @@ Ein **Tab-Wechsel** ist dabei ein eigener, kleiner Ablauf. Die Seite des neuen T
 %% caption: Tab-Wechsel im Prototyp: Index ändern, speichern, neu zeichnen.
 sequenceDiagram
   participant N as Nutzerin
-  participant L as Seitenleiste oder Tabs-Seite
+  participant L as Seitenleiste oder Tabs-Sheet
   participant C as TabsController
   participant K as KeyValueStore
   participant H as TabHost
@@ -260,7 +301,9 @@ Für Tabs legt [ADR-0038](../../adr/ADR-0038-tabs-vorschau.md) die Schlüssel fe
 | `v1/tabs/active` | ID des angezeigten Tabs (leer, wenn keiner) |
 | `v1/tabs/preview` | die Vorschau, falls es eine gibt |
 
-Die Werte (`values`) sind der `snapshot()` aus `ToolForm`, also die vollständige Werte-Map ([STATE-003](../../spec/03-zustand.md)); vertrauliche Felder gibt es nicht. Die Obergrenze ist 20 Tabs mit je höchstens 16 KiB ([STATE-009](../../spec/03-zustand.md)); eine volle Liste lehnt ab und weist hin, sie verdrängt keinen Tab ([STATE-016](../../spec/03-zustand.md)).
+Die Werte (`values`) sind der `snapshot()` aus `ToolForm`, also die vollständige Werte-Map ([STATE-003](../../spec/03-zustand.md)). Es gibt keine Obergrenze für Zahl oder Größe der Tabs, und Tabs werden nie automatisch aufgeräumt; scheitert das Schreiben technisch, kommt ein typisierter Fehler.
+
+> **Änderung (Review R6):** Die frühere Tab-Obergrenze (20 Tabs, 16 KiB je Tab) und der Hinweis auf vertrauliche Felder entfallen, weil alle Eingaben öffentlich sind und keine Größenlimits gelten; aufgeräumt werden nur Verlauf und Zwischenablage, nach Einstellung ([ADR-0043](../../adr/ADR-0043-vereinfachungen-ohne-limits-und-geheimnisse.md)).
 
 **Wann wird geschrieben?** Zwei Auslöser decken alles ab. Erstens meldet `ToolPage` jede Änderung **entprellt** (400 ms nach der letzten Eingabe) über `onSnapshot` an `snapshotTab`. Zweitens meldet sie beim Verlassen und beim Pausieren der App noch einmal, damit das System die App beenden darf, ohne dass Eingaben fehlen ([STATE-022](../../spec/03-zustand.md), `didChangeAppLifecycleState`). Das Schreiben selbst steckt in kleinen privaten Methoden:
 
@@ -277,7 +320,7 @@ void _persistTab(TabSnapshot tab) {
 }
 ```
 
-**Wie wird gelesen?** `load()` geht die gespeicherte Liste durch, liest je Tab den Datensatz und lädt das zugehörige Tool. Ein beschädigter Datensatz (`_readRecord` liefert `null`) und ein Tool, das es nicht mehr gibt (`UnknownToolException`), werden **übersprungen**, nicht zum Absturz. Ein Eintrag in einer alten Version darf die App nicht blockieren ([STATE-011](../../spec/03-zustand.md), [ST-114, ST-115](../../../ui/doc/spec/06-zustand.md)):
+**Wie wird gelesen?** `load()` geht die gespeicherte Liste durch, liest je Tab den Datensatz und lädt das zugehörige Tool. Ein beschädigter Datensatz (`_readRecord` liefert `null`) und ein Tool, das es nicht mehr gibt (`UnknownToolException`), werden **übersprungen**, nicht zum Absturz. Ein Eintrag in einer alten Version darf die App nicht blockieren ([STATE-011](../../spec/03-zustand.md), [ST-114, ST-115](../../../ui/doc/spec/05-zustand-und-verlauf.md)):
 
 ```dart
 // packages/gcw_app/lib/src/tabs_controller.dart (Ausschnitt aus load)
@@ -319,7 +362,7 @@ sequenceDiagram
 
 Der Test `app_test.dart` („Tab überlebt einen Neustart“) spielt genau das durch: Er öffnet ROT-13, tippt „Hello“, kopiert den Tab, wartet die 500 ms der Entprellung und baut die App neu auf. Er erwartet die Startseite mit dem Tabs-Zähler 1, öffnet dann den Tab über die Tabs-Seite und erwartet, dass „Hello“ wieder zu sehen ist.
 
-**Wiederherstellung.** Beim App-Start wird die Tab-Liste geladen, die App öffnet aber die **Startseite**, und **kein Tab ist angezeigt** ([STATE-036](../../spec/03-zustand.md), [APP §7.2 „Start der App“](../../../ui/doc/spec/05-app-rahmen.md), [ST-113](../../../ui/doc/spec/06-zustand.md)). Eine Vorschau (Tool ohne Tab) überlebt den Neustart nicht. Im Code setzt `TabsController.load()` den Index auf 0, wenn keine Vorschau da ist; die Tests „Neustart: Tabs da, keiner angezeigt“ und „Neustart verwirft die Vorschau“ in `tabs_controller_test.dart` sichern das. Das Zielbild ergänzt außerdem die Einstellungen „Tabs wiederherstellen“ und „Beim Start“ ([APP-167](../../../ui/doc/spec/05-app-rahmen.md), [STATE-036](../../spec/03-zustand.md)) und den Zustand „zu groß“ auf der Karte ([ST-107, ST-112](../../../ui/doc/spec/06-zustand.md)).
+**Wiederherstellung.** Beim App-Start wird die Tab-Liste geladen, die App öffnet aber die **Startseite**, und **kein Tab ist angezeigt** ([STATE-036](../../spec/03-zustand.md), [APP §7.2 „Start der App“](../../../ui/doc/spec/02-framework.md), [ST-113](../../../ui/doc/spec/05-zustand-und-verlauf.md)). Eine Vorschau (Tool ohne Tab) überlebt den Neustart nicht. Im Code setzt `TabsController.load()` den Index auf 0, wenn keine Vorschau da ist; die Tests „Neustart: Tabs da, keiner angezeigt“ und „Neustart verwirft die Vorschau“ in `tabs_controller_test.dart` sichern das. Das Zielbild ergänzt außerdem die Einstellungen „Tabs wiederherstellen“ und „Beim Start“ ([APP-167](../../../ui/doc/spec/02-framework.md), [STATE-036](../../spec/03-zustand.md)) und den Zustand „zu groß“ auf der Karte ([ST-107, ST-112](../../../ui/doc/spec/05-zustand-und-verlauf.md)).
 
 Zur Schlüsselform gilt außerdem: Die UI-Spezifikation nennt `session.tabs` als **einen** Datensatz; die Architektur ersetzt das durch einzelne Datensätze ([DELTA-001](../../spec/13-ui-delta.md), [STATE-007](../../spec/03-zustand.md)). Der Prototyp folgt der Architektur.
 
@@ -372,16 +415,16 @@ onSnapshot: (values) => _tabs.snapshotAt(i, values),
 onSnapshot: (values) => _tabs.snapshotTab(tab.id, values),
 ```
 
-**Prototyp und Spezifikation bei IDs.** STATE-033 verlangt die Adressierung über die ID für „Snapshot, Schließen, Auswahl“. Der Prototyp tut das für Snapshot, Schließen und Auswahl: Seitenleiste, Tabs-Seite und Spalte „Offene Tools“ rufen `tabs.selectId(id)`. Die Listenposition (`select(int)`) bleibt nur intern und für Tests. Die Zielfassung der UI-Spezifikation nennt dies `focus(tabId)` ([ST-98](../../../ui/doc/spec/06-zustand.md)).
+**Prototyp und Spezifikation bei IDs.** STATE-033 verlangt die Adressierung über die ID für „Snapshot, Schließen, Auswahl“. Der Prototyp tut das für Snapshot, Schließen und Auswahl: Seitenleiste, Tabs-Seite und Spalte „Offene Tools“ rufen `tabs.selectId(id)`. Die Listenposition (`select(int)`) bleibt nur intern und für Tests. Die Zielfassung der UI-Spezifikation nennt dies `focus(tabId)` ([ST-98](../../../ui/doc/spec/05-zustand-und-verlauf.md)).
 
 **So setzt du es um.** Als Tool-Autor musst du hier nichts tun. Wer an der Tab-Logik arbeitet, hält sich an drei Regeln: Rückrufe nehmen eine `tabId`, nie einen Index; ein Rückruf mit unbekannter ID ist wirkungslos; und neue Zustände gehören in den Controller, nicht in den `TabHost`. Jeder neue Fall bekommt einen Test in `tabs_controller_test.dart`.
 
 ## 8. Das Menü (APP-14)
-Das Menü erreicht man auf dem Handy über das Symbol im Kopf (Start, Suche) und in der Seitenleiste über den Eintrag „Menü“, der **am unteren Rand verankert** ist ([APP-14](../../../ui/doc/spec/05-app-rahmen.md), [APP-156](../../../ui/doc/spec/05-app-rahmen.md)). Er öffnet das Hauptmenü-Sheet mit dem Titel „GC Wizard“.
+Das Menü erreicht man auf dem Handy über das Symbol im Kopf (Start, Suche) und in der Seitenleiste über den Eintrag „Menü“, der **am unteren Rand verankert** ist ([APP-14](../../../ui/doc/spec/02-framework.md), [APP-156](../../../ui/doc/spec/02-framework.md)). Er öffnet das Hauptmenü-Sheet mit dem Titel „GC Wizard“.
 
 !shots[ui](menue-neu-handy "Hauptmenü im Profil Neu hier: Zeile Experten-Modus, Einstellungen, Sichern und Laden"; menue-erfahren-handy "Hauptmenü im Profil Erfahren: Zeile Startseite anpassen")
 
-**Zielbild.** Die erste Zeile hängt vom Profil ab: Im Profil „Neu hier“ steht dort ein Schalter „Experten-Modus“ („Kompakte Ansicht ohne Hilfetexte“); einschalten wechselt zum Profil „Erfahren“ ([APP-157](../../../ui/doc/spec/05-app-rahmen.md)). Im Profil „Erfahren“ steht dort „Startseite anpassen“ ([APP-158](../../../ui/doc/spec/05-app-rahmen.md)), und einen Weg zurück gibt es nur über die Einstellungen. Die erste Gruppe enthält außerdem „Einstellungen“ und „Sichern und Laden“; die zweite „Handbuch“, „Changelog“, „Über GC Wizard“ und „Mithelfen“ ([APP-159, APP-160](../../../ui/doc/spec/05-app-rahmen.md)). Jeder Eintrag außer dem Schalter schließt das Sheet und öffnet sein Ziel ([APP-161](../../../ui/doc/spec/05-app-rahmen.md)).
+**Zielbild.** Die erste Zeile hängt vom Profil ab: Im Profil „Neu hier“ steht dort ein Schalter „Experten-Modus“ („Kompakte Ansicht ohne Hilfetexte“); einschalten wechselt zum Profil „Erfahren“ ([APP-157](../../../ui/doc/spec/02-framework.md)). Im Profil „Erfahren“ steht dort „Startseite anpassen“ ([APP-158](../../../ui/doc/spec/02-framework.md)), und einen Weg zurück gibt es nur über die Einstellungen. Die erste Gruppe enthält außerdem „Einstellungen“ und „Sichern und Laden“; die zweite „Handbuch“, „Changelog“, „Über GC Wizard“ und „Mithelfen“ ([APP-159, APP-160](../../../ui/doc/spec/02-framework.md)). Jeder Eintrag außer dem Schalter schließt das Sheet und öffnet sein Ziel ([APP-161](../../../ui/doc/spec/02-framework.md)).
 
 ```mermaid
 %% caption: Aufbau des Hauptmenüs im Zielbild.
@@ -422,7 +465,7 @@ await showModalBottomSheet<void>(
 );
 ```
 
-`Navigator.of(sheet).pop()` schließt das Sheet, bevor das Ziel geöffnet wird; das entspricht [APP-161](../../../ui/doc/spec/05-app-rahmen.md). Das Hauptmenü ist die Stelle, an der Profil, Experten-Modus und die Seiten „Über“, „Changelog“ und „Mithelfen“ hängen. Diese **App-Seiten** sind im Zielbild gewöhnliche `ToolDefinition`s mit `placement: appMenu` (oder `linkOnly`) und liegen unter `/tool/<id>` im Rahmen; sie erscheinen nicht in Listen, Suche und Tabs ([APP-166](../../../ui/doc/spec/05-app-rahmen.md)). Im Prototyp ist nur die Seite „Einstellungen“ ein eigenes Widget.
+`Navigator.of(sheet).pop()` schließt das Sheet, bevor das Ziel geöffnet wird; das entspricht [APP-161](../../../ui/doc/spec/02-framework.md). Das Hauptmenü ist die Stelle, an der Profil, Experten-Modus und die Seiten „Über“, „Changelog“ und „Mithelfen“ hängen. Diese **App-Seiten** sind im Zielbild gewöhnliche `ToolDefinition`s mit `placement: appMenu` (oder `linkOnly`) und liegen unter `/tool/<id>` im Rahmen; sie erscheinen nicht in Listen, Suche und Tabs ([APP-166](../../../ui/doc/spec/02-framework.md)). Im Prototyp ist nur die Seite „Einstellungen“ ein eigenes Widget.
 
 ## 9. Einstellungen
 Einstellungen sind in der Architektur **keine Tools**, sondern App-Seiten, deren Werte in einem kleinen Bereich des Speichers liegen (`v1/settings/…`, [STATE-008](../../spec/03-zustand.md)). Die Spezifikation gliedert sie in Allgemein, Darstellung, Sprache, Koordinaten, Tools und Sichern/Laden ([UIX-SCR-002](../../spec/ui/23-bildschirme.md)). Die Sprachwahl muss in den Einstellungen verfügbar sein und persistieren ([UIX-SCR-003](../../spec/ui/23-bildschirme.md)).
@@ -430,7 +473,7 @@ Einstellungen sind in der Architektur **keine Tools**, sondern App-Seiten, deren
 !shots[ui](einstellungen-sheet-handy "Einstellungen-Sheet: Segment Profil, Segment Schriftgröße, Gruppenkarte Weitere Einstellungen"; menue-erfahren-handy "Aus dem Menü gelangt man in die Einstellungen")
 !shots[proto](proto-settings "Einstellungen im Prototyp: Sprache, Design, Koordinatenformat, Schriftgröße, Löschen"; proto-coord-gk "Gauß-Krüger-Eingabe, Format und Untertyp werden gespeichert")
 
-**Zielbild.** Das Einstellungen-Sheet hat oben ein Segment „Profil“ (Neu hier, Erfahren) und ein Segment „Schriftgröße“ (Klein, Mittel, Groß), das sofort auf die ganze App wirkt, und darunter „Weitere Einstellungen“ mit den Seiten „Allgemein“, „Koordinaten“, „Werkzeuge“ und „Zwischenablage“ ([APP-162 bis APP-165](../../../ui/doc/spec/05-app-rahmen.md)). Auf `compact` ist es ein Bottom Sheet, sonst ein Dialog. In „Allgemein“ stehen Sprache (Eintrag „System“ und eine Zeile je verfügbarer Sprache), Helligkeit (System, Hell, Dunkel), Schriftgröße, „Beim Start“ und „Tabs wiederherstellen“ sowie der Abschnitt „Daten“ mit Verlauf und Löschfunktionen, die vorher nachfragen ([APP-167, APP-168](../../../ui/doc/spec/05-app-rahmen.md)). Die Seiten „Koordinaten“ und „Werkzeuge“ halten die Voreinstellungen der Koordinaten- und Werkzeugfamilien ([APP-169](../../../ui/doc/spec/05-app-rahmen.md)).
+**Zielbild.** Das Einstellungen-Sheet hat oben ein Segment „Profil“ (Neu hier, Erfahren) und ein Segment „Schriftgröße“ (Klein, Mittel, Groß), das sofort auf die ganze App wirkt, und darunter „Weitere Einstellungen“ mit den Seiten „Allgemein“, „Koordinaten“, „Werkzeuge“ und „Zwischenablage“ ([APP-162 bis APP-165](../../../ui/doc/spec/02-framework.md)). Auf `compact` ist es ein Bottom Sheet, sonst ein Dialog. In „Allgemein“ stehen Sprache (Eintrag „System“ und eine Zeile je verfügbarer Sprache), Helligkeit (System, Hell, Dunkel), Schriftgröße, „Beim Start“ und „Tabs wiederherstellen“ sowie der Abschnitt „Daten“ mit Verlauf und Löschfunktionen, die vorher nachfragen. Dort (und auf der Seite „Zwischenablage“) stehen je Bereich die zwei Aufräum-Einstellungen: „Einträge löschen nach … Tagen“ (`keepDays`) und „Nur die neuesten … Einträge behalten“ (`keepEntries`), `0` = aus; Standard (Annahme): Verlauf 30 Tage / 0, Zwischenablage 7 Tage / 0 ([STATE-041](../../spec/03-zustand.md)) ([APP-167, APP-168](../../../ui/doc/spec/02-framework.md)). Die Seiten „Koordinaten“ und „Werkzeuge“ halten die Voreinstellungen der Koordinaten- und Werkzeugfamilien ([APP-169](../../../ui/doc/spec/02-framework.md)).
 
 **Im Prototyp** ist `SettingsPage` eine einzelne Seite mit fünf Karten: Sprache (EN, DE), Design, Standard-Koordinatenformat, Schriftgröße und zwei Löschfunktionen (Verlauf, Nutzung). Sie zeigt das Muster, nicht den vollen Umfang. Besonders lehrreich ist, **wie Änderungen ohne Neustart wirken** ([UIX-THM-011](../../spec/ui/20-theme.md)).
 
@@ -502,7 +545,7 @@ sequenceDiagram
   W-->>N: Alles größer, ohne Neustart
 ```
 
-Der Test `app_test.dart` („Sprache, Theme und Schriftgröße wirken sofort“) prüft das. Die **Theme-Zyklen** sind im Prototyp vereinfacht: Ein Knopf wechselt im Kreis Hell, Dunkel, System ([ThemeMode](../../prototype/packages/gcw_app/lib/main.dart)); das Zielbild bietet drei Zeilen „System“, „Hell“, „Dunkel“ ([APP-167](../../../ui/doc/spec/05-app-rahmen.md)).
+Der Test `app_test.dart` („Sprache, Theme und Schriftgröße wirken sofort“) prüft das. Die **Theme-Zyklen** sind im Prototyp vereinfacht: Ein Knopf wechselt im Kreis Hell, Dunkel, System ([ThemeMode](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/main.dart)); das Zielbild bietet drei Zeilen „System“, „Hell“, „Dunkel“ ([APP-167](../../../ui/doc/spec/02-framework.md)).
 
 ### 9.2 Das Standard-Koordinatenformat (STATE-035)
 Viele Tools nehmen Koordinaten entgegen. Welches Format zuerst erscheint (Grad-Dezimal, Grad-Minuten …), soll die Nutzerin einmal einstellen können. Die Regel dazu ist [STATE-035](../../spec/03-zustand.md): Das **Standardformat aus den Einstellungen gilt, wenn ein Tool ohne gespeichertes `format` geöffnet wird; ein gespeicherter Wert hat Vorrang**. Das heißt: Ein Tab oder Verlaufseintrag, der ein bestimmtes Format enthält, behält es, auch wenn sich die Einstellung später ändert.
@@ -525,16 +568,18 @@ Der Operator `??` bedeutet „nimm den linken Wert, wenn er nicht `null` ist, so
 **So setzt du es um (neue Einstellung).** (1) Wähle einen Schlüssel nach dem Schema `v1/settings/<name>` ([STATE-008](../../spec/03-zustand.md)). (2) Lies ihn beim Start dort, wo der Wert gebraucht wird, und prüfe bekannte Werte, statt einem alten Wert blind zu vertrauen. (3) Schreibe bei jeder Änderung; ein `setState` oder ein `notifyListeners` macht sie sofort sichtbar. (4) Reiche den Wert über einen Parameter oder `AppScope` weiter, **nicht** über eine globale Variable. (5) Ergänze die Zeile in `settings_page.dart` und einen Text im Katalog. Ein Tool-Ordner ändert sich nicht.
 
 ## 10. Capabilities: wenn das Gerät etwas nicht kann
-Nicht jede Plattform kann alles. Das Web hat keine Kamera ohne Freigabe, ein Desktop-Browser kein Teilen-Menü, ein Server gar keine Oberfläche. Eine **Capability** („Fähigkeit“) beschreibt, was eine Plattform kann: Kamera, Dateisystem, Teilen, Audio-Ausgabe, Standort. Die Architektur verlangt, dass **fehlende Fähigkeiten über diesen einen Mechanismus gemeldet werden, nicht über Plattformweichen im Tool** ([ARC-015](../../spec/01-architektur.md)). Ein Tool schreibt also nie `if (kIsWeb)` oder `Platform.isAndroid`.
+Nicht jede Plattform kann alles. Ein Server hat gar keine Oberfläche; weitere echte Unterschiede (zum Beispiel Dateizugriff im Web) sind unverifiziert. Kamera und Mikrofon nutzt GC Wizard nirgends, Teilen per Link und QR geht auch auf dem Desktop. Eine **Capability** („Fähigkeit“) beschreibt, was eine Plattform kann (Beispiele, unverifiziert: Dateisystem, Standort). Das Konzept bleibt für spätere Fälle erhalten, heute braucht es kein Tool. Die Architektur verlangt, dass **fehlende Fähigkeiten über diesen einen Mechanismus gemeldet werden, nicht über Plattformweichen im Tool** ([ARC-015](../../spec/01-architektur.md)). Ein Tool schreibt also nie `if (kIsWeb)` oder `Platform.isAndroid`.
 
-Es gibt zwei Stufen ([UI-Kit 1.11](../../../ui/doc/spec/04-ui-kit.md), A4):
+Es gibt zwei Stufen ([UI-Kit 1.11](../../../ui/doc/spec/03-objektkatalog.md), A4):
 
 | Stufe | Bedeutung | Was die Nutzerin sieht | Regel |
 |---|---|---|---|
-| `requires` | Das Tool ist **ohne** die Fähigkeit nutzlos | Statt des Tool-Inhalts eine Hinweiskarte; Kopf und Rahmen bleiben | [UI-65](../../../ui/doc/spec/04-ui-kit.md), [APP-113](../../../ui/doc/spec/05-app-rahmen.md) |
-| `optional` | Das Tool geht ohne, nur **eine Aktion** nicht | Aktion bleibt sichtbar, ist deaktiviert und nennt den Grund | [UI-66, UI-67](../../../ui/doc/spec/04-ui-kit.md) |
+| `requires` | Das Tool ist **ohne** die Fähigkeit nutzlos | Statt des Tool-Inhalts eine Hinweiskarte; Kopf und Rahmen bleiben | [UI-65](../../../ui/doc/spec/03-objektkatalog.md), [APP-113](../../../ui/doc/spec/02-framework.md) |
+| `optional` | Das Tool geht ohne, nur **eine Aktion** nicht | Aktion bleibt sichtbar, ist deaktiviert und nennt den Grund | [UI-66, UI-67](../../../ui/doc/spec/03-objektkatalog.md) |
 
-Ein Beispiel für `optional`: „Teilen …“ im Teilen-Sheet ([Kapitel 07](07-ui-tool-seite.md)). Fehlt die Fähigkeit `share`, bleibt der Knopf stehen, ist grau und erklärt den Grund ([APP-130](../../../ui/doc/spec/05-app-rahmen.md)). Eine **Quelle** ohne Aktionscharakter wird dagegen nicht angezeigt: Die Kamera als Bildquelle erscheint auf einem Gerät ohne Kamera gar nicht ([UI-70](../../../ui/doc/spec/04-ui-kit.md)).
+Ein Beispiel für `optional`: „Teilen …“ im Teilen-Sheet ([Kapitel 07](07-ui-tool-seite.md)). Fehlt eine Fähigkeit, bleibt der Knopf stehen, ist grau und erklärt den Grund ([APP-130](../../../ui/doc/spec/02-framework.md)). Eine **Quelle** ohne Aktionscharakter wird dagegen nicht angezeigt ([UI-70](../../../ui/doc/spec/03-objektkatalog.md)). Teilen selbst funktioniert auf allen Plattformen, auch auf dem Desktop.
+
+> **Änderung (Review R6):** Die Aussagen „Desktop kann nicht teilen“ und „Kamera als Quelle“ entfallen: GC Wizard nutzt weder Kamera noch Mikrofon, und Link und QR gehen auch auf dem Desktop ([ADR-0043](../../adr/ADR-0043-vereinfachungen-ohne-limits-und-geheimnisse.md)).
 
 ```mermaid
 %% caption: Wie der Rahmen mit einer fehlenden Fähigkeit umgeht.
@@ -547,7 +592,7 @@ flowchart TB
   Stufe -->|"optional, Quelle"| Weg["nicht anzeigen"]
 ```
 
-**Wie die Architektur es umsetzt.** Das Tool **deklariert** seine Fähigkeiten als Daten in der Definition (`capabilities` im Zielbild, [TOOL-002](../../spec/02-tool.md)). Der Rahmen und das UI-Kit **werten** sie aus: Der Rahmen ersetzt bei `requires` den Inhalt durch eine Fehleransicht, und alle Bausteine des UI-Kits, die eine Fähigkeit brauchen, benutzen einen gemeinsamen Helfer (`GcwCapabilityGate`, [UI-69](../../../ui/doc/spec/04-ui-kit.md)). Der Text für „Grund“ entsteht an **einer** Stelle aus dem Fehlermodell (`CapabilityMissingException`, [UI-68](../../../ui/doc/spec/04-ui-kit.md)), nicht pro Widget. Beim Start werden die Fähigkeiten in einer festen Reihenfolge ermittelt ([ARC-016](../../spec/01-architektur.md): Binding, Fehlerzentrale, URL-Strategie, Registry, **Capabilities**, App-Info, Speicher, Migration …). Berechtigungen wie Speicher oder Standort werden über dieselbe Stufe angefordert; eine Ablehnung führt zu einem **typisierten Fehler**, nie zu einem Absturz ([ARC-028](../../spec/01-architektur.md)).
+**Wie die Architektur es umsetzt.** Das Tool **deklariert** seine Fähigkeiten als Daten in der Definition (`capabilities` im Zielbild, [TOOL-002](../../spec/02-tool.md)). Der Rahmen und das UI-Kit **werten** sie aus: Der Rahmen ersetzt bei `requires` den Inhalt durch eine Fehleransicht, und alle Bausteine des UI-Kits, die eine Fähigkeit brauchen, benutzen einen gemeinsamen Helfer (`GcwCapabilityGate`, [UI-69](../../../ui/doc/spec/03-objektkatalog.md)). Der Text für „Grund“ entsteht an **einer** Stelle aus dem Fehlermodell (`CapabilityMissingException`, [UI-68](../../../ui/doc/spec/03-objektkatalog.md)), nicht pro Widget. Beim Start werden die Fähigkeiten in einer festen Reihenfolge ermittelt ([ARC-016](../../spec/01-architektur.md): Binding, Fehlerzentrale, URL-Strategie, Registry, **Capabilities**, App-Info, Speicher, Migration …). Berechtigungen wie Speicher oder Standort werden über dieselbe Stufe angefordert; eine Ablehnung führt zu einem **typisierten Fehler**, nie zu einem Absturz ([ARC-028](../../spec/01-architektur.md)).
 
 ```mermaid
 %% caption: Eine optionale Aktion bleibt sichtbar und erklärt, warum sie nicht geht.
@@ -566,7 +611,7 @@ sequenceDiagram
   B-->>N: Hinweis mit dem Grund
 ```
 
-**Im Prototyp** gibt es **keine** `Capability`-Klasse, kein `requires` und kein `GcwCapabilityGate`. Es gibt nur das Fehlermodell dafür: `ErrorKind.capability` in [`result.dart`](../../prototype/packages/gcw_core/lib/src/result.dart) („das Gerät oder die Plattform kann etwas nicht, z. B. keine Kamera“). Die Server-Variante bildet diese Art auf HTTP 400 ab (`statusFor` in [`json.dart`](../../prototype/packages/gcw_server/lib/src/json.dart)). Der Grund ist, dass keines der elf Prototyp-Tools eine Fähigkeit braucht; ein Baustein ohne Verbraucher wäre Ballast (Regel „nur, was die Architektur belegt“). Die Fehlerart ist die Stelle, an der später das Zielbild einhakt.
+**Im Prototyp** gibt es **keine** `Capability`-Klasse, kein `requires` und kein `GcwCapabilityGate`. Es gibt nur das Fehlermodell dafür: `ErrorKind.capability` in [`result.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/result.dart) („das Gerät oder die Plattform kann etwas nicht“). Die Server-Variante bildet diese Art auf HTTP 400 ab (`statusFor` in [`json.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_server/lib/src/json.dart)). Der Grund ist, dass keines der elf Prototyp-Tools eine Fähigkeit braucht; ein Baustein ohne Verbraucher wäre Ballast (Regel „nur, was die Architektur belegt“). Die Fehlerart ist die Stelle, an der später das Zielbild einhakt.
 
 ```dart
 // packages/gcw_server/lib/src/json.dart
@@ -587,8 +632,8 @@ Falsch und richtig im Vergleich:
 // Nicht konform: Plattformweiche im Tool (verletzt ARC-015)
 if (kIsWeb) return const Text('Nur auf dem Handy');
 // Konform: Fähigkeit als Daten deklarieren, der Rahmen entscheidet (Zielbild)
-// definition.dart: capabilities: {Capability.camera}  (Stufe requires)
-// Der Rahmen zeigt bei fehlender Kamera die Hinweiskarte.
+// definition.dart: capabilities: {Capability.fileSystem}  (Stufe requires)
+// Der Rahmen zeigt bei fehlender Fähigkeit die Hinweiskarte.
 ```
 
 **So setzt du es um.** Braucht ein neues Tool eine Plattformfähigkeit, trägst du sie in der `definition.dart` ein, statt im Widget zu prüfen. Gibt es die Fähigkeit noch nicht, ist das eine Erweiterung des **App-Pakets** (ein Adapter, der die Fähigkeit liefert, plus ein Eintrag in der Fähigkeitenliste) und kein Eingriff in andere Tools. Die Bibliothek hinter der Fähigkeit steht nach [Q4](../../anforderungen.md) hinter einem eigenen Wrapper ([Kapitel 75](75-abhaengigkeiten.md)).
@@ -597,7 +642,7 @@ if (kIsWeb) return const Text('Nur auf dem Handy');
 | Du willst … | Du änderst … | Nicht anfassen |
 |---|---|---|
 | Tabs öffnen, kopieren, schließen, speichern | `tabs_controller.dart` | Tool-Ordner, `ToolPage` |
-| die Tabs-Seite umbauen | `destination_pages.dart` (`TabsPage`) | Controller |
+| das Tabs-Sheet umbauen | `tabs_sheet.dart` | Controller |
 | die Seitenleiste oder die untere Leiste ändern | `tab_host.dart` | Tool-Ordner |
 | einen Eintrag im Menü ergänzen | `_openMenu` in `tab_host.dart`, später das Menü im App-Paket | Tool-Ordner |
 | eine App-Einstellung ergänzen | `settings_page.dart`, Schlüssel `v1/settings/<name>` | andere Einstellungen |
@@ -606,6 +651,6 @@ if (kIsWeb) return const Text('Nur auf dem Handy');
 | eine neue Capability anbieten | App-Paket (Adapter) und `definition.dart` des Tools | andere Tools |
 | prüfen, ob ein Tab-Fall funktioniert | `tabs_controller_test.dart`, `app_test.dart` | – |
 
-**Welche Spezifikationsregeln der Prototyp noch nicht erfüllt.** Damit du den Stand einschätzen kannst: „Alle schließen“, „In neuem Tab öffnen“ (leer) und die Capability-Stufen fehlen. Auswahl über die ID ([STATE-033](../../spec/03-zustand.md)), Tab-Obergrenze ([STATE-016](../../spec/03-zustand.md), [STATE-037](../../spec/03-zustand.md)), Kopie hinter dem Original ([APP-139](../../../ui/doc/spec/05-app-rahmen.md)) und Startseite nach dem Neustart ([STATE-036](../../spec/03-zustand.md)) sind erfüllt. Die fehlenden Teile sind Lücken im Prototyp, keine offenen Architekturfragen.
+**Welche Spezifikationsregeln der Prototyp noch nicht erfüllt.** Damit du den Stand einschätzen kannst: „Alle schließen“, „In neuem Tab öffnen“ (leer) und die Capability-Stufen fehlen. Auswahl über die ID ([STATE-033](../../spec/03-zustand.md)), Kopie hinter dem Original ([APP-139](../../../ui/doc/spec/02-framework.md)) und Startseite nach dem Neustart ([STATE-036](../../spec/03-zustand.md)) sind erfüllt. Die fehlenden Teile sind Lücken im Prototyp, keine offenen Architekturfragen.
 
 Weiter geht es mit dem Design in [Kapitel 09](09-ui-design.md) und der Technik des Rahmens in [Kapitel 55](55-ui.md). Den Zustand im Ganzen erklärt [Kapitel 30](30-zustand.md), Navigation und Deeplinks [Kapitel 35](35-navigation.md). Im UI-Handbuch stehen die Bildschirme unter [Bildschirme](ui/50-bildschirme.html) und die Konzepte des Rahmens unter [Konzepte Rahmen](ui/11-konzepte-rahmen.html).

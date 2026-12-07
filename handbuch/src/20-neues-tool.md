@@ -28,26 +28,23 @@ Bevor du Code schreibst, beantwortest du vier Fragen. Sie entscheiden, **welche 
 | Ist es ein eigenes Tool oder nur ein Eintrag in einer Sammlung? | eigenes Tool (eigene Seite, eigene Felder) | dieser Ordner; bei Sammlungen siehe [Kapitel 58](58-erweiterungen.md) |
 | Welche Eingaben hat es? | ein Text | `FormBody` mit einem `FieldSpec` und der Feldart `TextFieldKind` |
 | Gibt es Verschlüsseln **und** Entschlüsseln? | ja (hier symmetrisch) | `CodecTool` mit `codec: true` |
-| Dauert ein Lauf lange (mehr als einige Sekunden)? | nein | kein `JobTool` (siehe [Kapitel 45](45-jobs.md)) |
+| Kann ein Lauf lange dauern (über etwa 100 ms)? | nein | normales `run` genügt; sonst `async` mit `ctx.checkpoint()` (siehe [Kapitel 45](45-jobs.md)) |
 
-Die Art des Tools ist im Prototyp ein **Typ**, kein Schalter. Es gibt genau drei Arten, und der Compiler
+Die Art des Tools ist im Prototyp ein **Typ**, kein Schalter. Es gibt genau zwei Arten (`CalcTool`, `CodecTool`), und der Compiler
 kennt sie alle, weil `Tool<M>` eine `sealed class` ist (siehe [Kapitel 12](12-tool-modell.md)):
 
 ```mermaid
-%% caption: Welche Tool-Art passt: drei Fragen führen zu CalcTool, CodecTool oder JobTool
+%% caption: Welche Tool-Art passt: eine Frage führt zu CalcTool oder CodecTool. Langsamkeit ist keine Art.
 flowchart TB
-  start["Neues Tool"] --> q1{"Dauert ein Lauf lange und meldet Fortschritt"}
-  q1 -->|"ja"| job["JobTool runJob liefert Stream"]
-  q1 -->|"nein"| q2{"Gibt es zwei Richtungen encode und decode"}
+  start["Neues Tool"] --> q2{"Gibt es zwei Richtungen encode und decode"}
   q2 -->|"ja"| codec["CodecTool encode und decode"]
   q2 -->|"nein"| calc["CalcTool run liefert Result"]
-  job --> j1["definition: longRunning true"]
   codec --> c1["definition: codec true"]
-  calc --> k1["definition: beides false"]
+  calc --> k1["definition: codec false"]
 ```
 
-Die Zuordnung zwischen Flag und Art steht in [TOOL-030](../../spec/02-tool.md): `longRunning: true` genau
-dann, wenn das Tool ein `JobTool` ist, und `codec: true` genau dann, wenn es ein `CodecTool` ist.
+Die Zuordnung zwischen Flag und Art steht in [TOOL-050](../../spec/02-tool.md): `codec: true` genau dann, wenn das Tool
+ein `CodecTool` ist. Ein „langes Tool“ ist keine eigene Art mehr (`TOOL-030` ist ENTFALLEN, [RUN-002](../../spec/19-lauf.md)).
 
 ## 2. Ordner anlegen
 
@@ -65,7 +62,7 @@ packages/gcw_core/lib/tools/crypto/atbash/
 ```
 
 `definition.dart`, `model.dart`, `run.dart` und `l10n/en.arb` sind Pflicht. `codec.dart` ist freiwillig. ROT-13
-macht es genauso (siehe [`rotation_rot13/`](../../prototype/packages/gcw_core/lib/tools/crypto/rotation_rot13/run.dart)).
+macht es genauso (siehe [`rotation_rot13/`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/crypto/rotation_rot13/run.dart)).
 
 > Gemeinsamer Code mehrerer Tools einer Kategorie gehört nach `tools/crypto/_common/`, nie in den Ordner eines
 > anderen Tools ([ARC-008, ARC-027](../../spec/01-architektur.md)). Der Prototyp-Multitool enthält schon eine
@@ -319,7 +316,7 @@ Einen Gesamtüberblick zum Ablauf gibt [Kapitel 15](15-generator.md).
 
 Die Logiktests liegen in `packages/gcw_core/test/` und laufen mit `package:test`, **ohne Flutter**. Du rufst das
 Tool wie App und Server über `ToolEntry.runValues` auf. Dafür gibt es die Hilfen `runOk` und `runErr` in
-[`test/support/run_tool.dart`](../../prototype/packages/gcw_core/test/support/run_tool.dart): Sie suchen das Tool in
+[`test/support/run_tool.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/test/support/run_tool.dart): Sie suchen das Tool in
 `toolEntries`, führen es mit Rohwerten aus und liefern die Ausgabe bzw. den Fehler. Dadurch testest du die
 Feldprüfung gleich mit ([TEST-006](../../spec/08-tests.md)).
 
@@ -417,7 +414,7 @@ void main() {
 }
 ```
 
-Die drei Hilfen kommen aus [`test/support/pump.dart`](../../prototype/packages/gcw_app/test/support/pump.dart):
+Die drei Hilfen kommen aus [`test/support/pump.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/test/support/pump.dart):
 
 | Hilfe | Was sie tut |
 |---|---|
@@ -488,7 +485,7 @@ content-type: application/problem+json; charset=utf-8
 ```
 
 Die Fehlerart `input` wird zu HTTP 422, ein Dateifehler (`io`) zu 502, ein Limit zu 504 (Datei
-[`json.dart`](../../prototype/packages/gcw_server/lib/src/json.dart), [BUILD-010](../../spec/09-build-server.md)).
+[`json.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_server/lib/src/json.dart), [BUILD-010](../../spec/09-build-server.md)).
 
 Das OpenAPI-Dokument kennt `atbash` jetzt auch. Das Eingabeschema zeigt `input` als Pflichtfeld und `mode` als
 Enum mit `encode` und `decode`:
@@ -513,7 +510,7 @@ sequenceDiagram
   V-->>E: FieldValues oder genau ein Fehler
   E->>T: create(values), dann decode(model)
   T-->>E: Ok(TextOutput) oder Err
-  E-->>S: JobDone oder JobFailed
+  E-->>S: RunDone oder RunError
   S-->>C: 200 mit Text oder 422 problem+json
 ```
 
@@ -542,7 +539,7 @@ App-Pakete (außer dem Test). Das ist die Prüfung „keine Produktionsänderung
 
 Ein `CalcTool` rechnet einmal und liefert ein `Result`. Interessant wird es, wenn die Eingabe zwar den richtigen
 Typ hat, aber fachlich nicht geht: Division durch 0. Der Prototyp-Code liegt in
-[`tools/math/divide/`](../../prototype/packages/gcw_core/lib/tools/math/divide/run.dart).
+[`tools/math/divide/`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/math/divide/run.dart).
 
 ```dart
 // tools/math/divide/definition.dart (Ausschnitt)
@@ -654,11 +651,9 @@ drückt „Run“ und erwartet den Text zweimal (`findsNWidgets(2)`). Per REST a
 Die Fehlerart `input` ist der Standard von `AppException`. Du schreibst sie nur dann aus, wenn sie abweicht,
 wie `ErrorKind.io` beim Asset-Fehler in Variante C.
 
-## 14. Variante B: langes Tool als Job (`slow_counter`)
+## 14. Variante B: langsames Tool mit Fortschritt (`slow_counter`)
 
-Ein `JobTool` meldet Fortschritt und lässt sich abbrechen. Es liefert keinen Rückgabewert, sondern einen
-**Strom** (`Stream<JobEvent>`) von Ereignissen. Mehr Hintergrund in [Kapitel 45](45-jobs.md). Der Unterschied zu
-Atbash steckt in zwei Stellen:
+> **Änderung (Review R6):** Es gibt kein `JobTool` mehr. Der Zähler ist ein normales `CalcTool`; die Oberfläche merkt zur Laufzeit, dass er lange braucht ([Kapitel 45](45-jobs.md)). Der Unterschied zu Atbash steckt in zwei Stellen:
 
 ```dart
 // tools/jobs/slow_counter/definition.dart (Ausschnitt)
@@ -666,7 +661,7 @@ const slowCounterDefinition = ToolDefinition(
   id: 'slow_counter',
   titleKey: 'tool.slow_counter',
   category: 'jobs',
-  longRunning: true, // Fortschritt und Abbruch in der UI, im Server nur als Job
+  runMode: RunMode.manual, // optional: „bekannt langsam“, gleich ein Berechnen-Knopf
   body: FormBody([
     FieldSpec('limit', 'slow_counter.limit', IntegerFieldKind(min: 1)),
   ]),
@@ -676,7 +671,7 @@ const slowCounterDefinition = ToolDefinition(
 
 ```dart
 // tools/jobs/slow_counter/run.dart (Ausschnitt)
-final class SlowCounterTool extends JobTool<SlowCounterModel> {
+final class SlowCounterTool extends CalcTool<SlowCounterModel> {
   const SlowCounterTool();
 
   @override
@@ -687,48 +682,44 @@ final class SlowCounterTool extends JobTool<SlowCounterModel> {
       SlowCounterModel(values.integer('limit'));
 
   @override
-  Stream<JobEvent> runJob(SlowCounterModel model, RunContext ctx) async* {
+  Future<Result<ToolOutput>> run(SlowCounterModel model, RunContext ctx) async {
     final total = model.limit;
     for (var i = 0; i < total; i++) {
       if (i % 1000 == 0) {
-        yield JobProgress(i, total: total); // Fortschritt melden
-        await ctx.pause(); // im Browser: kurz zeichnen lassen
+        ctx.progress(i, total); // Fortschritt melden
+        await ctx.checkpoint(); // Luft holen, Abbruch prüfen
       }
       // ... Rechenarbeit ...
     }
-    yield JobDone(NumberOutput(total)); // genau ein Abschluss
+    return Ok(NumberOutput(total));
   }
 }
 ```
 
 Was ist neu?
 
-- `async*` macht aus der Funktion einen Stream. Jedes `yield` schickt ein Ereignis. Das Ende ist **genau ein**
-  `JobDone` oder `JobFailed`.
-- `await ctx.pause()` gibt dem Browser Gelegenheit, die Seite zu zeichnen. Ohne Pause friert die Oberfläche ein,
-  weil Web nur einen Thread hat.
-- **Abbruch braucht keinen Code.** Beendet die App das Abonnement, läuft die Funktion nach dem nächsten `yield`
-  nicht weiter. Abbruch ist kein Fehler.
+- `run` ist `async`: Das Tool darf warten, ohne zu blockieren. Die Signatur bleibt `FutureOr<Result<ToolOutput>>`, wie bei jedem `CalcTool`.
+- `await ctx.checkpoint()` gibt dem Event-Loop alle ca. 8 ms Luft (im Browser zeichnet dann die Seite) und wirft nach einem Abbruch `RunCancelled`. Ohne diesen Aufruf friert die Oberfläche ein, weil Web nur einen Thread hat.
+- **Abbruch braucht keinen weiteren Code.** `checkpoint()` beendet den Lauf, und der Rahmen macht daraus `cancelled`, nie einen Fehler.
+- `ctx.progress(done, total)` meldet Fortschritt; ein Teilergebnis ginge mit `ctx.partial(output)`.
 - `IntegerFieldKind(min: 1)`: 0 oder negative Werte lehnt der Kern vor dem Start ab (`error_field_range`).
 
-!shot[proto](proto-job-progress "Job-Tool: Fortschrittsbalken und Knopf Cancel")
+!shot[proto](proto-job-progress "Langsamer Zähler: Fortschrittsbalken und Knopf Cancel")
 
-Logiktest direkt über den Strom (kein echtes Warten, [TEST-021](../../spec/08-tests.md)):
+Logiktest ohne echtes Warten ([TEST-021](../../spec/08-tests.md)): Die Hilfsfunktionen `runOk` und `runErr` stehen in
+`support/run_tool.dart` und rufen `ToolEntry.runValues` auf:
 
 ```dart
-// packages/gcw_core/test/slow_counter_test.dart
+// packages/gcw_core/test/slow_counter_test.dart (Beispiel)
 import 'package:gcw_core/gcw_core.dart';
 import 'package:test/test.dart';
 
 import 'support/run_tool.dart';
 
 void main() {
-  test('limit 3000 -> Fortschritt und genau ein JobDone', () async {
-    final entry = toolEntries.firstWhere((e) => e.id == 'slow_counter');
-    final events = await entry.runValues({'limit': 3000}, const RunContext()).toList();
-    expect(events.whereType<JobProgress>(), isNotEmpty);
-    expect(events.whereType<JobDone>(), hasLength(1));
-    expect(events.last, isA<JobDone>());
+  test('limit 3000 -> Ergebnis 3000', () async {
+    final output = await runOk('slow_counter', {'limit': 3000});
+    expect(output, isA<NumberOutput>());
   });
 
   test('limit 0 -> error_field_range', () async {
@@ -738,16 +729,12 @@ void main() {
 }
 ```
 
-Den UI-Test (Fortschrittsbalken sichtbar, nach „Cancel“ weg) findest du unter „Job: Fortschritt und Abbruch“ in
-`field_renderer_test.dart`. Beim **Server** gilt eine Besonderheit: Ein langes Tool darf nicht im Request laufen
-([BUILD-012](../../spec/09-build-server.md)).
+Ein UI-Test mit dem `FakeRunController` prüft Fortschrittsbalken und „Abbrechen“ ([TEST-032](../../spec/08-tests.md), `run_area_test.dart`). Im **Server** brauchst du nichts Besonderes: Dauert der Lauf länger als `GCW_RUN_SYNC_MS` (500 ms), antwortet derselbe Endpunkt mit `202` ([Kapitel 65](65-server.md)):
 
 ```powershell
-# Normaler Aufruf wird abgelehnt: 409 mit code use_job_endpoint
-'{"limit":1000000}' | curl.exe -s -i -X POST http://127.0.0.1:8080/tools/slow_counter -H "Content-Type: application/json" --data-binary "@-"
-
-# Richtig: Job starten (202 mit id und statusUrl), Status abfragen, bei Bedarf abbrechen
-'{"limit":100000000}' | curl.exe -s -X POST http://127.0.0.1:8080/tools/slow_counter/jobs -H "Content-Type: application/json" --data-binary "@-"
+# Dauert der Lauf länger als 500 ms: Antwort 202 mit id und statusUrl
+'{"limit":100000000}' | curl.exe -s -i -X POST http://127.0.0.1:8080/tools/slow_counter -H "Content-Type: application/json" --data-binary "@-"
+# Status abfragen, bei Bedarf abbrechen
 curl.exe -s http://127.0.0.1:8080/jobs/<id-aus-der-antwort>
 curl.exe -s -X DELETE http://127.0.0.1:8080/jobs/<id-aus-der-antwort>
 ```
@@ -795,7 +782,7 @@ const ctx = RunContext(
 
 test('unbekannter Code -> typisierter Fehler', () async {
   final events = await createEntry().runValues({'code': 'XX'}, ctx).toList();
-  expect(events.single, isA<JobFailed>());
+  expect(events.single, isA<RunError>());
 });
 ```
 
@@ -830,6 +817,8 @@ void main() {
 }
 ```
 
+> **Änderung (Review R6):** `flag_lookup` ist inzwischen `server: omitted` (Symboltabellen sind nicht Teil der API, [BODY-011](../../spec/20-ausgabe-body.md)); `POST /tools/flag_lookup` antwortet **`404`**. Die folgenden Aufrufe zeigen das frühere Verhalten und gelten nur noch für ein `exposed`-Tool mit Assets.
+
 Per REST bekommt das Tool die echte Datei über `FileAssetSource`. Der Server liest den Ordner aus der
 Umgebungsvariable `GCW_ASSET_ROOT` (Standard `packages/gcw_core`, relativ zum Startordner). Ein Treffer, ein
 unbekannter Code und eine fehlende Tabelle liefern drei verschiedene Antworten:
@@ -860,7 +849,7 @@ stecken teils in gemeinsamen Dateien wie `family_coords_test.dart`).
 | Variante | Neue Dateien | Geänderte Dateien |
 |---|---|---|
 | A · Rechentool (`divide`) | `tools/math/divide/{definition,model,run}.dart`, `l10n/en.arb`, `test/divide_test.dart` | `lib/l10n/app_de.arb` (Übersetzung, freiwillig) |
-| B · Job (`slow_counter`) | `tools/jobs/slow_counter/{definition,model,run}.dart`, `l10n/en.arb`, `test/slow_counter_test.dart` | `lib/l10n/app_de.arb` (freiwillig) |
+| B · langsam mit Fortschritt (`slow_counter`) | `tools/jobs/slow_counter/{definition,model,run}.dart`, `l10n/en.arb`, `test/slow_counter_test.dart` | `lib/l10n/app_de.arb` (freiwillig) |
 | C · Asset (`flag_lookup`) | `tools/symbols/flag_lookup/{definition,model,run}.dart`, `l10n/en.arb`, `test/flag_asset_test.dart`, `assets/flags.json` | `lib/l10n/app_de.arb` (freiwillig); keine (der Generator ergänzt den Asset-Block in `packages/gcw_core/pubspec.yaml`, siehe [Kapitel 15](15-generator.md)) |
 
 Bei Variante C liegt die Datei im Tool-Ordner (`assets/flags.json`). Der Generator trägt den Ordner ein, zentrale Dateien
@@ -904,7 +893,7 @@ flutter test
 ## 17. Typische Fehler und Meldungen
 
 Die Meldungen des **Generators** (`dart run tool/gen.dart`) sind im Quelltext
-[`tool/gen.dart`](../../prototype/packages/gcw_core/tool/gen.dart) festgelegt und hier wörtlich genannt.
+[`tool/gen.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/tool/gen.dart) festgelegt und hier wörtlich genannt.
 Analyzer-Meldungen sind **sinngemäß** wiedergegeben.
 
 | Meldung | Ursache | Behebung |
@@ -930,9 +919,9 @@ Fehler in **Tests und Analyse**:
 | `expect(englishTexts, contains(key))` schlägt fehl | Textschlüssel in der Definition ohne Text in `en.arb` | Schlüssel in `l10n/en.arb` ergänzen |
 | Architekturtest: „importiert ein anderes Tool“ | Import aus einem fremden Tool-Ordner | gemeinsamen Code nach `_common/` verschieben |
 | Architekturtest: „importiert Logik“ | `definition.dart` importiert z. B. `codec.dart` | nur `src/tool.dart`, `src/fields.dart`, `members_data.dart` und `*_registry.g.dart` importieren ([TOOL-023](../../spec/02-tool.md)) |
-| Analyzer (sinngemäß): fehlende konkrete Implementierung von `encode`/`decode` | `codec: true`, aber Klasse erbt von `CalcTool` oder umgekehrt | Tool-Art und Flag abgleichen ([TOOL-030](../../spec/02-tool.md)) |
+| Analyzer (sinngemäß): fehlende konkrete Implementierung von `encode`/`decode` | `codec: true`, aber Klasse erbt von `CalcTool` oder umgekehrt | Tool-Art und Flag abgleichen ([TOOL-050](../../spec/02-tool.md)) |
 | Analyzer (sinngemäß): Wert ist keine Konstante | Nicht-`const`-Ausdruck in einer `const`-Definition | `final` statt `const` nur bei Erweiterungspunkt-Daten |
-| Analyzer (sinngemäß): `sealed` darf nicht außerhalb der Bibliothek abgeleitet werden | du erbst direkt von `Tool<M>` | von `CalcTool`, `CodecTool` oder `JobTool` erben |
+| Analyzer (sinngemäß): `sealed` darf nicht außerhalb der Bibliothek abgeleitet werden | du erbst direkt von `Tool<M>` | von `CalcTool` oder `CodecTool` erben |
 
 **Richtig und falsch** bei den häufigsten Anfängerfehlern:
 

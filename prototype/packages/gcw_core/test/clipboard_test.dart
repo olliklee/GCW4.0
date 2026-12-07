@@ -23,30 +23,42 @@ void main() {
     expect(entries.map((e) => e.text), ['a', 'b']);
   });
 
-  test('höchstens 10 Einträge (ST-133)', () async {
-    for (var i = 0; i < 15; i++) {
+  test('keine Mengengrenze: alle Einträge bleiben, neueste zuerst', () async {
+    for (var i = 0; i < 1500; i++) {
       await service.add('t$i');
     }
     final entries = await service.load();
-    expect(entries, hasLength(10));
-    expect(entries.first.text, 't14');
+    expect(entries, hasLength(1500));
+    expect(entries.first.text, 't1499');
+    expect(entries.last.text, 't0');
+    // Standard für Anzahl ist 0 (aus): Aufräumen nach Tagen lässt alle stehen.
+    expect(await service.cleanUp(days: 7, entries: 0), 0);
+    expect(await service.load(), hasLength(1500));
   });
 
-  test('älter als 7 Tage fällt weg, der neueste bleibt immer', () async {
+  test('cleanUp nach Tagen: ältere fallen weg, 0 = aus', () async {
     await service.add('alt');
     now = now.add(const Duration(days: 8));
-    expect(
-      await service.load(),
-      hasLength(1),
-    ); // neuester bleibt (auch wenn alt)
-    final entries = await service.add('neu');
-    expect(entries.map((e) => e.text), ['neu']);
+    await service.add('neu');
+    expect(await service.cleanUp(days: 0, entries: 0), 0);
+    expect(await service.load(), hasLength(2));
+    expect(await service.cleanUp(days: 7, entries: 0), 1);
+    expect((await service.load()).map((e) => e.text), ['neu']);
   });
 
-  test('Text wird auf 20 KB gekürzt (ST-132)', () async {
-    final entries = await service.add(
-      'x' * (ClipboardService.maxTextLength + 5),
-    );
-    expect(entries.first.text.length, ClipboardService.maxTextLength);
+  test('cleanUp nach Anzahl und add räumt nicht auf', () async {
+    for (var i = 0; i < 5; i++) {
+      await service.add('t$i');
+    }
+    now = now.add(const Duration(days: 100)); // alles „alt“, add räumt nicht
+    final afterAdd = await service.add('t5');
+    expect(afterAdd, hasLength(6));
+    expect(await service.cleanUp(days: 0, entries: 2), 4);
+    expect((await service.load()).map((e) => e.text), ['t5', 't4']);
+  });
+  test('langer Text wird nicht gekürzt', () async {
+    final long = 'x' * (100 * 1024);
+    final entries = await service.add(long);
+    expect(entries.first.text, long);
   });
 }

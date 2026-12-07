@@ -1,6 +1,6 @@
 # ADR-0038: Tabs – Vorschau beim Öffnen, Tab nur auf Wunsch
 
-Status: Vorschlag · Klasse: C · Datum: 2026-12-01
+Status: Vorschlag (verfeinert durch ADR-0049) · Klasse: C · Datum: 2026-12-01
 Betrifft: U3, STATE-012/013/014, NAV-008
 
 ## Entscheidung

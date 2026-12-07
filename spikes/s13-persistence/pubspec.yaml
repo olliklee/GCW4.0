@@ -1,0 +1,14 @@
+name: s13_persistence
+description: Wegwerf-Spike S-13 (Persistenz). Nicht fuer das Repository.
+publish_to: none
+environment:
+  sdk: ^3.14.0
+dependencies:
+  flutter:
+    sdk: flutter
+  shared_preferences: ^2.5.6
+  web: ^1.1.2
+  path_provider: ^2.1.5
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

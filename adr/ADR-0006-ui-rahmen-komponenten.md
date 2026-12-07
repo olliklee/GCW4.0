@@ -29,7 +29,7 @@ ohne Anfassen aller Tool-Ordner ist unmöglich (U1); Maße sind verstreut (U6); 
 | Option | Deckt IDs ab | Wartbarkeit | Abhängigkeiten | Migration | Web/Performance |
 |---|---|---|---|---|---|
 | 1. Je Tool eigenes `Scaffold` (Status quo) | U1 nein | jede Änderung trifft alle Tools | `material_ui` überall | keine | unverändert |
-| 2. **Ein Rahmen + Body-Deskriptor + `ui_kit`** | U1, U6, T5, P2 | eine Stelle für Layout/Verhalten | `ui_kit` im App-Paket | Tool-Views neu | gut, testbar |
+| 2. **Ein Rahmen + Body-Deskriptor + `ui_kit`** | U1, U6, T5, P2 | eine Stelle für Layout/Verhalten | Ordner `ui_kit/` im Paket `gcw_app` (kein eigenes Paket) | Tool-Views neu | gut, testbar |
 | 3. Ein Rahmen, aber handgebaute Widget-Bäume je Tool | U1 teilweise | viel Wiederholung | wie 1 | hoch | unverändert |
 
 ## Begründung
@@ -42,7 +42,7 @@ Tool kopieren und die Server-Parität verlieren.
 
 ## Konsequenzen und Risiken
 
-- **`ui_kit` wächst** (Eingabe, Ausgabe, Struktur, Dialoge, Listen, Medien); jede Komponente braucht
+- **Der Ordner `ui_kit/` wächst** (kein eigenes Paket; Eingabe, Ausgabe, Struktur, Dialoge, Listen, Medien); jede Komponente braucht
   einen Widget-Test und einen Golden-Test für kritische Zustände.
 - **Verbot direkter Material-Widgets** in Tool-Views wird per Architekturtest geprüft
   (`TextField`, `DropdownButton`, `showDialog`, `SnackBar`, `Navigator`).

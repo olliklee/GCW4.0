@@ -20,12 +20,15 @@ import 'tool_tile.dart';
 import 'ui_kit/gcw_choice.dart';
 import 'ui_kit/gcw_grouped_list.dart';
 
+ToolTileInfo _noInfo(ToolDefinition _) => ToolTileInfo.none;
+
 class HomePage extends StatefulWidget {
   const HomePage({
     super.key,
     required this.onOpen,
     required this.tools,
     this.lastUsed = const {},
+    this.infoOf = _noInfo,
   });
 
   /// Die Startseite kennt keine Tabs; sie meldet nur „öffne dieses Tool“.
@@ -34,6 +37,9 @@ class HomePage extends StatefulWidget {
 
   /// Letzte Nutzung je Tool-ID (STATE-023) für die Sortierung „Zuletzt“.
   final Map<String, DateTime> lastUsed;
+
+  /// Fortsetzen-Pille und Zeilenmenü je Tool (vom Rahmen).
+  final ToolTileInfoOf infoOf;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -132,6 +138,7 @@ class _HomePageState extends State<HomePage> {
                       tool: tool,
                       locale: locale,
                       onTap: () => widget.onOpen(tool),
+                      info: widget.infoOf(tool),
                     ),
                   ),
           ),

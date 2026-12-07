@@ -30,6 +30,7 @@ import 'src/tokens.dart';
 import 'src/app_scope.dart';
 import 'src/l10n.dart';
 import 'src/services.dart';
+import 'src/shot_scenes.dart';
 import 'src/theme.dart';
 import 'tab_host.dart';
 
@@ -46,6 +47,7 @@ Future<void> main() async {
   if (kIsWeb) await BrowserContextMenu.disableContextMenu();
   installErrorHandlers();
   runApp(PrototypeApp(services: AppServices.standard()));
+  scheduleShotScene(); // Doku-Hilfe, nur mit --dart-define=SHOT_SCENES=true
 }
 
 /// Setzt die globalen Fehler-Hooks. Eigene Funktion, damit Tests sie nutzen.
@@ -179,10 +181,17 @@ void resetErrorNoticeForTest() {
 }
 
 class PrototypeApp extends StatefulWidget {
-  const PrototypeApp({super.key, required this.services});
+  const PrototypeApp({
+    super.key,
+    required this.services,
+    this.menuInBar = menuInNavigationBar,
+  });
 
   /// Im Test injizierbar (feste Uhr, IDs, Speicher im RAM).
   final AppServices services;
+
+  /// Menü als fünftes Ziel unten (Standard) oder oben (Rückfall).
+  final bool menuInBar;
 
   @override
   State<PrototypeApp> createState() => _PrototypeAppState();
@@ -273,7 +282,7 @@ class _PrototypeAppState extends State<PrototypeApp> {
         },
         navigatorKey: navigatorKey,
         scaffoldMessengerKey: messengerKey,
-        home: TabHost(services: _services),
+        home: TabHost(services: _services, menuInBar: widget.menuInBar),
       ),
     );
   }

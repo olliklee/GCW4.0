@@ -1,7 +1,7 @@
 # ADR-0009: Teststrategie (Logik und UI)
 
 Hinweis: KI-unterstützter Entwurf, nicht reviewt
-Status: Vorschlag   Klasse: C   Datum: 2026-12-01
+Status: Vorschlag (Job-Teststrategie ersetzt durch TEST-031–036, ADR-0044)   Klasse: C   Datum: 2026-12-01
 Betrifft: Q2, Q3
 
 ## Entscheidung

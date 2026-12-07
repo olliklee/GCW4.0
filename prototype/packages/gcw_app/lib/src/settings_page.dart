@@ -5,6 +5,7 @@
 /// Gliederung steht in der UI-Spec (UIX-SCR-002); dieser Auszug zeigt das Muster.
 library;
 
+import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:material_ui/material_ui.dart';
 import 'package:gcw_core/gcw_core.dart';
 
@@ -12,6 +13,7 @@ import 'tokens.dart';
 
 import 'app_scope.dart';
 import 'l10n.dart';
+import 'retention_settings.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({
@@ -22,7 +24,8 @@ class SettingsPage extends StatelessWidget {
     required this.onCoordinateFormatChanged,
     required this.fontLevel,
     required this.onFontLevelChanged,
-    required this.secrets,
+    required this.retention,
+    required this.onRetentionChanged,
   });
 
   final Future<void> Function() onClearHistory;
@@ -31,9 +34,8 @@ class SettingsPage extends StatelessWidget {
   final void Function(String key) onCoordinateFormatChanged;
   final FontSizeLevel fontLevel;
   final void Function(FontSizeLevel value) onFontLevelChanged;
-
-  /// Port für geheime Werte; die Seite kennt das Plugin dahinter nicht.
-  final SecretStore secrets;
+  final RetentionSettings retention;
+  final Future<void> Function(RetentionSettings value) onRetentionChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -135,9 +137,58 @@ class SettingsPage extends StatelessWidget {
             ),
           ),
           const SizedBox(height: GcwMetrics.space8),
-          // Demo für den Port `SecretStore` (STATE-026/028): geheime Werte
-          // gehen nie in den normalen Speicher und nie in den Verlauf.
-          _SecretTokenCard(secrets: secrets, locale: locale),
+          // Aufräumen: je Bereich Tage und Anzahl, 0 = aus. Gespeichert und
+          // angewendet wird erst beim Verlassen des Feldes oder mit „Fertig“,
+          // damit „3“ auf dem Weg zu „30“ nicht kurz Daten löscht.
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(GcwMetrics.space16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    tr(locale, 'settings.cleanup'),
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  Text(
+                    tr(locale, 'settings.cleanup_hint'),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  _RetentionField(
+                    fieldKey: const ValueKey('settings.history_days'),
+                    label: tr(locale, 'settings.history_days'),
+                    value: retention.historyDays,
+                    onCommit: (v) =>
+                        onRetentionChanged(retention.copyWith(historyDays: v)),
+                  ),
+                  _RetentionField(
+                    fieldKey: const ValueKey('settings.history_entries'),
+                    label: tr(locale, 'settings.history_entries'),
+                    value: retention.historyEntries,
+                    onCommit: (v) => onRetentionChanged(
+                      retention.copyWith(historyEntries: v),
+                    ),
+                  ),
+                  _RetentionField(
+                    fieldKey: const ValueKey('settings.clipboard_days'),
+                    label: tr(locale, 'settings.clipboard_days'),
+                    value: retention.clipboardDays,
+                    onCommit: (v) => onRetentionChanged(
+                      retention.copyWith(clipboardDays: v),
+                    ),
+                  ),
+                  _RetentionField(
+                    fieldKey: const ValueKey('settings.clipboard_entries'),
+                    label: tr(locale, 'settings.clipboard_entries'),
+                    value: retention.clipboardEntries,
+                    onCommit: (v) => onRetentionChanged(
+                      retention.copyWith(clipboardEntries: v),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
           const SizedBox(height: GcwMetrics.space8),
           Card(
             child: ListTile(
@@ -173,78 +224,64 @@ class SettingsPage extends StatelessWidget {
   }
 }
 
-/// Ein geheimer Demo-Wert, gespeichert über `SecretStore` (ADR-0037).
-///
-/// `StatefulWidget`, weil die Karte den Controller und den Ladezustand hält.
-/// Der Wert wird beim Öffnen gelesen (`initState`) und erst auf „Speichern“
-/// geschrieben – nie bei jedem Tastendruck.
-class _SecretTokenCard extends StatefulWidget {
-  const _SecretTokenCard({required this.secrets, required this.locale});
+/// Zahlenfeld (nur Ziffern) mit Übernahme beim Verlassen oder „Fertig“.
+/// Leer zählt als 0 (= aus). `GcwTextInput` passt hier nicht: Es hat keinen
+/// Übernahme-Hook, und Einfügen/Löschen-Knöpfe brauchen Zahlenfelder nicht.
+class _RetentionField extends StatefulWidget {
+  const _RetentionField({
+    required this.fieldKey,
+    required this.label,
+    required this.value,
+    required this.onCommit,
+  });
 
-  final SecretStore secrets;
-  final String locale;
+  final Key fieldKey;
+  final String label;
+  final int value;
+  final void Function(int value) onCommit;
 
   @override
-  State<_SecretTokenCard> createState() => _SecretTokenCardState();
+  State<_RetentionField> createState() => _RetentionFieldState();
 }
 
-class _SecretTokenCardState extends State<_SecretTokenCard> {
-  static const _key = 'demo_token';
-  final _controller = TextEditingController();
+class _RetentionFieldState extends State<_RetentionField> {
+  late final TextEditingController _controller = TextEditingController(
+    text: '${widget.value}',
+  );
+  final FocusNode _focus = FocusNode();
+  late int _committed = widget.value;
 
   @override
   void initState() {
     super.initState();
-    widget.secrets.read(_key).then((value) {
-      if (mounted && value != null) _controller.text = value;
+    _focus.addListener(() {
+      if (!_focus.hasFocus) _commit();
     });
   }
 
   @override
   void dispose() {
+    _focus.dispose();
     _controller.dispose();
     super.dispose();
   }
 
-  Future<void> _save() async {
-    final value = _controller.text.trim();
-    value.isEmpty
-        ? await widget.secrets.delete(_key)
-        : await widget.secrets.write(_key, value);
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(tr(widget.locale, 'settings.token_saved'))),
-    );
+  void _commit() {
+    final value = int.tryParse(_controller.text) ?? 0;
+    _controller.text = '$value';
+    if (value == _committed) return;
+    _committed = value;
+    widget.onCommit(value);
   }
 
   @override
-  Widget build(BuildContext context) {
-    final locale = widget.locale;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(GcwMetrics.space16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            TextField(
-              key: const ValueKey('settings.token'),
-              controller: _controller,
-              obscureText: true, // sensibler Wert: nie im Klartext zeigen
-              decoration: InputDecoration(
-                labelText: tr(locale, 'settings.token'),
-                helperText: tr(locale, 'settings.token_hint'),
-                helperMaxLines: 3,
-              ),
-            ),
-            const SizedBox(height: GcwMetrics.space8),
-            FilledButton(
-              key: const ValueKey('settings.token.save'),
-              onPressed: _save,
-              child: Text(tr(locale, 'settings.token_save')),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => TextField(
+    key: widget.fieldKey,
+    controller: _controller,
+    focusNode: _focus,
+    keyboardType: TextInputType.number,
+    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+    decoration: InputDecoration(labelText: widget.label),
+    onSubmitted: (_) => _commit(),
+  );
 }

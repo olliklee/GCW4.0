@@ -14,6 +14,7 @@ library;
 import 'dart:convert';
 
 import 'key_value_store.dart';
+import 'retention.dart';
 
 /// Ein Eintrag: stabile `id`, Text, Zeitpunkt (ms UTC).
 final class ClipboardEntry {
@@ -50,8 +51,6 @@ final class ClipboardService {
     this._store, {
     required DateTime Function() now,
     required String Function() newId,
-    this.maxItems = 10,
-    this.keepDays = 7,
   }) : _now = now,
        _newId = newId;
 
@@ -59,29 +58,55 @@ final class ClipboardService {
   final DateTime Function() _now;
   final String Function() _newId;
 
-  /// Grenzen nach ST-133 (Standard 10 Einträge, 7 Tage).
-  final int maxItems;
-  final int keepDays;
-
-  /// Ein Text wird auf 20 KB gekürzt (ST-132).
-  static const maxTextLength = 20 * 1024;
   static const _key = 'v1/tool_data/clipboard';
 
-  /// Einträge, neueste zuerst, bereits um zu alte bereinigt.
-  Future<List<ClipboardEntry>> load() async => _prune(await _read());
+  /// Stand im Speicher: dd liest die Ablage nur beim ersten Mal und parst
+  /// sie nie bei jedem Kopieren neu (STATE-047 sinngemäß, ADR-0050).
+  List<ClipboardEntry>? _cache;
+
+  /// Einträge, neueste zuerst. Aufgeräumt wird nur in [cleanUp], nicht hier.
+  Future<List<ClipboardEntry>> load() async => _cache = await _read();
 
   /// Merkt sich einen kopierten Text. Doppelte Texte rücken nach vorn,
   /// statt zweimal zu erscheinen. Leere Texte werden ignoriert.
   Future<List<ClipboardEntry>> add(String text) async {
     if (text.isEmpty) return load();
-    final cut = text.length > maxTextLength
-        ? text.substring(0, maxTextLength)
-        : text;
     final entries = [
-      ClipboardEntry(_newId(), cut, _now()),
-      ...(await _read()).where((e) => e.text != cut),
+      ClipboardEntry(_newId(), text, _now()),
+      ...(_cache ??= await _read()).where((e) => e.text != text),
     ];
-    final kept = _prune(entries);
+    await _store.writeString(
+      _key,
+      jsonEncode({
+        'v': 1,
+        'data': [for (final e in entries) e.toJson()],
+      }),
+    );
+    _cache = entries;
+    return entries;
+  }
+
+  Future<void> clear() async {
+    await _store.remove(_key);
+    _cache = null;
+  }
+
+  /// Räumt nach [days] / [entries] auf (0 = Kriterium aus, siehe retentionDrops).
+  /// Läuft beim App-Start und nach einer geänderten
+  /// Einstellung, **nicht** bei jedem [add]. Liefert die Zahl entfernter Einträge.
+  Future<int> cleanUp({required int days, required int entries}) async {
+    final all = await _read();
+    final drops = retentionDrops(
+      all,
+      timeOf: (e) => e.created,
+      days: days,
+      entries: entries,
+      now: _now(),
+    );
+    if (drops.isEmpty) return 0;
+    final dropped = Set<ClipboardEntry>.identity()..addAll(drops);
+    final kept = all.where((e) => !dropped.contains(e)).toList();
+    _cache = null; // nach dem Schreiben neu lesen
     await _store.writeString(
       _key,
       jsonEncode({
@@ -89,19 +114,7 @@ final class ClipboardService {
         'data': [for (final e in kept) e.toJson()],
       }),
     );
-    return kept;
-  }
-
-  Future<void> clear() => _store.remove(_key);
-
-  /// Erst Alter, dann Anzahl (ST-133); der neueste Eintrag bleibt immer.
-  List<ClipboardEntry> _prune(List<ClipboardEntry> entries) {
-    final limit = _now().subtract(Duration(days: keepDays));
-    final fresh = [
-      for (final (i, e) in entries.indexed)
-        if (i == 0 || e.created.isAfter(limit)) e,
-    ];
-    return fresh.take(maxItems).toList();
+    return drops.length;
   }
 
   Future<List<ClipboardEntry>> _read() async {

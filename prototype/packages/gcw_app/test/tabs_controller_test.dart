@@ -63,7 +63,10 @@ void main() {
       'v1/tabs/${controller.tabs.single.id}',
     );
     expect(raw, isNotNull);
-    expect((jsonDecode(raw!) as Map)['data']['values']['input'], 'B');
+    expect(
+      (jsonDecode(raw!) as Map)['data']['frames'][0]['values']['input'],
+      'B',
+    );
   });
 
   test('Schließen entfernt Tab und Datensatz', () async {
@@ -146,7 +149,10 @@ void main() {
       final raw = await services.storage.readString(
         'v1/tabs/${controller.tabs.single.id}',
       );
-      expect((jsonDecode(raw!) as Map)['data']['values']['input'], 'BBB');
+      expect(
+        (jsonDecode(raw!) as Map)['data']['frames'][0]['values']['input'],
+        'BBB',
+      );
     },
   );
 }

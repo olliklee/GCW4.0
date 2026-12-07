@@ -6,7 +6,7 @@ library;
 
 import 'dart:convert';
 
-import '../../../src/job.dart';
+import '../../../src/output.dart';
 import '../../../src/result.dart';
 import 'model.dart';
 

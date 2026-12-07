@@ -1,11 +1,11 @@
 # ADR-0042: Feldmodell, Tool-Arten und Daten-Erweiterungspunkte (Korrekturen R4)
-Status: Vorschlag   Klasse: C   Datum: 2026-12-02
+Status: Vorschlag (Tool-Art `JobTool` ersetzt durch ADR-0044)   Klasse: C   Datum: 2026-12-02
 Betrifft: T1, T3, T4, T5, U1, U2, U5, Q1, Q2, P2 · Ersetzt teilweise: ADR-0003 (Feldmodell), ADR-0028 (`parse`/Runner), ADR-0036 (Mitgliederdaten), ADR-0037 (App-Adapter)
 Hinweis: KI-unterstützter Entwurf, nicht reviewt
 
 ## Entscheidung
 
-1. **Feldmodell:** Eingaben sind Daten: `FieldSpec(id, labelKey, kind, {sensitive, defaultValue})` mit einer
+1. **Feldmodell:** Eingaben sind Daten: `FieldSpec(id, labelKey, kind, {defaultValue})` mit einer
    `sealed class FieldKind` (Text, Integer, Decimal, Flag, Choice, Multi, Coordinate, Unit, Alphabet).
    Der Kern prüft Rohwerte **einmal zentral** (`validateValues`) und gibt dem Tool typisierte `FieldValues`.
 2. **Tool-Arten als Typ:** `sealed class Tool<M>` mit genau drei Arten `CalcTool` (`run`), `CodecTool`
@@ -16,7 +16,7 @@ Hinweis: KI-unterstützter Entwurf, nicht reviewt
    gesammelt, über `UnitFieldKind`/`AlphabetFieldKind` in jedem Tool nutzbar.
 4. **Aufgeräumt:** `ToolSummary` entfällt (App nutzt `toolDefinitions`), `codecModeField` wird zum festen
    Schlüssel `mode`, Familien- und Decoder-Daten sind `Choice`, Rahmen-Texte kommen aus `common_en.arb`,
-   der `SecretStore`-Adapter (`flutter_secure_storage`) bleibt als Demo in den Einstellungen (Maintainer-Wunsch, STATE-026).
+   ein `SecretStore`-Adapter entfällt (ersetzt durch ADR-0043).
 
 ## Kontext
 

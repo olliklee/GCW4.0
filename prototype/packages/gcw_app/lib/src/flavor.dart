@@ -13,4 +13,8 @@ String get appChannel =>
     const String.fromEnvironment('APP_FLAVOR', defaultValue: 'normal');
 
 /// Präfix für den Schlüsselraum; `normal` bleibt ohne Präfix.
-String get storagePrefix => appChannel == 'normal' ? '' : '$appChannel/';
+String get storagePrefix => storagePrefixFor(appChannel);
+
+/// Reine Zuordnung Kanal → Präfix (testbar ohne Build, `flavor_config_test.dart`).
+String storagePrefixFor(String channel) =>
+    channel == 'normal' ? '' : '$channel/';

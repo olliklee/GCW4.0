@@ -1,7 +1,7 @@
 # ADR-0024: Asynchrone Ausführung, Jobs und Abbruch
 
 Hinweis: KI-unterstützter Entwurf, nicht reviewt
-Status: Vorschlag (JobSink/Token/checkpoint ersetzt durch ADR-0034)   Klasse: C   Datum: 2026-12-01
+Status: Ersetzt durch ADR-0044 (zuvor: Vorschlag)    Klasse: C   Datum: 2026-12-01
 Betrifft: Q2, U3, P2, P4
 Ersetzt teilweise: ADR-0020
 

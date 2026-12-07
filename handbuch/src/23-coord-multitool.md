@@ -21,10 +21,10 @@ Pfade stehen relativ zu `refactoring/arc/prototype/`, Befehle sind für **Window
 Ein **Koordinatenformat** beschreibt, wie ein Koordinatentext aussieht und wie er in ein Zahlenpaar (Breite, Länge)
 übersetzt wird. Der Prototyp kennt vier: Dezimalgrad, Grad + Dezimalminuten (DDM), Grad/Minuten/Sekunden (DMS) und
 Gauß-Krüger als Demo mit Untertypen. Alle vier stehen in **einer Beitragsdatei**
-[`contrib/coordinate_formats.dart`](../../prototype/packages/gcw_core/lib/tools/coords/coordinate_format/contrib/coordinate_formats.dart)
+[`contrib/coordinate_formats.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/coords/coordinate_format/contrib/coordinate_formats.dart)
 des Tools `coordinate_format`.
 
-Ein Format ist ein Objekt vom Typ `CoordinateFormatInfo` ([`src/coords_types.dart`](../../prototype/packages/gcw_core/lib/src/coords_types.dart)):
+Ein Format ist ein Objekt vom Typ `CoordinateFormatInfo` ([`src/coords_types.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/coords_types.dart)):
 
 ```dart
 // packages/gcw_core/lib/src/coords_types.dart (Ausschnitt)
@@ -77,7 +77,7 @@ Folgen: Die Reihenfolge von `parts` ist Teil des Vertrags mit `parse`, und `pars
 Text lesen können. Ist `parts` leer, gibt es ein freies Textfeld (Dezimalgrad).
 Der Wert `numeric: true` am Teilfeld stellt die Zahlentastatur ein und macht das Feld etwas schmaler.
 
-**`whole` oder `prefix`?** Die Funktion `parseCoordinate` ([`src/coords.dart`](../../prototype/packages/gcw_core/lib/src/coords.dart))
+**`whole` oder `prefix`?** Die Funktion `parseCoordinate` ([`src/coords.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/coords.dart))
 versucht erst den ganzen Text. Bei `parseMode: prefix` probiert sie danach immer kürzere Anfänge, bis einer passt.
 Das hilft bei Text, der hinter der Koordinate noch Zusätze trägt (`N 50 01.234 E 008 12.345 Zusatz`), und
 für das **Einfügen** aus der Zwischenablage ([EXT-024](../../spec/17-erweiterungen.md)). `whole` (der Standard) heißt: Der
@@ -262,7 +262,7 @@ flutter test test/coords_dec_hemisphere_ui_test.dart
 ```
 
 **Schritt 5: per REST ausprobieren.** Das OpenAPI-Dokument nimmt das Format automatisch in das Enum von `format`
-auf ([`openapi.dart`](../../prototype/packages/gcw_server/lib/src/openapi.dart)). Nach dem Neustart des Servers:
+auf ([`openapi.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_server/lib/src/openapi.dart)). Nach dem Neustart des Servers:
 
 ```powershell
 '{"input":"N 50.02057 E 8.20575","format":"coords_dec_hemisphere"}' | curl.exe -s -X POST http://127.0.0.1:8080/tools/coordinate_format -H "Content-Type: application/json" --data-binary "@-"
@@ -276,7 +276,7 @@ Antwort: `{"type":"text","value":"50.020570, 8.205750"}`. Ein unbekanntes Format
 **Untertypen** (`subtypes`) brauchst du, wenn zu einem Format eine zweite Auswahl gehört. Gauß-Krüger hat die Streifen
 GK1 bis GK5: `subtypes: ['gk1', …, 'gk5']`. Die App zeigt dann eine zweite Auswahl (Schlüssel `field:subtype.<format>`),
 und der Kern akzeptiert den zusätzlichen Schlüssel `subtype`. Er prüft ihn gegen die `subtypes` des Formats
-(unbekannt ergibt `error_choice_unknown`, fehlend wird zum ersten Untertyp, [`fields_test.dart`](../../prototype/packages/gcw_core/test/fields_test.dart)). Das Tool bekommt den gewählten Untertyp über
+(unbekannt ergibt `error_choice_unknown`, fehlend wird zum ersten Untertyp, [`fields_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/test/fields_test.dart)). Das Tool bekommt den gewählten Untertyp über
 `values.subtype`. Ellipsoid und Genauigkeit sind **keine** Untertypen, sondern Parameter von `format(...)` oder Nutzereinstellungen
 ([EXT-023](../../spec/17-erweiterungen.md)).
 
@@ -316,7 +316,7 @@ Zwei Stellen unterscheiden sich vom Zielbild, und beide stehen so in den Spezifi
 ### 2.1 Wie es funktioniert
 
 Das **Multitool** nimmt einen Text und lässt **mehrere Decoder gleichzeitig** darüber laufen. Ein Decoder ist eine
-reine Funktion von Text zu Text. Der Typ steht im Kern ([`src/multitool.dart`](../../prototype/packages/gcw_core/lib/src/multitool.dart)):
+reine Funktion von Text zu Text. Der Typ steht im Kern ([`src/multitool.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/multitool.dart)):
 
 ```dart
 // packages/gcw_core/lib/src/multitool.dart
@@ -451,7 +451,7 @@ dart run tool/gen.dart
 ```
 
 **Schritt 5: Tests.** Der Konsistenztest
-[`members_consistency_test.dart`](../../prototype/packages/gcw_core/test/members_consistency_test.dart) deckt das neue
+[`members_consistency_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/test/members_consistency_test.dart) deckt das neue
 Mitglied **ohne Änderung** ab: Er vergleicht für das Multitool die IDs in `multiToolMembers` mit den Schlüsseln von
 `multiToolDecoders` und prüft, dass jedes Label im englischen Katalog steht. Für die Funktion selbst schreibst du einen
 fachlichen Test:

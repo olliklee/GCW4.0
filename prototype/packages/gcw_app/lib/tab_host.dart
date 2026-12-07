@@ -35,18 +35,36 @@ import 'src/history.dart';
 import 'src/history_page.dart';
 import 'src/home_page.dart';
 import 'src/l10n.dart';
+import 'src/retention_settings.dart';
 import 'src/services.dart';
 import 'src/settings_page.dart';
 import 'src/tabs_controller.dart';
+import 'src/tabs_sheet.dart';
 import 'src/tool_page.dart';
+import 'src/tool_tile.dart';
 
-/// Die vier Ziele des Rahmens, in dieser Reihenfolge (APP-1).
-enum AppDestination { start, tools, favorites, tabs }
+/// Die Ziele des Rahmens, in dieser Reihenfolge (APP-1). `tabs` und `menu`
+/// sind **Aktionsziele**: Sie öffnen ein Sheet und ändern die Auswahl nicht
+/// (ADR-0049 Nr. 1 und 5).
+enum AppDestination { start, tools, favorites, tabs, menu }
+
+/// „Menü“ als fünftes Ziel der unteren Leiste (ADR-0049 Nr. 5, NAV-033).
+/// `false` = Rückfall: Menü oben (⋮ in der Kopfzeile). Der Test bei 360 dp
+/// und Textskala 3.0 (`tab_host_menu_test.dart`) belegt, dass fünf Ziele
+/// ohne Überlauf passen; deshalb ist der Standard `true`.
+const bool menuInNavigationBar = true;
 
 class TabHost extends StatefulWidget {
-  const TabHost({super.key, required this.services});
+  const TabHost({
+    super.key,
+    required this.services,
+    this.menuInBar = menuInNavigationBar,
+  });
 
   final AppServices services;
+
+  /// Menü unten (fünftes Ziel) statt oben; Standard laut ADR-0049.
+  final bool menuInBar;
 
   @override
   State<TabHost> createState() => _TabHostState();
@@ -58,6 +76,7 @@ class _TabHostState extends State<TabHost> {
   List<HistoryEntry> _history = [];
   Map<String, DateTime> _lastUsed = {};
   String _coordinateFormat = coordinateFormats.first.key;
+  RetentionSettings _retention = const RetentionSettings();
 
   AppServices get _services => widget.services;
 
@@ -68,8 +87,16 @@ class _TabHostState extends State<TabHost> {
     _services.favorites.addListener(_rebuild);
     _tabs.load();
     _services.favorites.load();
-    _services.history.load().then((entries) {
-      if (mounted) setState(() => _history = entries);
+    // Aufräumen einmal beim Start, danach erst den Verlauf laden.
+    _services.cleanUp().then((_) async {
+      final retention = await RetentionSettings.load(_services.storage);
+      final entries = await _services.history.load();
+      if (mounted) {
+        setState(() {
+          _retention = retention;
+          _history = entries;
+        });
+      }
     });
     _services.usage.lastUsed().then((times) {
       if (mounted) setState(() => _lastUsed = times);
@@ -104,19 +131,126 @@ class _TabHostState extends State<TabHost> {
 
   void _open(ToolDefinition tool) => _tabs.openById(tool.id);
 
-  /// Ein Ziel antippen öffnet immer dessen Wurzel (APP-10).
+  /// Zeilenmenü und „Fortsetzen“ je Tool (UI-Spec `GcwListItem`, R6-1).
+  ///
+  /// „Fortsetzen“ nimmt zuerst einen **offenen Tab** dieses Tools (den gerade
+  /// gezeigten, sonst den letzten), dann den **letzten Verlaufsstand**. Gibt
+  /// es beides nicht, gibt es keine Pille.
+  ToolTileInfo _infoOf(ToolDefinition tool) {
+    final locale = AppScope.of(context).locale;
+    final favorite = _services.favorites.contains(tool.id);
+    final actions = [
+      ToolTileAction(
+        id: 'new_tab',
+        label: tr(locale, 'open_new_tab'),
+        icon: Icons.add_box_outlined,
+        onSelected: () => _openNewTab(tool),
+      ),
+      ToolTileAction(
+        id: 'favorite',
+        label: tr(locale, favorite ? 'favorite_remove' : 'favorite_add'),
+        icon: favorite ? Icons.star : Icons.star_outline,
+        onSelected: () => _services.favorites.toggle(tool.id),
+      ),
+    ];
+    final openTabs = [
+      for (final t in _tabs.tabs)
+        if (t.entry.id == tool.id) t,
+    ];
+    if (openTabs.isNotEmpty) {
+      final shown = _tabs.index > 0 ? _tabs.tabs[_tabs.index - 1] : null;
+      final tab = openTabs.contains(shown) ? shown! : openTabs.last;
+      return ToolTileInfo(
+        resume: ToolResume(
+          label: tr(locale, 'resume'),
+          onResume: () => _tabs.selectId(tab.id),
+        ),
+        actions: actions,
+      );
+    }
+    final last = _history.where((e) => e.toolId == tool.id).firstOrNull;
+    return ToolTileInfo(
+      resume: last == null
+          ? null
+          : ToolResume(
+              label: resumeLabel(locale, last.at, _services.now()),
+              onResume: () => _tabs.openById(tool.id, initial: last.values),
+            ),
+      actions: actions,
+    );
+  }
+
+  /// „In neuem Tab öffnen“: leerer Tab, wird gezeigt (ADR-0049 Nr. 2).
+  Future<void> _openNewTab(ToolDefinition tool) async {
+    try {
+      _tabs.duplicate(await _services.loadTool(tool.id), const {});
+    } on UnknownToolException {
+      // Tool entfernt: nichts zu öffnen.
+    }
+  }
+
+  /// Ein Ziel antippen öffnet immer dessen Wurzel (APP-10). „Tabs“ und „Menü“
+  /// öffnen nur ein Sheet über der aktuellen Ansicht.
   void _go(AppDestination destination) {
+    switch (destination) {
+      case AppDestination.tabs:
+        _openTabs();
+      case AppDestination.menu:
+        _openMenu(AppScope.of(context).locale);
+      case AppDestination.start ||
+          AppDestination.tools ||
+          AppDestination.favorites:
+        _tabs.leaveTool();
+        setState(() => _destination = destination);
+    }
+  }
+
+  Future<void> _openTabs() => showTabsSheet(
+    context,
+    tabs: _tabs,
+    locale: AppScope.of(context).locale,
+    onNew: _pickNewTab,
+  );
+
+  /// „Neu“ im Tabs-Sheet: die vollständige Werkzeugliste im Auswahlmodus; die
+  /// Wahl legt direkt einen Tab an und zeigt ihn, Abbrechen ändert nichts.
+  Future<void> _pickNewTab() async {
+    final locale = AppScope.of(context).locale;
+    final picked = await Navigator.of(context).push<ToolDefinition>(
+      MaterialPageRoute(
+        builder: (page) => Scaffold(
+          appBar: AppBar(title: Text(tr(locale, 'pick_tool'))),
+          body: ToolsPage(
+            key: const ValueKey('tabs.picker'),
+            tools: _services.tools,
+            showGroups: false,
+            onOpen: (tool) => Navigator.of(page).pop(tool),
+          ),
+        ),
+      ),
+    );
+    if (picked != null && mounted) await _openNewTab(picked);
+  }
+
+  /// Das gezeigte Tab (Vorschau oder Tab), `null` auf einer Zielseite.
+  TabSnapshot? get _currentTab =>
+      _tabs.index > 0 ? _tabs.tabs[_tabs.index - 1] : _tabs.preview;
+
+  /// Rahmen-Zurück und Systemzurück: erst den Stapel abbauen (NAV-025), bei
+  /// einer Ebene das Tool verlassen.
+  void _back() {
+    final tab = _currentTab;
+    if (tab != null && _tabs.pop(tab.id)) return;
     _tabs.leaveTool();
-    setState(() => _destination = destination);
   }
 
   Future<void> _saveHistory(HistoryEntry entry) async {
-    final entries = await _services.history.add(entry);
+    await _services.history.add(entry); // schreibt nur Satz + Index (STATE-047)
     await _services.usage.increment(entry.toolId);
     final times = await _services.usage.lastUsed();
     if (mounted) {
       setState(() {
-        _history = entries;
+        _history = [entry, ..._history.where((e) => e.id != entry.id)];
         _lastUsed = times;
       });
     }
@@ -141,9 +275,15 @@ class _TabHostState extends State<TabHost> {
       MaterialPageRoute(
         builder: (_) => SettingsPage(
           coordinateFormat: _coordinateFormat,
+          retention: _retention,
+          onRetentionChanged: (value) async {
+            setState(() => _retention = value);
+            await _services.saveRetention(value);
+            final entries = await _services.history.load();
+            if (mounted) setState(() => _history = entries);
+          },
           fontLevel: scope.fontLevel,
           onFontLevelChanged: scope.onFontLevelChanged,
-          secrets: _services.secrets,
           onCoordinateFormatChanged: (key) async {
             setState(() => _coordinateFormat = key);
             await _services.storage.writeString(
@@ -169,43 +309,49 @@ class _TabHostState extends State<TabHost> {
     final scope = AppScope.of(context);
     await showModalBottomSheet<void>(
       context: context,
+      // Scrollbar: bei Textskala 3.0 und 360 dp passen die Zeilen nicht in die
+      // Standardhöhe des Sheets (UI-016).
+      isScrollControlled: true,
+      useSafeArea: true,
       builder: (sheet) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.settings_outlined),
-              title: Text(tr(locale, 'settings')),
-              onTap: () {
-                Navigator.of(sheet).pop();
-                _openSettings();
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.history),
-              title: Text(tr(locale, 'history')),
-              onTap: () {
-                Navigator.of(sheet).pop();
-                _openHistory();
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.language),
-              title: Text(tr(locale, 'language')),
-              onTap: () {
-                Navigator.of(sheet).pop();
-                scope.onLocaleChanged(locale == 'de' ? 'en' : 'de');
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.brightness_6),
-              title: Text(tr(locale, 'theme')),
-              onTap: () {
-                Navigator.of(sheet).pop();
-                scope.onThemeToggled();
-              },
-            ),
-          ],
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.settings_outlined),
+                title: Text(tr(locale, 'settings')),
+                onTap: () {
+                  Navigator.of(sheet).pop();
+                  _openSettings();
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.history),
+                title: Text(tr(locale, 'history')),
+                onTap: () {
+                  Navigator.of(sheet).pop();
+                  _openHistory();
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.language),
+                title: Text(tr(locale, 'language')),
+                onTap: () {
+                  Navigator.of(sheet).pop();
+                  scope.onLocaleChanged(locale == 'de' ? 'en' : 'de');
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.brightness_6),
+                title: Text(tr(locale, 'theme')),
+                onTap: () {
+                  Navigator.of(sheet).pop();
+                  scope.onThemeToggled();
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -217,46 +363,66 @@ class _TabHostState extends State<TabHost> {
       onOpen: _open,
       tools: _services.tools,
       lastUsed: _lastUsed,
+      infoOf: _infoOf,
     ),
-    AppDestination.tools => ToolsPage(tools: _services.tools, onOpen: _open),
+    AppDestination.tools => ToolsPage(
+      tools: _services.tools,
+      onOpen: _open,
+      infoOf: _infoOf,
+    ),
     AppDestination.favorites => FavoritesPage(
       tools: _services.tools,
       favoriteIds: _services.favorites.ids,
       onOpen: _open,
+      infoOf: _infoOf,
     ),
-    AppDestination.tabs => TabsPage(tabs: _tabs),
+    // Aktionsziele werden nie als Seite gewählt (`_go`); Rückfall: Start.
+    AppDestination.tabs || AppDestination.menu => HomePage(
+      onOpen: _open,
+      tools: _services.tools,
+      lastUsed: _lastUsed,
+      infoOf: _infoOf,
+    ),
   };
 
-  ToolPage _toolPage(TabSnapshot tab, {required bool preview}) => ToolPage(
-    key: ValueKey('${preview ? 'preview' : 'tab'}-${tab.id}'),
-    entry: tab.entry,
-    services: _services,
-    initialValues: tab.values,
-    defaultCoordinateFormat: _coordinateFormat,
-    onSaved: _saveHistory,
-    onDuplicate: (values) => _duplicate(tab, values, preview: preview),
-    onSnapshot: preview
-        ? _tabs.snapshotPreview
-        : (values) => _tabs.snapshotTab(tab.id, values),
-  );
+  ToolPage _toolPage(TabSnapshot tab, {required bool preview}) {
+    // Den Frame **jetzt** festhalten: Eine Seite meldet beim Entsorgen noch
+    // einmal ihren Stand. Läse der Rückruf `tab.top` erst dann, landete der
+    // Stand des Eltern-Frames im neuen Kind-Frame (gefunden mit ADR-0052:
+    // das Kind verlor seine Datei-Verweise).
+    final frameId = tab.top.frameId;
+    return ToolPage(
+      key: ValueKey('${preview ? 'preview' : 'tab'}-${tab.id}-$frameId'),
+      entry: tab.entry,
+      services: _services,
+      session: _tabs.sessionFor(tab.top),
+      active: preview || _tabs.tabs.indexOf(tab) + 1 == _tabs.index,
+      initialValues: tab.values,
+      defaultCoordinateFormat: _coordinateFormat,
+      onSaved: _saveHistory,
+      onDuplicate: (values) => _duplicate(tab, values, preview: preview),
+      onResult: (display) => _tabs.setResultPreview(tab.id, display),
+      files: tab.assets,
+      onOpenTool: (action) async {
+        await _tabs.push(
+          tab.id,
+          action,
+        ); // `false` = abgelehnt, nichts ändert sich
+      },
+      onSnapshot: preview
+          ? _tabs.snapshotPreview
+          : (values) => _tabs.snapshotTab(tab.id, values, frameId: frameId),
+    );
+  }
 
   /// "In neuen Tab kopieren": aus der Vorschau ans Ende, aus einem Tab direkt
-  /// hinter das Original (APP-139). Volle Liste → Hinweis statt Verdrängen.
+  /// hinter das Original (APP-139).
   void _duplicate(
     TabSnapshot tab,
     Map<String, Object?> values, {
     required bool preview,
   }) {
-    final ok = _tabs.duplicate(
-      tab.entry,
-      values,
-      afterId: preview ? null : tab.id,
-    );
-    if (!ok) {
-      final locale = AppScope.of(context).locale;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(tr(locale, 'tabs_full'))));
-    }
+    _tabs.duplicate(tab.entry, values, afterId: preview ? null : tab.id);
   }
 
   /// Die gerade gezeigte Tool-ID (für Stern und Seitenleiste).
@@ -287,98 +453,118 @@ class _TabHostState extends State<TabHost> {
       ],
     );
 
-    return Scaffold(
-      appBar: AppBar(
-        // Im Tool auf compact: Zurück zum Ziel, von dem aus geöffnet wurde (APP-19).
-        leading: compact && inTool
-            ? BackButton(onPressed: _tabs.leaveTool)
-            : null,
-        title: Text(tr(locale, 'app.title')),
-        actions: [
-          if (toolId != null) ...[
-            IconButton(
-              key: const ValueKey('favorite'),
-              tooltip: tr(
-                locale,
-                _services.favorites.contains(toolId)
-                    ? 'favorite_remove'
-                    : 'favorite_add',
+    final canPop = (_currentTab?.depth ?? 1) > 1;
+    final menuBelow = compact && widget.menuInBar;
+    // `PopScope`: Systemzurück im Tool poppt den Stapel oder verlässt das Tool,
+    // statt die App zu beenden (NAV-025).
+    return PopScope(
+      canPop: !inTool,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _back();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          // Im Tool auf compact: Zurück zum Ziel, von dem aus geöffnet wurde (APP-19).
+          // Bei einem Stapel (ADR-0048) auf jeder Fenstergröße: eine Ebene zurück.
+          leading: (compact && inTool) || canPop
+              ? BackButton(onPressed: _back)
+              : null,
+          title: Text(tr(locale, 'app.title')),
+          actions: [
+            if (toolId != null) ...[
+              IconButton(
+                key: const ValueKey('favorite'),
+                tooltip: tr(
+                  locale,
+                  _services.favorites.contains(toolId)
+                      ? 'favorite_remove'
+                      : 'favorite_add',
+                ),
+                onPressed: () => _services.favorites.toggle(toolId),
+                icon: Icon(
+                  _services.favorites.contains(toolId)
+                      ? Icons.star
+                      : Icons.star_outline,
+                ),
               ),
-              onPressed: () => _services.favorites.toggle(toolId),
-              icon: Icon(
-                _services.favorites.contains(toolId)
-                    ? Icons.star
-                    : Icons.star_outline,
+              IconButton(
+                tooltip: tr(locale, 'close'),
+                onPressed: _tabs.closeCurrent,
+                icon: const Icon(Icons.close),
               ),
-            ),
+            ],
             IconButton(
-              tooltip: tr(locale, 'close'),
-              onPressed: _tabs.closeCurrent,
-              icon: const Icon(Icons.close),
+              tooltip: tr(locale, 'history'),
+              onPressed: _openHistory,
+              icon: const Icon(Icons.history),
             ),
+            // Menü oben: im Rückfall immer, sonst nur im Tool (dort fehlt die Leiste).
+            if (compact && (!menuBelow || inTool))
+              IconButton(
+                tooltip: tr(locale, 'menu'),
+                onPressed: () => _openMenu(locale),
+                icon: const Icon(Icons.more_vert),
+              ),
           ],
-          IconButton(
-            tooltip: tr(locale, 'history'),
-            onPressed: _openHistory,
-            icon: const Icon(Icons.history),
-          ),
-          if (compact)
-            IconButton(
-              tooltip: tr(locale, 'menu'),
-              onPressed: () => _openMenu(locale),
-              icon: const Icon(Icons.more_vert),
-            ),
-        ],
-      ),
-      body: compact
-          ? pages
-          : Row(
-              children: [
-                _Sidebar(
-                  locale: locale,
-                  destination: inTool ? null : _destination,
-                  tabs: _tabs,
-                  onDestination: _go,
-                  onMenu: () => _openMenu(locale),
-                ),
-                const VerticalDivider(width: 1),
-                Expanded(child: pages),
-                // „Offene Tools“ rechts nur auf expanded und auf der Startseite.
-                if (expanded && !inTool && _destination == AppDestination.start)
-                  SizedBox(
-                    width: 320,
-                    child: _OpenTools(locale: locale, tabs: _tabs),
+        ),
+        body: compact
+            ? pages
+            : Row(
+                children: [
+                  _Sidebar(
+                    locale: locale,
+                    destination: inTool ? null : _destination,
+                    tabs: _tabs,
+                    onDestination: _go,
+                    onMenu: () => _openMenu(locale),
                   ),
-              ],
-            ),
-      bottomNavigationBar: compact && !inTool
-          ? NavigationBar(
-              selectedIndex: _destination.index,
-              onDestinationSelected: (i) => _go(AppDestination.values[i]),
-              destinations: [
-                NavigationDestination(
-                  icon: const Icon(Icons.home_outlined),
-                  selectedIcon: const Icon(Icons.home),
-                  label: tr(locale, 'start'),
-                ),
-                NavigationDestination(
-                  icon: const Icon(Icons.apps_outlined),
-                  selectedIcon: const Icon(Icons.apps),
-                  label: tr(locale, 'tools'),
-                ),
-                NavigationDestination(
-                  icon: const Icon(Icons.star_outline),
-                  selectedIcon: const Icon(Icons.star),
-                  label: tr(locale, 'favorites'),
-                ),
-                // APP-7: Zählerkasten statt Symbol.
-                NavigationDestination(
-                  icon: _TabCounter(count: _tabs.count),
-                  label: tr(locale, 'tabs'),
-                ),
-              ],
-            )
-          : null,
+                  const VerticalDivider(width: 1),
+                  Expanded(child: pages),
+                  // „Offene Tools“ rechts nur auf expanded und auf der Startseite.
+                  if (expanded &&
+                      !inTool &&
+                      _destination == AppDestination.start)
+                    SizedBox(
+                      width: 320,
+                      child: _OpenTools(locale: locale, tabs: _tabs),
+                    ),
+                ],
+              ),
+        bottomNavigationBar: compact && !inTool
+            ? NavigationBar(
+                selectedIndex: _destination.index,
+                onDestinationSelected: (i) => _go(AppDestination.values[i]),
+                destinations: [
+                  NavigationDestination(
+                    icon: const Icon(Icons.home_outlined),
+                    selectedIcon: const Icon(Icons.home),
+                    label: tr(locale, 'start'),
+                  ),
+                  NavigationDestination(
+                    icon: const Icon(Icons.apps_outlined),
+                    selectedIcon: const Icon(Icons.apps),
+                    label: tr(locale, 'tools'),
+                  ),
+                  NavigationDestination(
+                    icon: const Icon(Icons.star_outline),
+                    selectedIcon: const Icon(Icons.star),
+                    label: tr(locale, 'favorites'),
+                  ),
+                  // APP-7: Zählerkasten statt Symbol.
+                  NavigationDestination(
+                    icon: _TabCounter(count: _tabs.count),
+                    label: tr(locale, 'tabs'),
+                  ),
+                  if (menuBelow)
+                    NavigationDestination(
+                      key: const ValueKey('nav.menu.bar'),
+                      icon: const Icon(Icons.menu),
+                      label: tr(locale, 'menu'),
+                    ),
+                ],
+              )
+            : null,
+      ),
     );
   }
 }

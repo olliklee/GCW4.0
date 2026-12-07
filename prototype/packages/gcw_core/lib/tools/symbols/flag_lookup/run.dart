@@ -14,22 +14,26 @@ import 'dart:async';
 import 'dart:convert';
 
 import '../../../src/fields.dart';
-import '../../../src/job.dart';
+import '../../../src/output.dart';
+import '../../../src/run_contract.dart';
 import '../../../src/result.dart';
 import '../../../src/symbols.dart';
 import '../../../src/tool.dart';
 import 'definition.dart';
+import 'hooks.dart';
 import 'model.dart';
 
-/// Pfad relativ zur Wurzel von `gcw_core`. Der Generator trägt den Ordner in
-/// die `pubspec.yaml` ein; App (`packages/gcw_core/…`) und Server (Dateisystem)
-/// lösen ihn über ihren `AssetSource`-Adapter auf.
-const flagTablePath = 'lib/tools/symbols/flag_lookup/assets/flags.json';
+// `flagTablePath` steht in der Definition (Daten); hier für bestehende Importe.
+export 'definition.dart' show flagTablePath;
 
 const _assetError = AppException('error_symbol_asset', kind: ErrorKind.io);
 
-final class FlagLookupTool extends CalcTool<FlagLookupModel> {
+final class FlagLookupTool extends CalcTool<FlagLookupModel>
+    implements HasSymbolHooks {
   const FlagLookupTool();
+
+  @override
+  SymbolTableHooks get symbolHooks => flagHooks;
 
   @override
   ToolDefinition get definition => flagLookupDefinition;

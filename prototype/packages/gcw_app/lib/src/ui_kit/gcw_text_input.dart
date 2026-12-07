@@ -128,7 +128,11 @@ class GcwTextInput extends StatelessWidget {
         icon: const Icon(Icons.content_paste),
         onPressed: () async {
           final data = await Clipboard.getData(Clipboard.kTextPlain);
-          insertAtCursor(controller, inputType.filter(data?.text ?? ''));
+          final text = data?.text ?? '';
+          await clipboard.add(
+            text,
+          ); // Einfügen merkt sich den Wert (Maintainer)
+          insertAtCursor(controller, inputType.filter(text));
         },
       ),
     ],
@@ -163,7 +167,22 @@ Widget gcwTextContextMenu(
   return AdaptiveTextSelectionToolbar.buttonItems(
     anchors: state.contextMenuAnchors,
     buttonItems: [
-      ...state.contextMenuButtonItems,
+      for (final item in state.contextMenuButtonItems)
+        // „Einfügen“ der Plattform: Der Wert aus der Systemzwischenablage
+        // landet zusätzlich in der App-Zwischenablage.
+        if (item.type == ContextMenuButtonType.paste)
+          ContextMenuButtonItem(
+            type: item.type,
+            label: item.label,
+            onPressed: () {
+              item.onPressed?.call();
+              Clipboard.getData(Clipboard.kTextPlain).then((data) {
+                return clipboard.add(data?.text ?? '');
+              });
+            },
+          )
+        else
+          item,
       ContextMenuButtonItem(
         label: tr(locale, 'clipboard'),
         onPressed: () {

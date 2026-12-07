@@ -31,3 +31,23 @@ DeepLinkTarget? parseToolLink(Uri uri) {
   if (member != null && member.isNotEmpty) values['member'] = member;
   return DeepLinkTarget(toolId, member, values);
 }
+
+/// Teilen-Link (NAV-003): `https://gcwizard.net/tool/<id>?<feld>=<wert>`.
+///
+/// Nur das oberste Tool mit seinen Werten (NAV-027). Listenwerte (Mehrfach-
+/// auswahl) fehlen im Prototyp-Link; leere Texte entfallen.
+String buildToolLink(String toolId, Map<String, Object?> values) {
+  final query = <String, String>{
+    for (final MapEntry(:key, :value) in values.entries)
+      if ((value is String && value.isNotEmpty) ||
+          value is num ||
+          value is bool)
+        key: '$value',
+  };
+  return Uri(
+    scheme: 'https',
+    host: 'gcwizard.net',
+    pathSegments: ['tool', toolId],
+    queryParameters: query.isEmpty ? null : query,
+  ).toString();
+}

@@ -9,7 +9,7 @@ import 'package:test/test.dart';
 typedef Rot13Case = ({String name, String input, String mode, String expected});
 
 void main() {
-  const ctx = RunContext();
+  final ctx = RunContext();
   final entry = createEntry();
 
   Future<String> run(String input, String mode) async {
@@ -18,7 +18,7 @@ void main() {
       'mode': mode,
     }, ctx).toList();
     expect(events, hasLength(1));
-    return _text((events.single as JobDone).output);
+    return _text((events.single as RunDone).output);
   }
 
   final cases = <Rot13Case>[
@@ -55,7 +55,7 @@ void main() {
 
   test('ohne mode gilt sichtbar encode', () async {
     final events = await entry.runValues({'input': 'abc'}, ctx).toList();
-    expect(_text((events.single as JobDone).output), 'nop');
+    expect(_text((events.single as RunDone).output), 'nop');
   });
 
   test('Zeitlimit ist ein typisierter Fehler', () {
@@ -69,7 +69,7 @@ void main() {
     () async {
       final events = await entry.runValues({'input': 'abc'}, ctx).toList();
       final sections =
-          ((events.single as JobDone).output as SectionsOutput).sections;
+          ((events.single as RunDone).output as SectionsOutput).sections;
       final table = sections[1].output as TableOutput;
       expect(sections[1].labelKey, 'rotation_rot13.all_rotations');
       expect(table.columnKeys, hasLength(2));

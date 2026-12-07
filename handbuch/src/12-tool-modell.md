@@ -1,19 +1,19 @@
 # 12 · Das Tool-Modell: Definition, Tool-Arten, Eintrag
 Hinweis: KI-unterstützter Entwurf, nicht reviewt
 Status: Entwurf (Neubau nach Review R4) · Datum: 2026-12-02 · Betrifft: T1, T2, T5, U1, U2, Q1, Q2, P2
-Verbindlich: [`spec/02-tool.md`](../../spec/02-tool.md) (TOOL-001 bis TOOL-044), [ADR-0003](../../adr/ADR-0003-tool-modell.md), [ADR-0028](../../adr/ADR-0028-metadaten-runner.md), [ADR-0042](../../adr/ADR-0042-feldmodell-tool-arten.md)
+Verbindlich: [`spec/02-tool.md`](../../spec/02-tool.md) (TOOL-001 bis TOOL-057), [`spec/19-lauf.md`](../../spec/19-lauf.md), [ADR-0044](../../adr/ADR-0044-einheitlicher-lauf-vertrag.md), [ADR-0003](../../adr/ADR-0003-tool-modell.md), [ADR-0028](../../adr/ADR-0028-metadaten-runner.md), [ADR-0042](../../adr/ADR-0042-feldmodell-tool-arten.md)
 
 Ein Tool besteht aus drei kleinen Teilen: einer **Definition** (nur Daten), einem **Tool** (Verhalten) und
 einem **Eintrag** (der Aufruf für alle). Dieses Kapitel erklärt jeden Teil, zeigt die drei Tool-Arten
-(`CalcTool`, `CodecTool`, `JobTool`) mit vollständigem Code aus dem Prototyp und begründet, warum die Art
-ein Typ ist und kein Schalter. Danach kannst du ein bestehendes Tool lesen, seine Art bestimmen und
+(`CalcTool`, `CodecTool`) mit vollständigem Code aus dem Prototyp und begründet, warum die Art
+ein Typ ist und kein Schalter. Ob ein Tool schnell oder langsam ist, ist **keine** Art: Alle Tools haben denselben Lauf-Vertrag ([Kapitel 45](45-jobs.md)). Danach kannst du ein bestehendes Tool lesen, seine Art bestimmen und
 erklären, warum es keinen eigenen Prüf- und Richtungscode enthält. Das Schreiben eines neuen Tools
 übst du in [Kapitel 20](20-neues-tool.md). Die Eingabefelder und ihre zentrale Prüfung folgen in
 [Kapitel 13](13-feldmodell.md).
 
 ## 1. Die Bausteine auf einen Blick
 
-Alles Wichtige steht in einer Datei, [`gcw_core/lib/src/tool.dart`](../../prototype/packages/gcw_core/lib/src/tool.dart)
+Alles Wichtige steht in einer Datei, [`gcw_core/lib/src/tool.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/tool.dart)
 (205 Zeilen). Ein Tool-Ordner liefert dazu seine eigenen Dateien:
 
 | Baustein | Wo | Was er enthält | Wird beim App-Start geladen? |
@@ -32,7 +32,8 @@ classDiagram
     +String titleKey
     +ToolBody body
     +bool codec
-    +bool longRunning
+    +RunMode runMode
+    +Duration timeLimit
     +acceptedKeys
   }
   class ToolBody
@@ -41,7 +42,6 @@ classDiagram
   class Tool
   class CalcTool
   class CodecTool
-  class JobTool
   class ToolEntry {
     +runValues(values, ctx)
   }
@@ -50,7 +50,6 @@ classDiagram
   ToolDefinition --> ToolBody
   Tool <|-- CalcTool
   Tool <|-- CodecTool
-  Tool <|-- JobTool
   Tool --> ToolDefinition
   ToolEntry --> Tool
 ```
@@ -74,7 +73,8 @@ final class ToolDefinition {
   final String category;
   final ToolBody body;
   final bool codec;         // true = Codec-Tool: Umschalter, Schlüssel `mode` erlaubt
-  final bool longRunning;   // true = Job-Tool: Fortschritt, Abbruch, im Server nur als Job
+  final RunMode runMode;    // auto (Standard) oder manual = „bekannt langsam“ (RUN-020)
+  final Duration? timeLimit; // null = 30 s (RUN-019)
   final ServerExposure server;
   final List<String> keywords;
   final List<String> groups;
@@ -86,7 +86,8 @@ final class ToolDefinition {
     required this.category,
     required this.body,
     this.codec = false,
-    this.longRunning = false,
+    this.runMode = RunMode.auto,
+    this.timeLimit,
     this.server = ServerExposure.exposed,
     this.keywords = const [],
     this.groups = const [],
@@ -103,14 +104,15 @@ final class ToolDefinition {
 | `category` | Kategorie des Tool-Ordners (`crypto`, `math` …) | [TOOL-001](../../spec/02-tool.md) |
 | `body` | Beschreibung der Eingaben | [TOOL-005](../../spec/02-tool.md) |
 | `codec` | Tool hat zwei Richtungen | [TOOL-006](../../spec/02-tool.md), [TOOL-030](../../spec/02-tool.md) |
-| `longRunning` | Tool ist ein Job | [TOOL-030](../../spec/02-tool.md) |
+| `runMode` | `auto` (live rechnen) oder `manual` (Knopf), nur ein Hinweis, keine Art | [RUN-020](../../spec/19-lauf.md) |
+| `timeLimit` | höchste Laufzeit; ohne Angabe 30 s | [RUN-019](../../spec/19-lauf.md) |
 | `server` | `exposed` (Standard) oder `omitted` | [TOOL-007](../../spec/02-tool.md) |
 | `keywords` | Suchbegriffe, direkt beim Tool | [TOOL-018](../../spec/02-tool.md) (T1) |
 | `groups`, `order` | Auswahlgruppen und feste Reihenfolge | [TOOL-012](../../spec/02-tool.md) (T3) |
 | `descriptionKey`, `exampleKey`, `tipKey`, `placement` | optional (Zielbild, nicht im Prototyp): Beschreibung und Beispiel in der Listenzeile, Tipp-Karte, Platzierung `catalog` (Standard), `appMenu` oder `linkOnly` | [TOOL-002, TOOL-016](../../spec/02-tool.md), ui:APP-97 |
 
 Ein Beispiel aus dem Prototyp, die Definition von ROT-13
-([`rotation_rot13/definition.dart`](../../prototype/packages/gcw_core/lib/tools/crypto/rotation_rot13/definition.dart)):
+([`rotation_rot13/definition.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/crypto/rotation_rot13/definition.dart)):
 
 ```dart
 // packages/gcw_core/lib/tools/crypto/rotation_rot13/definition.dart
@@ -224,18 +226,12 @@ abstract class CodecTool<M> extends Tool<M> {
   Result<ToolOutput> encode(M model);
   Result<ToolOutput> decode(M model);
 }
-
-abstract class JobTool<M> extends Tool<M> {
-  const JobTool();
-  Stream<JobEvent> runJob(M model, RunContext ctx);
-}
 ```
 
 | Art | Fachfunktion | Rückgabe | Typisches Beispiel | `definition` setzt |
 |---|---|---|---|---|
-| `CalcTool<M>` | `run(model, ctx)` | `FutureOr<Result<ToolOutput>>` | Division, Flaggen-Nachschlagen | nichts Besonderes |
+| `CalcTool<M>` | `run(model, ctx)` | `FutureOr<Result<ToolOutput>>` | Division, Flaggen-Nachschlagen, Langsamer Zähler | nichts Besonderes (langsam? `runMode: manual` ist optional) |
 | `CodecTool<M>` | `encode(model)`, `decode(model)` | `Result<ToolOutput>` | ROT-13, Base64 | `codec: true` |
-| `JobTool<M>` | `runJob(model, ctx)` | `Stream<JobEvent>` | Langsamer Zähler | `longRunning: true` |
 
 `FutureOr<T>` heißt „entweder ein `T` oder ein `Future<T>`“. Ein einfaches Tool wie Division liefert sofort
 ein `Result`, ein Tool mit Asset-Zugriff (`flag_lookup`) ein `Future<Result>`. Beide sind `CalcTool`. Was
@@ -282,23 +278,20 @@ Die Entscheidung hängt nur von der Frage ab, was das Tool dem Nutzer liefert. D
 Quelltext der anderen Tools zu lesen.
 
 ```mermaid
-%% caption: Entscheidung für die Tool-Art. Die Antwort steht danach in der Definition (codec, longRunning) und im Typ.
+%% caption: Entscheidung für die Tool-Art. Die Antwort steht danach in der Definition (codec) und im Typ; Langsamkeit ist keine Art.
 flowchart TB
-  Q1["Läuft das Tool so lange, dass die Oberfläche Fortschritt zeigen oder abbrechen können muss?"]
   Q2["Hat es zwei Richtungen, Encode und Decode?"]
-  JOB["JobTool: longRunning true, runJob liefert einen Stream"]
   COD["CodecTool: codec true, encode und decode"]
   CALC["CalcTool: run liefert genau ein Ergebnis"]
-  Q1 -->|ja| JOB
-  Q1 -->|nein| Q2
   Q2 -->|ja| COD
   Q2 -->|nein| CALC
 ```
 
-Ein Tool, das *beides* will (zwei Richtungen und lange Laufzeit), ist im Prototyp nicht vorgesehen. Die
-Spezifikation lässt es ebenfalls nicht zu: `codec` und `longRunning` gehören je zu genau einer Art
-([TOOL-030](../../spec/02-tool.md)). Brauchst du so etwas, ist es ein Anlass für einen eigenen ADR und
-kein Grund, einen Schalter ins Modell zu schreiben.
+Die frühere Frage „Läuft es so lange, dass Fortschritt und Abbruch nötig sind?“ gibt es nicht mehr
+(`TOOL-030` ist ENTFALLEN, [RUN-002](../../spec/19-lauf.md)). Ein langsames Tool ist ein `CalcTool`
+(oder `CodecTool`) mit `async` und `await ctx.checkpoint()` ([Kapitel 45](45-jobs.md)). Ein Tool mit zwei
+Richtungen **und** langer Laufzeit ist damit auch möglich, weil `encode`/`decode` denselben `ctx` bekommen.
+`codec: true` gilt genau bei `CodecTool` ([TOOL-050](../../spec/02-tool.md)).
 
 ## 5. Das Modell und `create`
 
@@ -337,29 +330,40 @@ final class ToolEntry {
   String get id => definition.id;
 
   /// **Einziger** Einstieg für App und Server: prüfen, Modell bauen, ausführen.
-  Stream<JobEvent> runValues(Map<String, Object?> values, RunContext ctx) {
+  /// Der Strom endet mit genau **einem** `RunDone` oder `RunError` (RUN-005).
+  Stream<RunEvent> runValues(Map<String, Object?> values, RunContext ctx) async* {
     final body = definition.body;
     final checked = validateValues(
       body.fields,
       values,
       members: body is FamilyBody ? [for (final m in body.members) m.id] : null,
       codec: definition.codec,
+      catalogs: ctx.catalogs,
     );
     final FieldValues valid;
     switch (checked) {
       case Err(:final error):
-        return resultEvents(Err(error));
+        yield RunError(error);
+        return;
       case Ok(:final value):
         valid = value;
     }
-    final model = tool.create(valid);
-    return switch (tool) {
-      CalcTool<Object?> t => resultEvents(t.run(model, ctx)),
-      CodecTool<Object?> t => resultEvents(
-        valid.mode == 'decode' ? t.decode(model) : t.encode(model),
-      ),
-      JobTool<Object?> t => t.runJob(model, ctx),
-    };
+    final Result<ToolOutput> result;
+    try {
+      final model = tool.create(valid);
+      result = switch (tool) {
+        CalcTool<Object?> t => await t.run(model, ctx),
+        CodecTool<Object?> t =>
+          valid.mode == 'decode' ? t.decode(model) : t.encode(model),
+      };
+    } on RunCancelled {
+      return; // Abbruch ist kein Fehler (RUN-015)
+    } on Object catch (cause, stack) {
+      yield RunError(const AppException('error_internal', kind: ErrorKind.internal),
+          cause: cause, stack: stack); // RUN-018
+      return;
+    }
+    // ... Ok -> RunDone(output), Err -> RunError(error)
   }
 }
 ```
@@ -369,27 +373,16 @@ Drei Punkte sind wichtig:
 - **Es gibt einen einzigen Eingang.** Die Spezifikation ([TOOL-024](../../spec/02-tool.md)) kennt keinen
   `parse`-Schritt und keinen zweiten Weg. Wer ein Tool aufruft, geht immer durch `runValues`: App,
   Server und Tests. Dadurch prüft jeder Test die Felder mit.
-- **Der Rückgabetyp ist immer `Stream<JobEvent>`.** Auch ein kurzes Tool liefert einen Strom, der aus
-  genau einem Ereignis besteht. So behandelt die UI beide Fälle gleich. `resultEvents` wandelt dafür
-  ein `Result` in `JobDone` oder `JobFailed`:
-
-  ```dart
-  // packages/gcw_core/lib/src/tool.dart
-  Stream<JobEvent> resultEvents(FutureOr<Result<ToolOutput>> result) async* {
-    switch (await result) {
-      case Ok(:final value):
-        yield JobDone(value);
-      case Err(:final error):
-        yield JobFailed(error);
-    }
-  }
-  ```
-- **Der `switch` hat keinen `default`.** Weil `Tool` sealed ist, prüft der Compiler, dass alle drei Arten
+- **Der Rückgabetyp ist immer `Stream<RunEvent>`.** Auch ein schnelles Tool liefert einen Strom, der aus
+  genau einem Ereignis besteht (`RunDone` oder `RunError`). So behandelt die UI alle Fälle gleich.
+  Fortschritt und Teilergebnis meldet das Tool **nicht** über diesen Strom, sondern über `ctx.progress`
+  und `ctx.partial`; der Weg dorthin ist der `onEvent` des Hosts ([Kapitel 45](45-jobs.md)).
+- **Der `switch` hat keinen `default`.** Weil `Tool` sealed ist, prüft der Compiler, dass beide Arten
   behandelt sind ([ARC-029](../../spec/01-architektur.md)). Käme eine vierte Art hinzu, würde der Build
   hier brechen, nicht erst zur Laufzeit.
 
 ```mermaid
-%% caption: Ablauf von runValues. Nur ein Fehler aus der Prüfung oder aus dem Tool endet als JobFailed.
+%% caption: Ablauf von runValues. Nur ein Fehler aus der Prüfung oder aus dem Tool endet als RunError.
 sequenceDiagram
   participant C as Aufrufer
   participant E as ToolEntry
@@ -399,14 +392,14 @@ sequenceDiagram
   E->>V: Felder, Rohwerte, members, codec
   alt Prüfung schlägt fehl
     V-->>E: Err(AppException)
-    E-->>C: Strom mit JobFailed
+    E-->>C: Strom mit RunError
   else Prüfung ok
     V-->>E: Ok(FieldValues)
     E->>T: create(values)
     T-->>E: Modell
-    E->>T: run, encode oder decode, runJob
-    T-->>E: Ok oder Err, bzw. Strom
-    E-->>C: Strom mit JobDone, JobFailed oder Fortschritt
+    E->>T: run, encode oder decode
+    T-->>E: Ok oder Err (Fortschritt über ctx)
+    E-->>C: Strom mit RunDone oder RunError
   end
 ```
 
@@ -445,10 +438,10 @@ Die drei Tools unten zeigen jeweils alle Dateien, die für die Art nötig sind. 
 
 ### 8.1 `CodecTool`: ROT-13
 
-Dateien: [`definition.dart`](../../prototype/packages/gcw_core/lib/tools/crypto/rotation_rot13/definition.dart) (siehe Abschnitt 2),
-[`model.dart`](../../prototype/packages/gcw_core/lib/tools/crypto/rotation_rot13/model.dart),
-[`codec.dart`](../../prototype/packages/gcw_core/lib/tools/crypto/rotation_rot13/codec.dart),
-[`run.dart`](../../prototype/packages/gcw_core/lib/tools/crypto/rotation_rot13/run.dart).
+Dateien: [`definition.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/crypto/rotation_rot13/definition.dart) (siehe Abschnitt 2),
+[`model.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/crypto/rotation_rot13/model.dart),
+[`codec.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/crypto/rotation_rot13/codec.dart),
+[`run.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/crypto/rotation_rot13/run.dart).
 
 ```dart
 // packages/gcw_core/lib/tools/crypto/rotation_rot13/model.dart
@@ -511,9 +504,9 @@ nimmt den Schlüssel `mode` (`encode` oder `decode`, Standard `encode`) an und `
 
 ### 8.2 `CalcTool`: Division mit Fehlerpfad
 
-Dateien: [`definition.dart`](../../prototype/packages/gcw_core/lib/tools/math/divide/definition.dart),
-[`model.dart`](../../prototype/packages/gcw_core/lib/tools/math/divide/model.dart),
-[`run.dart`](../../prototype/packages/gcw_core/lib/tools/math/divide/run.dart).
+Dateien: [`definition.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/math/divide/definition.dart),
+[`model.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/math/divide/model.dart),
+[`run.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/math/divide/run.dart).
 
 ```dart
 // packages/gcw_core/lib/tools/math/divide/definition.dart
@@ -566,14 +559,16 @@ Der Eintrag `fields: {'field': 'denominator'}` sagt der App, welches Feld sie ma
 !shot[proto](proto-divide-error "Division durch Null: Fehlertext am Feld Denominator und im Ergebnis")
 
 Ein `CalcTool` darf auch asynchron sein: `FlagLookupTool.run` ist `Future<Result<ToolOutput>>` und lädt
-seine Tabelle über `ctx.assets` ([`flag_lookup/run.dart`](../../prototype/packages/gcw_core/lib/tools/symbols/flag_lookup/run.dart)).
+seine Tabelle über `ctx.assets` ([`flag_lookup/run.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/symbols/flag_lookup/run.dart)).
 Es bleibt ein `CalcTool`, weil es genau ein Ergebnis liefert.
 
-### 8.3 `JobTool`: Langsamer Zähler
+### 8.3 `CalcTool` mit Fortschritt: Langsamer Zähler
 
-Dateien: [`definition.dart`](../../prototype/packages/gcw_core/lib/tools/jobs/slow_counter/definition.dart),
-[`model.dart`](../../prototype/packages/gcw_core/lib/tools/jobs/slow_counter/model.dart),
-[`run.dart`](../../prototype/packages/gcw_core/lib/tools/jobs/slow_counter/run.dart).
+> **Änderung (Review R6):** Der Zähler war ein `JobTool`. Jetzt ist er ein ganz normales `CalcTool`; nur der Körper von `run` unterscheidet sich (`async`, `checkpoint`, `progress`). Das ganze Kapitel zum Lauf: [Kapitel 45](45-jobs.md).
+
+Dateien: [`definition.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/jobs/slow_counter/definition.dart),
+[`model.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/jobs/slow_counter/model.dart),
+[`run.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/jobs/slow_counter/run.dart).
 
 ```dart
 // packages/gcw_core/lib/tools/jobs/slow_counter/definition.dart
@@ -581,8 +576,8 @@ const slowCounterDefinition = ToolDefinition(
   id: 'slow_counter',
   titleKey: 'tool.slow_counter',
   category: 'jobs',
-  longRunning: true,
-  body: FormBody([
+  runMode: RunMode.manual, // Hinweis „bekannt langsam“, keine Tool-Art
+  body: CustomBody(CustomKind.output, [
     // Ganzzahl mit Grenzen: 0 und negative Werte sind Eingabefehler.
     FieldSpec('limit', 'slow_counter.limit', IntegerFieldKind(min: 1)),
   ]),
@@ -592,7 +587,7 @@ const slowCounterDefinition = ToolDefinition(
 
 ```dart
 // packages/gcw_core/lib/tools/jobs/slow_counter/run.dart
-final class SlowCounterTool extends JobTool<SlowCounterModel> {
+final class SlowCounterTool extends CalcTool<SlowCounterModel> {
   const SlowCounterTool();
 
   @override
@@ -603,30 +598,37 @@ final class SlowCounterTool extends JobTool<SlowCounterModel> {
       SlowCounterModel(values.integer('limit'));
 
   @override
-  Stream<JobEvent> runJob(SlowCounterModel model, RunContext ctx) async* {
+  Future<Result<ToolOutput>> run(SlowCounterModel model, RunContext ctx) async {
     final total = model.limit;
     for (var i = 0; i < total; i++) {
       if (i % 1000 == 0) {
-        yield JobProgress(i, total: total); // Fortschritt melden
-        await ctx.pause();
+        ctx.progress(i, total);        // Fortschritt melden
+        ctx.partial(NumberOutput(i));  // Teilergebnis
+        await ctx.checkpoint();        // Luft holen, Abbruch prüfen
       }
       // … etwas Rechenarbeit …
     }
-    yield JobDone(NumberOutput(total)); // genau ein Abschluss
+    return Ok(NumberOutput(total));
   }
 }
 
 ToolEntry createEntry() => const ToolEntry(SlowCounterTool());
 ```
 
-`async*` macht aus der Funktion einen **Stream**: Jedes `yield` schickt ein Ereignis an den Zuhörer, ohne
-die Funktion zu beenden. `await ctx.pause()` gibt die Kontrolle kurz ab, damit im Browser (ein Thread) die
-Oberfläche weiterzeichnet. Der **Abbruch** braucht keinen Code im Tool: Kündigt der Zuhörer sein Abo
-(`StreamSubscription.cancel`), läuft die Funktion nach dem nächsten `yield` nicht weiter
-([JOB-008](../../spec/15-jobs.md), [JOB-010](../../spec/15-jobs.md)). Mehr zu Jobs in
-[Kapitel 45](45-jobs.md).
+`await ctx.checkpoint()` gibt dem Event-Loop alle ca. 8 ms Luft (im Browser zeichnet dann die Seite) und wirft nach einem Abbruch `RunCancelled`. Der **Abbruch** braucht deshalb keinen weiteren Code im Tool ([RUN-007](../../spec/19-lauf.md)). `CustomBody(CustomKind.output, …)` gibt dem Zähler eine eigene **Ausgabe**-View ([Kapitel 25](25-views-und-maler.md)); die Ausgabe selbst bleibt eine `NumberOutput`.
 
-!shot[proto](proto-job-progress "Job-Tool: Fortschrittsbalken und Abbrechen. Das Tool selbst enthält keinen Abbruchcode.")
+!shot[proto](proto-job-progress "Langsamer Zähler: Fortschrittsbalken und Abbrechen. Das Tool selbst enthält keinen Abbruchcode.")
+
+### 8.4 Was seit R6 am Tool dazugekommen ist (Überblick)
+> **Änderung (Review R6):** Kurzüberblick, jeweils mit Verweis auf das Kapitel, das es erklärt.
+
+| Neu | Was es ist | Wo ausführlich |
+|---|---|---|
+| `ToolOutput.copy` und `display` | `copy` ist der **exakte** Text für die Zwischenablage, `display` die Anzeige (Zahlen dürfen gerundet erscheinen, kopiert wird exakt, [TEST-037](../../spec/08-tests.md)) | [Kapitel 07](07-ui-tool-seite.md), [Spec 20](../../spec/20-ausgabe-body.md) |
+| `CustomOutput` | eigene Ausgabeart für Tools, die keine Standardart passt | [Spec 20](../../spec/20-ausgabe-body.md) (OUT) |
+| `BinaryOutput`, `FileFieldKind` | Bilder und Dateien aus- und eingeben | [Kapitel 26](26-dateien-bilder-teilergebnisse.md) |
+| `Tool.preview`, `Tool.openActions`, `opensTools` | Tab-Vorschau und „Tool zu Tool“ ([TOOL-052](../../spec/02-tool.md), [TOOL-053](../../spec/02-tool.md)) | [Kapitel 35](35-navigation.md) |
+| `CustomBody`, `SymbolTableBody` | eigene Views und Symboltabellen | [Kapitel 25](25-views-und-maler.md), [Kapitel 22](22-symboltabellen.md) |
 
 ## 9. Vom Ordner zur Laufzeit
 
@@ -674,7 +676,7 @@ Die App kennt beim Start nur `toolDefinitions` (Daten). Öffnet jemand ein Tool,
 
 | Stelle | Befund |
 |---|---|
-| [TOOL-030](../../spec/02-tool.md) verlangt `longRunning: true` genau bei `JobTool` und `codec: true` genau bei `CodecTool`. | Der Kommentar in `tool.dart` (Zeile 68) verweist auf einen Test `tool_kind_test`, den es im Prototyp nicht gibt. Geprüft ist die Zuordnung nur für ROT-13 (`rot13_test.dart`, `isA<CodecTool<Object?>>()`). Eine allgemeine Prüfung über alle `toolEntries` fehlt. |
-| [TOOL-002](../../spec/02-tool.md) nennt `timeLimit`, `subRoutes`, `capabilities`, `licenses`, `examples`, `icon`, `isBeta` für das Zielbild. | `ToolDefinition` im Prototyp hat diese Felder nicht. Sie sind bewusst ausgelassen. |
+| [TOOL-050](../../spec/02-tool.md) verlangt `codec: true` genau bei `CodecTool` (`TOOL-030` mit `longRunning` ist ENTFALLEN). | Seit Schritt 6 prüft [ARCH-027](../../spec/18-architekturqualitaet.md) die Zuordnung für **alle** Tools, im Quelltext und zur Laufzeit (`architecture_rules_test.dart`). |
+| [TOOL-002](../../spec/02-tool.md) nennt (außer `timeLimit`, das es jetzt gibt) `subRoutes`, `capabilities`, `licenses`, `examples`, `icon`, `isBeta` für das Zielbild. | `ToolDefinition` im Prototyp hat diese Felder nicht. Sie sind bewusst ausgelassen. |
 
 Weiter mit [Kapitel 13](13-feldmodell.md): Wie `FieldSpec` Eingaben beschreibt und der Kern sie prüft.

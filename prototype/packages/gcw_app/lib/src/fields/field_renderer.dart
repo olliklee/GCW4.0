@@ -15,6 +15,7 @@
 /// | `CoordinateFieldKind` | `GcwCoordinateField`           | Koordinateneingabe  |
 /// | `UnitFieldKind`       | Dropdown mit Symbol            | `GcwUnitInput`      |
 /// | `AlphabetFieldKind`   | Dropdown                       | `GcwAlphabetChoice` |
+/// | `FileFieldKind`       | `GcwFileField` (Port)          | Dateiauswahl        |
 ///
 /// Ein Rahmen- oder Theme-Wechsel ändert nur diese Datei und `theme.dart`,
 /// nie einen Tool-Ordner (U1, Szenario 13).
@@ -23,9 +24,11 @@ library;
 import 'package:material_ui/material_ui.dart';
 import 'package:gcw_core/gcw_core.dart';
 
+import '../file_picker_port.dart';
 import '../l10n.dart';
 import '../tool_form.dart';
 import 'coordinate_field.dart';
+import 'file_field.dart';
 import 'multi_select_field.dart';
 import '../ui_kit/gcw_choice.dart';
 import '../ui_kit/gcw_text_input.dart';
@@ -38,7 +41,11 @@ final class FieldRenderContext {
     required this.locale,
     required this.clipboard,
     this.errorCode,
+    this.filePicker = const UnwiredFilePicker(),
   });
+
+  /// Dateiauswahl für `FileFieldKind` (UI-029).
+  final FilePickerPort filePicker;
 
   final FieldSpec field;
   final ToolForm form;
@@ -116,6 +123,13 @@ Widget buildField(FieldRenderContext c) => switch (c.field.kind) {
   AlphabetFieldKind() => _dropdown(c, [
     for (final alphabet in alphabets) (alphabet.key, c.text(alphabet.labelKey)),
   ]),
+  FileFieldKind() => GcwFileField(
+    field: c.field,
+    form: c.form,
+    locale: c.locale,
+    picker: c.filePicker,
+    errorText: c.errorText,
+  ),
 };
 
 /// Text- und Zahlenfelder über den UI-Kit-Baustein `GcwTextInput`

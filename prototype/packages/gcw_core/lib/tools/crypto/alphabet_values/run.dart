@@ -7,7 +7,9 @@ library;
 
 import '../../../alphabet_registry.g.dart';
 import '../../../src/fields.dart';
-import '../../../src/job.dart';
+import '../../../src/navigation.dart';
+import '../../../src/output.dart';
+import '../../../src/run_contract.dart';
 import '../../../src/result.dart';
 import '../../../src/tool.dart';
 import 'definition.dart';
@@ -41,6 +43,15 @@ final class AlphabetValuesTool extends CalcTool<AlphabetValuesModel> {
     final note = skipped == 0 ? '' : '  (+$skipped ?)';
     return Ok(TextOutput('${values.join(' ')} = $sum$note'));
   }
+
+  /// Eingabetext in ROT-13 weiterbearbeiten (NAV-023, ADR-0048).
+  @override
+  List<OpenToolAction> openActions(
+    AlphabetValuesModel model,
+    ToolOutput output,
+  ) => [
+    OpenToolAction('rotation_rot13', {'input': model.input}),
+  ];
 }
 
 ToolEntry createEntry() => const ToolEntry(AlphabetValuesTool());

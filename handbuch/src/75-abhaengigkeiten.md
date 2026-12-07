@@ -1,14 +1,14 @@
 # 75 · Abhängigkeiten und Wrapper
 Hinweis: KI-unterstützter Entwurf, nicht reviewt
 Status: Entwurf (Neubau nach Review R4) · Datum: 2026-12-02 · Betrifft: Q4, P2
-Verbindlich: [`spec/10-abhaengigkeiten.md`](../../spec/10-abhaengigkeiten.md) (DEP-001 bis DEP-018), [`spec/18-architekturqualitaet.md`](../../spec/18-architekturqualitaet.md) (ARCH-005 bis ARCH-012), [ADR-0011](../../adr/ADR-0011-abhaengigkeiten.md), [ADR-0027](../../adr/ADR-0027-reproduzierbare-abhaengigkeiten.md), [ADR-0037](../../adr/ADR-0037-secrets-tokens.md), [ADR-0042](../../adr/ADR-0042-feldmodell-tool-arten.md)
+Verbindlich: [`spec/10-abhaengigkeiten.md`](../../spec/10-abhaengigkeiten.md) (DEP-001 bis DEP-018), [`spec/18-architekturqualitaet.md`](../../spec/18-architekturqualitaet.md) (ARCH-005 bis ARCH-012), [ADR-0011](../../adr/ADR-0011-abhaengigkeiten.md), [ADR-0027](../../adr/ADR-0027-reproduzierbare-abhaengigkeiten.md), [ADR-0043](../../adr/ADR-0043-vereinfachungen-ohne-limits-und-geheimnisse.md), [ADR-0042](../../adr/ADR-0042-feldmodell-tool-arten.md)
 
 Jedes Paket, das ein Projekt von außen einbindet, ist eine Wette: auf den Maintainer, der es pflegt, auf die Lizenz, auf
 die Pakete, die es selbst mitbringt. Verliert die Wette, trifft es im schlimmsten Fall 800 Tools gleichzeitig. Dieses
 Kapitel erklärt, wie GC Wizard 4.0 mit dieser Gefahr umgeht: mit einer knappen Auswahl-Policy und mit **Wrappern**, die
 ein Paket hinter eine kleine eigene Schnittstelle verstecken. Du lernst die Regeln, siehst die Pakete des
-Prototyps (`material_ui`, `shared_preferences`, `flutter_secure_storage`, `test`), verstehst, warum
-`flutter_secure_storage` hinter einem Port liegt und nur die Einstellungsseite es benutzt, und tauschst im Szenario 14 eine Bibliothek aus, ohne dass sich außer dem Wrapper etwas ändert. Die
+Prototyps (`material_ui`, `shared_preferences`, `test`), verstehst, warum
+`shared_preferences` hinter dem Port `KeyValueStore` liegt und nur ein Adapter es kennt, und tauschst im Szenario 14 eine Bibliothek aus, ohne dass sich außer dem Wrapper etwas ändert. Die
 Schichten dahinter erklärt [Kapitel 10](10-architektur.md), die Speicher-Schnittstelle [Kapitel 30](30-zustand.md).
 
 ## 1. Warum Abhängigkeiten ein Kostenthema sind
@@ -41,7 +41,7 @@ Die Spezifikation ([`spec/10-abhaengigkeiten.md`](../../spec/10-abhaengigkeiten.
 
 **Versionen und Reproduzierbarkeit.** Reguläre Abhängigkeiten nutzen Caret-Constraints (`^2.5.0`, erlaubt Updates
 bis zur nächsten Hauptversion). Exakt gepinnt werden nur `material_ui` (es erscheint wöchentlich neu) und
-Git-Abhängigkeiten, `any` ist verboten ([DEP-003](../../spec/10-abhaengigkeiten.md)). Der Prototyp geht weiter und pinnt **alle** vier Pakete exakt (`material_ui` 1.12.0, `shared_preferences` 2.5.6, `flutter_secure_storage` 9.2.4, `test` 1.32.0). `pubspec.lock`, die Datei, die
+Git-Abhängigkeiten, `any` ist verboten ([DEP-003](../../spec/10-abhaengigkeiten.md)). Der Prototyp geht weiter und pinnt `material_ui` (1.12.0) und `test` (1.32.0) exakt; `shared_preferences` steht mit Caret (`^2.5.6`) und der Lockdatei (DEP-003). Für Tests kommt `shared_preferences_platform_interface` 2.4.2 dazu (schon transitiv vorhanden). `pubspec.lock`, die Datei, die
 genau festhält, welche Versionen aufgelöst wurden, wird eingecheckt ([DEP-004](../../spec/10-abhaengigkeiten.md)).
 Git-Abhängigkeiten sind auf einen Commit gepinnt oder liegen im Repository ([DEP-005](../../spec/10-abhaengigkeiten.md)).
 Ein Paket erscheint nur in **einer** Version ([DEP-006](../../spec/10-abhaengigkeiten.md)). Lokal und in der CI löst man
@@ -54,7 +54,7 @@ Die Spezifikation teilt Pakete in zwei Klassen ([DEP-007, DEP-008](../../spec/10
 
 | Klasse | Was | Wo es stehen darf |
 |---|---|---|
-| **a** | Plugin oder Plattformzugriff (Speicher, Kamera, Karte, Audio). Es hängt von Android, iOS oder dem Browser ab. | nur in Plattform- und UI-Code (`platform/`, `ui_kit/`), **hinter einem Wrapper** |
+| **a** | Plugin oder Plattformzugriff (Speicher, Karte, Audio). Es hängt von Android, iOS oder dem Browser ab. | nur in Plattform- und UI-Code (`platform/`, `ui_kit/`), **hinter einem Wrapper** |
 | **b** | reines Dart ohne Plattform- und UI-Abhängigkeit (z. B. ein Parser) | darf auch im Kern stehen, wenn es keine Plattform-/UI-Abhängigkeit hat |
 
 Ein Tool darf kein Paket der Klasse a direkt importieren ([DEP-009](../../spec/10-abhaengigkeiten.md)). Ein **Wrapper** ist
@@ -87,7 +87,6 @@ zeigt **alle** externen Abhängigkeiten (Stand der `pubspec.yaml`-Dateien und de
 |---|---|---|---|---|---|
 | `material_ui` | `gcw_app` | `1.12.0` (exakt) | 1.12.0 | a (UI) | nur in `gcw_app`; 16 Importzeilen in `lib/` nennen `package:material_ui/material_ui.dart` |
 | `shared_preferences` | `gcw_app` | `2.5.6` (exakt) | 2.5.6 | a (Plugin) | **eine** Datei: `lib/src/prefs_key_value_store.dart` |
-| `flutter_secure_storage` | `gcw_app` | `9.2.4` (exakt) | 9.2.4 | a (Plugin) | **eine** Datei: `lib/src/secret_store.dart` (`SecureSecretStore`) |
 | `test` | `gcw_core`, `gcw_server` (dev) | `1.32.0` (exakt) | 1.32.0 | b (nur Tests) | direkter Import in Tests |
 | `flutter_test` | `gcw_app` (dev) | Flutter-SDK | 0.0.0 | SDK | Tests |
 | `flutter` | `gcw_app` | Flutter-SDK | – | SDK | App |
@@ -107,7 +106,6 @@ dependencies:
   flutter:
     sdk: flutter
   shared_preferences: ^2.5.6 # Caret + Lockdatei (DEP-003); exakt nur material_ui
-  flutter_secure_storage: ^9.2.4
   gcw_core:
     path: ../gcw_core
   material_ui: 1.12.0
@@ -122,7 +120,6 @@ Die Begründung nach der Checkliste (Q4, DEP-002), soweit sie die Dokumente bele
 |---|---|---|---|---|---|
 | `material_ui` | Publisher flutter.dev; laut [ADR-0011](../../adr/ADR-0011-abhaengigkeiten.md) 160 von 160 Punkten, Release 2026-11-30 | BSD-3 | zieht `cupertino_ui` mit | Android, iOS, Web | die UI-Spezifikation nennt `material_ui` als Nachfolger von `package:flutter/material.dart` ([DEP-018](../../spec/10-abhaengigkeiten.md)); ein Wechsel berührt jede UI-Datei, darum **ein** Importpunkt im Zielbild |
 | `shared_preferences` | Publisher flutter.dev | unverifiziert (hier nicht erneut geprüft) | Plattformpakete je Zielplattform | Android, iOS, Web | gut: ein Adapter hinter `KeyValueStore` |
-| `flutter_secure_storage` | Einzelperson (Maintainer-Risiko, siehe Abschnitt 5); sonstige Angaben unverifiziert | unverifiziert | Plattformpakete je Zielplattform | Android, iOS, Web (im Web nur Best Effort) | gut: ein Adapter hinter `SecretStore` |
 | `test` | dart.dev | unverifiziert | nur Entwicklung | Dart | nicht nötig, Dev-Abhängigkeit |
 
 Die Spalten „unverifiziert“ sind kein Mangel des Konzepts, sondern ehrliche Lücken: ADR-0011 wertet `material_ui` aus,
@@ -136,7 +133,7 @@ nachgeschlagen. Die Spezifikation verlangt zusätzlich eine aus `pubspec.lock` e
 `package:material_ui/material_ui.dart` importiert und die Warnung `deprecated_member_use` **nicht** global
 unterdrückt ([DEP-018](../../spec/10-abhaengigkeiten.md)). Das ist im Prototyp umgesetzt: 0 Dateien in `gcw_app/lib` und
 `gcw_app/test` importieren `package:flutter/material`, und `analysis_options.yaml` unterdrückt nichts. Die Prüfung
-läuft über `flutter analyze` mit 0 Hinweisen ([`prototype/README.md`](../../prototype/README.md)).
+läuft über `flutter analyze` mit 0 Hinweisen ([`prototype/README.md`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/README.md)).
 
 Ein Hinweis zu Einsteiger-Fragen: Sprachfeatures wie `final`, `sealed` oder `const` brauchen keine Pakete, sie sind
 Teil von Dart ([Kapitel 96](96-dart-flutter-referenz.md)).
@@ -191,32 +188,18 @@ und Favoriten bekommen danach nur noch den Port. Kein Widget erzeugt einen Speic
 ([ARCH-007](../../spec/18-architekturqualitaet.md)).
 
 ### 4.3 Weitere Ports im Prototyp
-Dasselbe Muster gilt für Assets (Symboltabellen und große Daten) und Geheimnisse. Der Port `AssetSource` hat eine
+Dasselbe Muster gilt für Assets (Symboltabellen und große Daten). Der Port `AssetSource` hat eine
 Methode (`loadString`). Seine Adapter sind `RootBundleAssetSource` in der App (liest aus dem Flutter-Bundle) und
 `FileAssetSource` im Server (liest aus dem Dateisystem), dazu die Fälschung `InMemoryAssetSource` für Tests. Der Kern
 braucht dafür kein Flutter und kein `dart:io`. Das ist Prinzip [ARCH-005 und ARCH-006](../../spec/18-architekturqualitaet.md):
 Jede I/O-Fähigkeit ist im Kern eine schmale Schnittstelle, die Umsetzung liegt außen.
 
-## 5. `flutter_secure_storage` hinter dem Port `SecretStore` (ADR-0042, STATE-026)
-`flutter_secure_storage` legt Geheimnisse im Android-Keystore oder in der iOS-Keychain ab. Ein Zwischenstand des
-Prototyps hatte es nach dem Review R4 entfernt, weil kein Verbraucher existierte (YAGNI, „you aren't gonna need it“:
-nichts bauen, was heute niemand braucht). Jetzt ist es **wieder da**, weil es einen Verbraucher gibt: Die
-Einstellungsseite speichert einen „Demo-Token“ über den Port (`_SecretTokenCard` in `settings_page.dart`, Test „Demo-Token
-geht in den SecretStore“ in `app_test.dart`). Er zeigt den Weg für das erste echte Tool mit Geheimnis (zum Beispiel ein
-persönlicher API-Schlüssel, [ADR-0037](../../adr/ADR-0037-secrets-tokens.md)).
+## 5. Kein Speicher für Geheimnisse (ADR-0043)
+Es gibt kein Paket `flutter_secure_storage` und keinen Port `SecretStore`: Alle Nutzereingaben sind öffentlich. Spätere Idee: Nutzer-API-Schlüssel, nicht Teil des Umfangs; dann `SecretStore` hinter einer Schnittstelle.
 
-Der Aufbau folgt der Wrapper-Pflicht:
+> **Änderung (Review R6):** Der bisherige Abschnitt zu `flutter_secure_storage` samt Demo-Token entfällt, weil es keine vertraulichen Nutzerdaten gibt ([ADR-0043](../../adr/ADR-0043-vereinfachungen-ohne-limits-und-geheimnisse.md)).
 
-* Der **Port** `SecretStore` (drei Methoden `read`, `write`, `delete`) steht im Kern
-  (`packages/gcw_core/lib/src/secrets.dart`) und wird über `gcw_core.dart` exportiert.
-* `packages/gcw_app/lib/src/secret_store.dart` enthält die **einzige** Stelle mit dem Plugin: `SecureSecretStore`.
-  Daneben liegt `InMemorySecretStore` für Tests. `AppServices.secrets` hält den Port.
-* Das Paket kommt von einer Einzelperson, ist also nach Checkliste ein erhöhtes Risiko. Der Wrapper begrenzt es auf eine
-  Datei. Der Wasm-Probelauf des Web-Builds scheiterte früher an ihm (Review R4, Abschnitt 1); der Web-Build ist ein
-  JS-Build ([BUILD-016](../../spec/09-build-server.md)). Im Web ist die Speicherung nur Best Effort
-  ([STATE-028](../../spec/03-zustand.md)).
-
-Die Abhängigkeitstabelle in [`prototype/README.md`](../../prototype/README.md) ist an anderen Stellen veraltet (Tool- und Testzahlen); im Zweifel
+Die Abhängigkeitstabelle in [`prototype/README.md`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/README.md) ist an anderen Stellen veraltet (Tool- und Testzahlen); im Zweifel
 gelten `pubspec.yaml` und dieses Kapitel.
 
 ## 6. Die Wrapper-Pflicht in der Praxis
@@ -319,14 +302,14 @@ flowchart TB
 | Exakte Versionen ([ADR-0011](../../adr/ADR-0011-abhaengigkeiten.md), Policy 2) | ADR: „kein `^`“ | ADR-0027 und DEP-003 ersetzen das durch Caret mit Ausnahme `material_ui`; ADR-0011 ist hier überholt |
 | `imports_test.dart`, `pubspec_test.dart`, Lizenzliste ([DEP-012, DEP-017](../../spec/10-abhaengigkeiten.md)) | verlangt | nicht vorhanden |
 | Ablage der Wrapper ([DEP-008](../../spec/10-abhaengigkeiten.md)) | `platform/` und `ui_kit/` | `lib/src/` im App-Paket |
-| `packages/DEPENDENCIES.md` ([DEP-013](../../spec/10-abhaengigkeiten.md)) | Paketliste | Tabelle in [`prototype/README.md`](../../prototype/README.md) (teils veraltet, Abschnitt 5) |
+| `packages/DEPENDENCIES.md` ([DEP-013](../../spec/10-abhaengigkeiten.md)) | Paketliste | Tabelle in [`prototype/README.md`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/README.md) (teils veraltet, Abschnitt 5) |
 
 ## 9. Häufige Fehler
 | Fehler | Richtig |
 |---|---|
 | Ein Tool importiert `package:shared_preferences` direkt. | Das Tool bekommt Werte über den Kern, Speicher läuft über `KeyValueStore`. |
 | Der Port bekommt immer mehr Methoden, weil ein Adapter sie bietet. | Der Port bleibt schmal (ARCH-011); neue Methoden nur, wenn mehrere Nutzer sie brauchen. |
-| Ein Paket wird „auf Vorrat“ eingebunden. | Erst bei einem echten Nutzer (wie `flutter_secure_storage` mit dem Demo-Token der Einstellungsseite). |
+| Ein Paket wird „auf Vorrat“ eingebunden. | Erst bei einem echten Nutzer (wie früher `flutter_secure_storage` mit dem Demo-Token; es entfiel mit ADR-0043). |
 | Die Checkliste wird mit „sieht gepflegt aus“ ausgefüllt. | Mit Zahlen und Datum, Unverifiziertes als unverifiziert kennzeichnen. |
 | Ein Adapter verhält sich anders als der Fake. | Beide müssen denselben Vertrag erfüllen, sonst sind App-Tests mit dem Fake wertlos (ARCH-010). |
 

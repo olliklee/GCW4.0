@@ -1,0 +1,8 @@
+﻿name: s11_root
+publish_to: none
+environment:
+  sdk: ^3.14.0
+workspace:
+  - core
+  - app
+  - server

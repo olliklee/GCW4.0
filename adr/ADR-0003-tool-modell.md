@@ -1,7 +1,7 @@
 # ADR-0003: Tool-Modell, Registrierung, Metadaten und Assets
 
 Hinweis: KI-unterstützter Entwurf, nicht reviewt
-Status: Vorschlag   Klasse: C   Datum: 2026-12-01
+Status: Vorschlag (Ordner pro Tool verfeinert durch ADR-0045)   Klasse: C   Datum: 2026-12-01
 Teilweise ersetzt durch ADR-0042: Feldmodell (ToolField, parse) und Codec-Feld.
 Betrifft: T1, T2, T3, T4, T5, T6, U2
 

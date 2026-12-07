@@ -13,6 +13,7 @@
 /// | `tools/**/l10n/en.arb`, `l10n/common_en.arb`  | `texts.g.dart`, `texts_<locale>.g.dart` |
 /// | `l10n/app_<locale>.arb` (Crowdin)             | `texts_<locale>.g.dart`              |
 /// | `tools/**/contrib/<punkt>.dart`               | `<punkt>_registry.g.dart` je Punkt   |
+/// | `../gcw_app/lib/tools/*/*/{view,painter}.dart`| `../gcw_app/lib/tools/generated/custom_views.g.dart` (deferred, ADR-0051) |
 ///
 /// Warum getrennte Dateien? Jede Datei hat **eine** Rolle. Die App lädt beim
 /// Start nur Definitionen (Daten), Tool-Module erst beim Öffnen. `coords.dart`
@@ -71,6 +72,17 @@ void main(List<String> args) {
       _fail('$run: Top-Level-Funktion createEntry() fehlt (TOOL-038)');
     }
     if (!ids.add(_toolId(run))) _fail('doppelte Tool-ID ${_toolId(run)}');
+  }
+  // opensTools (TOOL-051, NAV-023): unbekannte Ziel-IDs sind ein Fehler.
+  for (final run in runs) {
+    final unknown = openedToolIds(File(_definitionPath(run)).readAsStringSync())
+        .where((id) => !ids.contains(id));
+    if (unknown.isNotEmpty) {
+      _fail(
+        '${_definitionPath(run)}: opensTools nennt unbekannte Tool-ID(s) '
+        '${unknown.join(', ')} (TOOL-051)',
+      );
+    }
   }
 
   final definitions = StringBuffer()
@@ -270,6 +282,32 @@ void main(List<String> args) {
     File('pubspec.yaml').writeAsStringSync(nextPubspec);
   }
 
+  // 4b. Views und Maler der App (BODY-012/014, NAV-016, ADR-0051) -----------
+  // Jeder App-Ordner `gcw_app/lib/tools/<kategorie>/<id>/` darf `view.dart`
+  // (eigene View) und/oder `painter.dart` (Symbol-Maler) enthalten. Niemand
+  // listet sie auf: Der Generator macht daraus `custom_views.g.dart` mit je
+  // einem `deferred`-Import (Lazy Loading, P4). Gleicher Aufruf, gleicher
+  // `--check` wie für den Kern (eine Pflegeroutine statt zwei).
+  if (Directory(_appToolsRoot).existsSync()) {
+    final appFiles = parseAppToolFiles([
+      for (final p in _files(_appToolsRoot, (p) => p.endsWith('.dart')))
+        p.substring('$_appToolsRoot/'.length),
+    ]);
+    final problems = appToolProblems(
+      appFiles,
+      readApp: (p) => File('$_appToolsRoot/$p').readAsStringSync(),
+      readDefinition: (category, id) {
+        final file = File('lib/tools/$category/$id/definition.dart');
+        return file.existsSync() ? file.readAsStringSync() : null;
+      },
+    );
+    if (problems.isNotEmpty) _fail(problems.join('\n'));
+    if (!check) Directory('$_appToolsRoot/generated').createSync();
+    outputs['$_appToolsRoot/generated/custom_views.g.dart'] = renderCustomViews(
+      appFiles,
+    );
+  }
+
   // 5. Schreiben -----------------------------------------------------------
   for (final MapEntry(:key, :value) in outputs.entries) {
     _write(key, value, check);
@@ -279,6 +317,160 @@ void main(List<String> args) {
     '${english.length} Texte in ${catalogs.length} Sprachen, '
     'Erweiterungen ${counts.entries.map((e) => '${e.key}=${e.value}').join(', ')}',
   );
+}
+
+/// Ziel-IDs aus opensTools: [...] einer Definition (leer, wenn nicht gesetzt).
+/// Öffentlich, damit der Generatortest sie ohne Dateien prüfen kann.
+List<String> openedToolIds(String definitionSource) {
+  final match = RegExp(r'opensTools:\s*\[([^\]]*)\]')
+      .firstMatch(definitionSource);
+  if (match == null) return const [];
+  return [
+    for (final m in RegExp(r"'([^']+)'").allMatches(match.group(1)!))
+      m.group(1)!,
+  ];
+}
+
+/// Wurzel der App-Tool-Ordner, vom Kern-Paket aus gesehen.
+const _appToolsRoot = '../gcw_app/lib/tools';
+
+/// Eine Datei eines App-Tool-Ordners: `view.dart` (eigene View) oder
+/// `painter.dart` (Symbol-Maler).
+typedef AppToolFile = ({String category, String id, bool isView});
+
+/// Findet `view.dart`/`painter.dart` in Pfaden relativ zu `gcw_app/lib/tools/`
+/// (z. B. `math/divide/view.dart`). `generated/` und andere Dateien werden
+/// übergangen; falsch eingeordnete (`x/y/z/view.dart`) meldet
+/// [appToolProblems]. Sortiert nach Pfad, damit die Ausgabe stabil ist.
+List<AppToolFile> parseAppToolFiles(Iterable<String> relativePaths) {
+  final out = <AppToolFile>[];
+  for (final path in relativePaths.toList()..sort()) {
+    final parts = path.split('/');
+    final name = parts.last;
+    if (name != 'view.dart' && name != 'painter.dart') continue;
+    if (parts.first == 'generated') continue;
+    // Falsche Tiefe: mit leerer ID eintragen, damit sie gemeldet wird.
+    out.add((
+      category: parts.length == 3 ? parts[0] : path,
+      id: parts.length == 3 ? parts[1] : '',
+      isView: name == 'view.dart',
+    ));
+  }
+  return out;
+}
+
+String _appPath(AppToolFile f) =>
+    '${f.category}/${f.id}/${f.isView ? 'view' : 'painter'}.dart';
+
+/// Prüft die App-Tool-Ordner gegen die Kern-Definitionen (ARCH-035):
+/// richtige Tiefe, passende Definition (`CustomBody` für `view.dart`,
+/// `SymbolTableBody` für `painter.dart`) und die Einstiegsfunktion
+/// `createView()` bzw. `createPainter()`. Leere Liste = in Ordnung.
+List<String> appToolProblems(
+  List<AppToolFile> files, {
+  required String Function(String relativePath) readApp,
+  required String? Function(String category, String id) readDefinition,
+}) {
+  final problems = <String>[];
+  for (final f in files) {
+    if (f.id.isEmpty) {
+      problems.add(
+        '${f.category}: view.dart/painter.dart gehört nach '
+        'gcw_app/lib/tools/<kategorie>/<id>/ (BODY-012)',
+      );
+      continue;
+    }
+    final where = 'gcw_app/lib/tools/${_appPath(f)}';
+    final definition = readDefinition(f.category, f.id);
+    if (definition == null) {
+      problems.add(
+        '$where: kein Tool-Ordner gcw_core/lib/tools/${f.category}/${f.id}/ '
+        '(Ordnername = Kategorie/ID, BODY-012)',
+      );
+      continue;
+    }
+    final needsBody = f.isView ? 'CustomBody' : 'SymbolTableBody';
+    if (!RegExp('\\b$needsBody\\(').hasMatch(definition)) {
+      problems.add(
+        '$where: die Definition nutzt kein $needsBody (BODY-012/014)',
+      );
+    }
+    final entry = f.isView ? 'createView' : 'createPainter';
+    if (!RegExp('\\b$entry\\(\\)').hasMatch(readApp(_appPath(f)))) {
+      problems.add('$where: Top-Level-Funktion $entry() fehlt (BODY-012/014)');
+    }
+  }
+  return problems;
+}
+
+/// Erzeugt `custom_views.g.dart` (Inhalt vor dem Formatieren). Je Datei ein
+/// `deferred`-Import; die Auflösung je Tool-ID lädt erst beim Öffnen.
+String renderCustomViews(List<AppToolFile> files) {
+  final valid = files.where((f) => f.id.isNotEmpty).toList();
+  final views = valid.where((f) => f.isView).toList();
+  final painters = valid.where((f) => !f.isView).toList();
+  final b = StringBuffer()
+    ..writeln(_header)
+    ..writeln(
+      '// Views und Maler der Tools: je Datei ein `deferred`-Import, geladen',
+    )
+    ..writeln(
+      '// erst beim Öffnen des Tools (NAV-016, P4). Das Start-Bundle enthält',
+    )
+    ..writeln('// keinen View-Code.')
+    ..writeln('// ignore_for_file: unused_import')
+    ..writeln("import '../../src/views/symbol_painter.dart';")
+    ..writeln("import '../../src/views/tool_view.dart';");
+  final alias = <AppToolFile, String>{};
+  var n = 0;
+  for (final f in [...views, ...painters]) {
+    alias[f] = '${f.isView ? 'v' : 'p'}${n++}';
+    b.writeln(
+      "import '../${f.category}/${f.id}/${f.isView ? 'view' : 'painter'}.dart' "
+      'deferred as ${alias[f]};',
+    );
+  }
+  String ids(List<AppToolFile> l) => l.map((f) => "'${f.id}'").join(', ');
+  b
+    ..writeln()
+    ..writeln('/// Tool-IDs mit eigener View.')
+    ..writeln('const Set<String> customViewIds = {${ids(views)}};')
+    ..writeln()
+    ..writeln('/// Lädt das Modul der View eines Tools und liefert die View.')
+    ..writeln('Future<ToolViewBuilder> loadCustomViewModule(String id) async {')
+    ..writeln('  switch (id) {');
+  for (final f in views) {
+    b
+      ..writeln("    case '${f.id}':")
+      ..writeln('      await ${alias[f]}.loadLibrary();')
+      ..writeln('      return ${alias[f]}.createView();');
+  }
+  b
+    ..writeln('  }')
+    ..writeln("  throw ArgumentError.value(id, 'id', 'keine View');")
+    ..writeln('}')
+    ..writeln()
+    ..writeln('/// Tool-IDs mit Symbol-Maler.')
+    ..writeln('const Set<String> symbolPainterIds = {${ids(painters)}};')
+    ..writeln()
+    ..writeln(
+      '/// Lädt das Modul des Malers eines Tools und liefert den Maler.',
+    )
+    ..writeln(
+      'Future<SymbolPainterBuilder> loadSymbolPainterModule(String id) async {',
+    )
+    ..writeln('  switch (id) {');
+  for (final f in painters) {
+    b
+      ..writeln("    case '${f.id}':")
+      ..writeln('      await ${alias[f]}.loadLibrary();')
+      ..writeln('      return ${alias[f]}.createPainter();');
+  }
+  b
+    ..writeln('  }')
+    ..writeln("  throw ArgumentError.value(id, 'id', 'kein Maler');")
+    ..writeln('}');
+  return b.toString();
 }
 
 String _definitionPath(String run) =>

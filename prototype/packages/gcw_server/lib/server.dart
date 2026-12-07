@@ -3,7 +3,8 @@
 /// Warum gibt es ihn?
 /// - Er belegt P2: dieselbe Tool-Logik läuft ohne Flutter und liefert JSON.
 /// - Er belegt ADR-0030: nur `exposed`-Tools sind erreichbar; `omitted` → 404.
-/// - Er belegt ADR-0034: lange Tools laufen als Job (202 + Status + Abbruch).
+/// - Er belegt ADR-0044: jedes Tool hat denselben Lauf-Vertrag; dauert ein
+///   Lauf länger als die Wartezeit, wird er zum Job (202 + Status + Abbruch).
 ///
 /// Aufbau – eine Datei je Aufgabe:
 ///
@@ -12,6 +13,7 @@
 /// | `server.dart`      | Port binden, Route wählen (diese Datei)       |
 /// | `src/config.dart`  | Ports, Limits, Asset-Ordner                   |
 /// | `src/jobs.dart`    | lange Tools im Hintergrund                    |
+/// | `src/isolate_run.dart` | Tool-Lauf im eigenen Isolate (ADR-0053)   |
 /// | `src/json.dart`    | Ausgabe/Fehler → JSON und HTTP-Status         |
 /// | `src/openapi.dart` | Schnittstellenbeschreibung aus den Definitionen |
 ///
@@ -22,17 +24,19 @@ library;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:gcw_core/gcw_core.dart';
-import 'package:gcw_core/all_tools.dart';
 
 import 'file_asset_source.dart';
 import 'src/config.dart';
+import 'src/isolate_run.dart';
 import 'src/jobs.dart';
 import 'src/json.dart';
 import 'src/openapi.dart';
 
 export 'src/config.dart' show ServerConfig;
+export 'src/isolate_run.dart' show CatalogLoader, productCatalog;
 
 /// Startet den Server. `port: 0` lässt das Betriebssystem einen freien Port
 /// wählen (praktisch für Tests).
@@ -49,12 +53,18 @@ Future<HttpServer> startServer({
 
 /// Die REST-Schnittstelle. Eine Instanz je Server, kein globaler Zustand.
 final class GcwApi {
-  GcwApi(this._config)
-    : _jobs = JobRegistry(_config),
-      _assets = FileAssetSource(_config.assetRoot);
+  /// [catalog] ist die Tool-Liste (Standard: alle registrierten Tools). Nur
+  /// Tests geben eine andere Top-Level-Funktion an (ADR-0053).
+  GcwApi(this._config, {CatalogLoader catalog = productCatalog})
+    : _assets = FileAssetSource(_config.assetRoot),
+      _entries = catalog() {
+    _jobs = JobRegistry(_config, assets: _assets, catalog: catalog);
+  }
+
+  final List<ToolEntry> _entries;
 
   final ServerConfig _config;
-  final JobRegistry _jobs;
+  late final JobRegistry _jobs;
   final AssetSource _assets;
 
   /// Verteilt eine Anfrage auf die Route. Fehler werden hier zentral zu JSON.
@@ -74,9 +84,7 @@ final class GcwApi {
         case ('GET', ['tools', final id]):
           writeJson(response, HttpStatus.ok, _summary(_find(id).definition));
         case ('POST', ['tools', final id]):
-          await _runSync(request, _find(id));
-        case ('POST', ['tools', final id, 'jobs']):
-          await _startJob(request, _find(id));
+          await _run(request, _find(id));
         case ('GET', ['jobs', final id]):
           writeJson(response, HttpStatus.ok, jobJson(_job(id)));
         case ('DELETE', ['jobs', final id]):
@@ -107,7 +115,7 @@ final class GcwApi {
     }
   }
 
-  Iterable<ToolDefinition> get _exposed => toolEntries
+  Iterable<ToolDefinition> get _exposed => _entries
       .map((e) => e.definition)
       .where((d) => d.server == ServerExposure.exposed);
 
@@ -116,12 +124,12 @@ final class GcwApi {
     'titleKey': tool.titleKey,
     'category': tool.category,
     'codec': tool.codec,
-    'longRunning': tool.longRunning,
+    'runMode': tool.runMode.name,
   };
 
   /// Sucht ein exponiertes Tool; sonst 404 (auch für `omitted`, ADR-0030).
   ToolEntry _find(String id) {
-    for (final entry in toolEntries) {
+    for (final entry in _entries) {
       if (entry.id == id && entry.definition.server == ServerExposure.exposed) {
         return entry;
       }
@@ -132,68 +140,79 @@ final class GcwApi {
   Job _job(String id) =>
       _jobs[id] ?? (throw _ApiProblem(HttpStatus.notFound, 'unknown_job', id));
 
-  /// Kurzes Tool: ausführen und auf `JobDone`/`JobFailed` warten.
-  Future<void> _runSync(HttpRequest request, ToolEntry entry) async {
-    if (entry.definition.longRunning) {
-      // Lange Tools dürfen nicht im Request laufen (JOB-016).
-      throw _ApiProblem(HttpStatus.conflict, 'use_job_endpoint', entry.id);
-    }
+  /// Ein Lauf für jedes Tool (RUN-028): Endet er innerhalb von
+  /// `runSyncWait`, kommt `200` (oder der Fehler); sonst läuft er als Job
+  /// weiter und die Antwort ist `202` mit `id` und `statusUrl`. Der Tool-Autor
+  /// deklariert dafür nichts.
+  Future<void> _run(HttpRequest request, ToolEntry entry) async {
     final values = await _readBody(request);
-    final ctx = RunContext(assets: _assets, catalogs: catalogs);
+    final job = _jobs.start(entry, values);
     try {
-      final event = await entry
-          .runValues(values, ctx)
-          .where((e) => e is JobDone || e is JobFailed)
-          .first
-          .timeout(_config.syncTimeout);
-      switch (event) {
-        case JobDone(:final output):
-          writeJson(request.response, HttpStatus.ok, outputJson(output));
-        case JobFailed(:final error):
-          writeJson(request.response, statusFor(error), problemJson(error));
-        case JobProgress() || JobPartial():
-          break; // durch `where` ausgeschlossen
-      }
+      await job.finished.future.timeout(_config.runSyncWait);
     } on TimeoutException {
-      final error = AppException.limit(kind: LimitKind.time);
-      writeJson(request.response, statusFor(error), problemJson(error));
+      // läuft noch: wird zum Job
     }
-  }
-
-  /// Langes Tool: Job starten und sofort `202` antworten (JOB-017).
-  Future<void> _startJob(HttpRequest request, ToolEntry entry) async {
-    if (!entry.definition.longRunning) {
-      throw _ApiProblem(HttpStatus.conflict, 'not_a_job_tool', entry.id);
-    }
-    final values = await _readBody(request);
-    // Im Server darf `pause()` wirklich warten, damit `/health` antwortet.
-    final ctx = RunContext(
-      pause: () => Future<void>.delayed(Duration.zero),
-      assets: _assets,
-      catalogs: catalogs,
-    );
-    switch (_jobs.start(entry, values, ctx)) {
-      case Started(:final job):
+    switch (job.state) {
+      case JobState.done:
+        _jobs.discard(job);
+        writeJson(request.response, HttpStatus.ok, outputJson(job.output!));
+      case JobState.failed:
+        _jobs.discard(job);
+        final error = job.error!;
+        writeJson(request.response, statusFor(error), problemJson(error));
+      case JobState.cancelled:
+        _jobs.discard(job);
+        writeProblem(
+          request.response,
+          HttpStatus.conflict,
+          'cancelled',
+          entry.id,
+        );
+      case JobState.running:
+        if (!_jobs.promote(job)) {
+          request.response.headers.set('Retry-After', '5');
+          throw _ApiProblem(
+            HttpStatus.tooManyRequests,
+            'too_many_jobs',
+            entry.id,
+          );
+        }
         writeJson(request.response, HttpStatus.accepted, {
           ...jobJson(job),
           'statusUrl': '/jobs/${job.id}',
         });
-      case TooManyJobs():
-        request.response.headers.set('Retry-After', '5');
-        throw _ApiProblem(
-          HttpStatus.tooManyRequests,
-          'too_many_jobs',
-          entry.id,
-        );
     }
   }
 
   /// Liest den JSON-Body als Werte-Map; ein leerer Body ist `{}`.
   /// Die Feldprüfung macht der Kern (422), hier nur „ist es ein JSON-Objekt?“ (400).
   Future<Map<String, Object?>> _readBody(HttpRequest request) async {
-    final raw = await utf8.decoder.bind(request).join();
-    if (raw.trim().isEmpty) return const {};
+    // Gelesen wird mit Grenze (BUILD-029): Ein zu großer Body endet mit 413,
+    // ohne dass der Server ihn ganz in den Speicher holt.
+    // Der Rest wird weiter gelesen, aber verworfen: Brächen wir das Lesen ab,
+    // schlösse Dart die Verbindung, bevor der Client die 413-Antwort sieht.
+    final bytes = BytesBuilder(copy: false);
+    var total = 0;
+    var tooLarge = false;
+    await for (final chunk in request) {
+      total += chunk.length;
+      if (tooLarge || total > _config.maxBodyBytes) {
+        tooLarge = true;
+        bytes.clear(); // Speicher bleibt begrenzt
+      } else {
+        bytes.add(chunk);
+      }
+    }
+    if (tooLarge) {
+      throw const _ApiProblem(
+        HttpStatus.requestEntityTooLarge,
+        'payload_too_large',
+        'body',
+      );
+    }
     try {
+      final raw = utf8.decode(bytes.takeBytes());
+      if (raw.trim().isEmpty) return const {};
       final decoded = jsonDecode(raw);
       if (decoded is Map<String, Object?>) return decoded;
     } on FormatException {

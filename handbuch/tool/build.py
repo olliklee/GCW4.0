@@ -43,6 +43,15 @@ def esc(text: str) -> str:
     return html.escape(text, quote=False)
 
 
+MERMAID_CLI = "@mermaid-js/mermaid-cli@12.2.0"  # gepinnt, damit Builds reproduzierbar sind
+
+
+def gh_slug(text: str) -> str:
+    """GitHub-Anker (Markdown-Links): Umlaute bleiben, Punkte entfallen. Zusatzanker neben slug()."""
+    text = re.sub(r"[`*]", "", text.strip().lower())
+    return re.sub(r"[^\w\- ]", "", text).replace(" ", "-")
+
+
 def slug(text: str) -> str:
     text = text.lower()
     text = text.replace("ä", "ae").replace("ö", "oe").replace("ü", "ue").replace("ß", "ss")
@@ -53,6 +62,14 @@ def slug(text: str) -> str:
 def inline(text: str) -> str:
     """Inline-Markdown auf bereits escaptem Text."""
     text = esc(text)
+    # Farbfeld `{{sw:#RRGGBB}}` (R6-Punkt 23). Die Zeichen `{ } : #` bleiben beim
+    # Escapen unverändert, der Marker ist hier also noch vollständig da.
+    text = re.sub(
+        r"\{\{sw:(#[0-9A-Fa-f]{6})\}\}",
+        lambda m: (f'<span class="sw" style="background:{m.group(1)}" '
+                   f'role="img" aria-label="Farbe {m.group(1)}"></span>'),
+        text,
+    )
     # Code zuerst, damit ** darin nicht als Fett gilt.
     text = re.sub(r"`([^`]+)`", lambda m: f"<code>{m.group(1)}</code>", text)
     text = re.sub(r"!\[([^\]]*)\]\(([^)]+)\)", lambda m: f'<img alt="{m.group(1)}" src="{m.group(2)}">', text)
@@ -115,6 +132,8 @@ def rewrite_links_in_html(fragment: str, prefix: str, source: Path) -> str:
             return f'{m.group(1)}{prefix}{real}{anchor}{m.group(3)}'
         if not target.exists():
             # Roh-HTML (z. B. Screenshot) verweist bereits auf die Ausgabe.
+            if prefix and url.startswith(prefix):
+                return m.group(0)  # Präfix schon gesetzt (Diagramme in Unterordnern)
             return f'{m.group(1)}{prefix}{url}{m.group(3)}'
         try:
             rel = target.relative_to(ARC)
@@ -297,7 +316,9 @@ def markdown_to_html(text: str, source: Path, chapter_key: str, use_mermaid: boo
             flush_paragraph()
             level = len(m.group(1))
             title = m.group(2).strip()
-            out.append(f'<h{level} id="{slug(title)}">{inline(title)}</h{level}>')
+            gh = gh_slug(title)
+            extra = f'<a id="{gh}"></a>' if gh and gh != slug(title) else ""
+            out.append(f'<h{level} id="{slug(title)}">{extra}{inline(title)}</h{level}>')
             i += 1
             continue
 
@@ -375,11 +396,14 @@ def render_mermaid(code: str, chapter: str, number: int, use_mermaid: bool) -> s
             dst = Path(tmp) / "diagram.svg"
             src.write_text(code, encoding="utf-8")
             puppeteer = Path(tmp) / "puppeteer.json"
-            puppeteer.write_text('{"args":["--no-sandbox","--disable-setuid-sandbox"]}', encoding="utf-8")
+            pconf = {"args": ["--no-sandbox", "--disable-setuid-sandbox"]}
+            if os.environ.get("PUPPETEER_EXECUTABLE_PATH"):
+                pconf["executablePath"] = os.environ["PUPPETEER_EXECUTABLE_PATH"]
+            puppeteer.write_text(json.dumps(pconf), encoding="utf-8")
             cmd = [
                 "npx.cmd" if sys.platform == "win32" else "npx",
                 "--yes",
-                "@mermaid-js/mermaid-cli",
+                MERMAID_CLI,
                 "-i",
                 str(src),
                 "-o",

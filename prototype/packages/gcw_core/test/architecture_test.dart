@@ -8,17 +8,10 @@ import 'dart:io';
 
 import 'package:test/test.dart';
 
-/// Entfernt `//`- und `/* */`-Kommentare grob (ausreichend für Importprüfungen).
-String stripComments(String source) {
-  final withoutBlock = source.replaceAll(
-    RegExp(r'/\*.*?\*/', dotAll: true),
-    '',
-  );
-  return withoutBlock
-      .split('\n')
-      .map((line) => line.split('//').first)
-      .join('\n');
-}
+// Der Kommentar-Entferner liegt im gemeinsamen Scanner (ARCH-032);
+// orbidden_api_test.dart importiert ihn weiterhin von hier.
+import 'support/arch_scan.dart' show stripComments;
+export 'support/arch_scan.dart' show stripComments;
 
 void main() {
   test('Kern importiert weder Flutter, App noch dart:io', () {
@@ -66,53 +59,8 @@ void main() {
     }
   });
 
-  test('Ein Tool importiert kein anderes Tool (außer _common)', () {
-    final lib = Directory('lib').existsSync()
-        ? Directory('lib')
-        : Directory('packages/gcw_core/lib');
-    final toolFiles = lib
-        .listSync(recursive: true)
-        .whereType<File>()
-        .where(
-          (file) => file.path.replaceAll(r'\', '/').contains('/lib/tools/'),
-        );
-
-    String toolPrefix(String path) {
-      final normalized = path.replaceAll(r'\', '/');
-      final marker = normalized.indexOf('/lib/tools/');
-      if (marker < 0) return '';
-      final parts = normalized
-          .substring(marker + '/lib/tools/'.length)
-          .split('/');
-      if (parts.length < 2) return '';
-      return '${parts[0]}/${parts[1]}';
-    }
-
-    for (final file in toolFiles) {
-      final own = toolPrefix(file.path);
-      final text = stripComments(file.readAsStringSync());
-
-      for (final line in text.split('\n')) {
-        final match = RegExp(r'''import\s+['"]([^'"]+)['"]''').firstMatch(line);
-        if (match == null) continue;
-        final target = match.group(1)!;
-        String resolved;
-        if (target.startsWith('package:gcw_core/')) {
-          resolved =
-              '${lib.path}/${target.substring('package:gcw_core/'.length)}';
-        } else if (target.startsWith('dart:')) {
-          continue;
-        } else {
-          resolved = Uri.file(file.absolute.path).resolve(target).toFilePath();
-        }
-        final targetTool = toolPrefix(resolved);
-        if (targetTool.isEmpty) continue; // src/, generated, _common
-        if (targetTool == own || targetTool.endsWith('/_common')) continue;
-        fail('${file.path} importiert ein anderes Tool: $target');
-      }
-    }
-  });
-
+  // ARCH-021 (kein Tool importiert ein anderes Tool, ARC-008) steht jetzt mit
+  // Selbsttest in architecture_rules_test.dart.
   test('definition.dart bleibt logikfrei (TOOL-002/ADR-0026)', () {
     final lib = Directory('lib').existsSync()
         ? Directory('lib')

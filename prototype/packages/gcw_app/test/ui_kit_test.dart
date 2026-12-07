@@ -1,5 +1,7 @@
 // UI-Kit-Bausteine: GcwTextInput (Kontextmenü, Zwischenablage), GcwChoice
 // (auto-Regel), GcwResult/GcwTable (Abschnitte, Sortieren). UI-027, STATE-039.
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gcw_app/src/ui_kit/gcw_choice.dart';
@@ -177,5 +179,106 @@ void main() {
     await tester.tap(find.text('nop').last);
     await tester.pumpAndSettle();
     expect(tester.widget<EditableText>(field).controller.text, contains('nop'));
+  });
+
+  group('Einfügen aus der Systemzwischenablage', () {
+    final inputField = find.descendant(
+      of: find.byKey(const ValueKey('field:input')),
+      matching: find.byType(EditableText),
+    );
+
+    /// Simuliert die Systemzwischenablage (Lesen, Schreiben, `hasStrings`).
+    void fakeSystem(WidgetTester tester, String text) {
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          switch (call.method) {
+            case 'Clipboard.getData':
+              return {'text': text};
+            case 'Clipboard.hasStrings':
+              return {'value': true};
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+    }
+
+    testWidgets('Einfügen-Knopf speichert den Wert in der App-Zwischenablage', (
+      tester,
+    ) async {
+      final services = inMemoryServices();
+      fakeSystem(tester, 'von draußen');
+      await pumpTool(tester, 'rotation_rot13', services: services);
+      await tester.tap(find.byKey(const ValueKey('gcw_paste')).first);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<EditableText>(inputField).controller.text,
+        'von draußen',
+      );
+      expect((await services.clipboard.load()).map((e) => e.text), [
+        'von draußen',
+      ]);
+    });
+
+    for (final (name, secondary, platform) in [
+      ('Langdruck', false, TargetPlatform.android),
+      ('Rechtsklick', true, TargetPlatform.linux),
+    ]) {
+      testWidgets('Kontextmenü per $name: Plattform-Einträge + „Clipboard…“, '
+          'Einfügen speichert, Auswahl fügt ein', (tester) async {
+        debugDefaultTargetPlatformOverride = platform;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        final services = inMemoryServices();
+        await services.clipboard.add('gemerkt');
+        fakeSystem(tester, 'systemwert');
+        await pumpTool(
+          tester,
+          'rotation_rot13',
+          values: {'input': 'abc'},
+          services: services,
+        );
+        final center = tester.getCenter(inputField);
+        if (secondary) {
+          await tester.tapAt(center, buttons: kSecondaryButton);
+        } else {
+          await tester.longPressAt(center);
+        }
+        await tester.pumpAndSettle();
+        // Plattform-Einträge bleiben, „Clipboard…“ kommt dazu.
+        expect(find.text('Paste'), findsOneWidget);
+        expect(find.text('Clipboard…'), findsOneWidget);
+
+        // „Einfügen“ der Plattform: Wert landet in der App-Zwischenablage.
+        await tester.tap(find.text('Paste'));
+        await tester.pumpAndSettle();
+        expect((await services.clipboard.load()).first.text, 'systemwert');
+        expect(
+          tester.widget<EditableText>(inputField).controller.text,
+          contains('systemwert'),
+        );
+
+        // Gespeicherten Eintrag über „Clipboard…“ einfügen.
+        if (secondary) {
+          await tester.tapAt(center, buttons: kSecondaryButton);
+        } else {
+          await tester.longPressAt(center);
+        }
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Clipboard…'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('gemerkt'));
+        await tester.pumpAndSettle();
+        expect(
+          tester.widget<EditableText>(inputField).controller.text,
+          contains('gemerkt'),
+        );
+      });
+    }
   });
 }

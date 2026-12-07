@@ -102,6 +102,9 @@ Nachtrag 2026-12-02: Abweichungen O-01–O-18 und D-01–D-15 bearbeitet (`revie
 
 **Jetzt:** Maintainer-Feedback zu R4 (Browser-Sicht des Handbuchs, Q-21, Abweichungen O-/D-).
 
+**Review R6 (2026-12-02), 24 Punkte:** läuft in Schritten, Plan [`umsetzungsplan.md`](umsetzungsplan.md), Stand
+[`uebergabe.md`](uebergabe.md) Abschnitt 0 (dort auch Flutter-Werkzeuge und Prüfbefehle). **Alle neuen Stände stehen nur in `uebergabe.md`.** Schritte 1, 1b, 2 erledigt, Schritt 3 wartet auf Entscheidungen.
+
 Übergabe für die nächste Sitzung: [`uebergabe.md`](uebergabe.md).
 
 ## Konsistenzcheck der ADRs (Runde 1–5.2)

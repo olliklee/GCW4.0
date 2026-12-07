@@ -1,0 +1,22 @@
+ABC
+=== v3 exe
+Generated: c:\users\marklo~1\appdata\local\temp\s11_v3.exe
+=== v3 analyze app
+  error - lib\main.dart:2:8 - Unused import: 'package:tools/hanoi/view.dart'. Try removing the import directive. - unused_import
+warning - lib\main.dart:1:1 - 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement. - deprecated_member_use
+
+2 issues found.
+=== v6 analyze tools
+
+warning - lib\hanoi\view.dart:1:1 - 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement. - deprecated_member_use
+
+1 issue found.
+=== v6 run
+ABC
+=== v6 exe
+Generated: c:\users\marklo~1\appdata\local\temp\s11_v6.exe
+=== v6 analyze app
+  error - lib\main.dart:2:8 - Unused import: 'package:tools/hanoi/view.dart'. Try removing the import directive. - unused_import
+warning - lib\main.dart:1:1 - 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement. - deprecated_member_use
+
+2 issues found.

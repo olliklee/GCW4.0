@@ -1,14 +1,14 @@
 # 90 · Build-Pipeline und Setup
 Hinweis: KI-unterstützter Entwurf, nicht reviewt
 Status: Entwurf (Neubau nach Review R4) · Datum: 2026-12-02 · Betrifft: T2, Q2, Q4, P1, P2, P4
-Verbindlich: [`spec/14-build-pipeline.md`](../../spec/14-build-pipeline.md) (CI-001 bis CI-024), [`spec/09-build-server.md`](../../spec/09-build-server.md) (BUILD-016 bis BUILD-019, Abschnitt Befehle), [`spec/10-abhaengigkeiten.md`](../../spec/10-abhaengigkeiten.md) (DEP-016), [ADR-0023](../../adr/ADR-0023-build-pipeline.md), [ADR-0027](../../adr/ADR-0027-reproduzierbare-abhaengigkeiten.md), [ADR-0040](../../adr/ADR-0040-generierte-dateien.md)
+Verbindlich: [`spec/14-build-pipeline.md`](../../spec/14-build-pipeline.md) (CI-001 bis CI-024), [`spec/18-architekturqualitaet.md`](../../spec/18-architekturqualitaet.md) (ARCH-028, ARCH-033 bis ARCH-035), [`spec/09-build-server.md`](../../spec/09-build-server.md) (BUILD-016 bis BUILD-019, BUILD-031, Abschnitt Befehle), [`spec/10-abhaengigkeiten.md`](../../spec/10-abhaengigkeiten.md) (DEP-016), [ADR-0023](../../adr/ADR-0023-build-pipeline.md), [ADR-0027](../../adr/ADR-0027-reproduzierbare-abhaengigkeiten.md), [ADR-0040](../../adr/ADR-0040-generierte-dateien.md)
 
 Dieses Kapitel erklärt, wie aus dem Quelltext ein geprüftes, lauffähiges Programm wird: auf deinem Rechner nach einem
 frischen Checkout und automatisch in der Build-Pipeline auf dem Server des Projekts. Du lernst, warum eine frisch
 ausgecheckte Kopie des Prototyps zuerst nicht kompiliert und was `tool/setup.ps1` dagegen tut, welche Stufen (Stages)
 die Pipeline hat und was in jeder Stufe läuft (Format, Analyse, Tests, Generator, Web-Build, Server-Binary, APK), und
-du bekommst die Befehle, um dieselbe Kette lokal auszuführen. Aktueller Stand des Prototyps: **11 Tools**, Tests
-**Kern 78, Server 22, App 62**. (Das `README.md` und das [`HOWTO.md`](../../prototype/HOWTO.md) des Prototyps nennen noch ältere Zahlen, siehe
+du bekommst die Befehle, um dieselbe Kette lokal auszuführen. Aktueller Stand des Prototyps (Review R6, Schritt 6b-C): **13 Tools**, Tests
+**Kern 266, Server 50, App 184**. (Das `README.md` und das [`HOWTO.md`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/HOWTO.md) des Prototyps nennen noch ältere Zahlen, siehe
 Abschnitt 9.) Den Generator erklärt [Kapitel 15](15-generator.md), die Tests [Kapitel 60](60-tests.md), die Varianten
 [Kapitel 70](70-varianten.md), den Server [Kapitel 65](65-server.md).
 
@@ -20,6 +20,38 @@ generierten Listen aktuell sind, prüft kein Mensch bei jedem Commit. Die Pipeli
 den Merge ([CI-005](../../spec/14-build-pipeline.md)). Die Konfiguration selbst ist Code im Repository und wird reviewt
 ([CI-018](../../spec/14-build-pipeline.md)). Der Prototyp liefert sie als `.woodpecker.yml`; als Runner wird Woodpecker auf
 Codeberg angenommen (Annahme A-21), die Stufen sind unabhängig vom CI-System.
+
+### 1.1 Der Weg von der Änderung bis zum Artefakt
+> **Änderung (Review R6):** Neuer Unterabschnitt: die ganze Kette auf einen Blick, mit „wer löst was aus“.
+
+**Wer löst was aus?** Du selbst lokal (Abschnitt 5) oder der CI-Server bei jedem Push und Pull Request ([CI-002](../../spec/14-build-pipeline.md)). In beiden Fällen läuft **dieselbe** Reihenfolge; der CI-Server (Woodpecker, ANNAHME A-21) führt sie nur im Container mit festem Flutter-Image aus (`ghcr.io/cirruslabs/flutter:3.50.0`) und blockiert bei Rot den Merge ([CI-005](../../spec/14-build-pipeline.md)).
+
+```mermaid
+%% caption: Der Weg von der Änderung bis zum Artefakt. Jede Stufe hängt von der vorigen ab; Web, Server und Android laufen erst nach der Prüfkette.
+flowchart TB
+  C["Änderung im Tool-Ordner (Push oder Pull Request)"] --> G["Generator: dart run tool/gen.dart<br/>Registry, Texte, Assets, custom_views.g.dart"]
+  G --> F["Format-Check und Analyse: dart format, flutter analyze"]
+  F --> T["Tests: Kern, Server, App"]
+  T --> AR["Architekturtests ARCH-017 bis ARCH-035<br/>(im Kern-Testlauf enthalten)"]
+  AR --> W["Web-Build: flutter build web<br/>deferred Teile je Tool, View, Maler"]
+  AR --> S["Server-Binary: dart compile exe"]
+  AR --> A["Android: APK pro Flavor"]
+```
+*Eine Aussage: Ein Artefakt entsteht erst, wenn Generator, Analyse, Tests und Architekturtests grün sind.*
+
+| Stufe | Befehl (Ordner `refactoring/arc/prototype`) | Was sie sichert |
+|---|---|---|
+| Generator | `(cd packages/gcw_core && dart run tool/gen.dart)` | schreibt `tool_summaries.g.dart`, `tool_entries.g.dart`, Texte, Asset-Block und **`gcw_app/lib/tools/generated/custom_views.g.dart`** ([Kapitel 15](15-generator.md), Schritt 4b, [ARCH-033](../../spec/18-architekturqualitaet.md) bis [ARCH-035](../../spec/18-architekturqualitaet.md), [ADR-0051](../../adr/ADR-0051-generierte-views-und-symbolmaler.md)) |
+| Format, Analyse | `dart format --set-exit-if-changed …`, `flutter analyze` | Stil und statische Fehler |
+| Tests | `dart test packages/gcw_core`, `dart test packages/gcw_server`, `flutter test packages/gcw_app` | Logik, Server, UI ([Kapitel 60](60-tests.md)) |
+| Architekturtests | Teil von `dart test packages/gcw_core` (`architecture_rules_test.dart`) und der beiden anderen Pakete | Importgrenzen, Tool-Ordner-Vertrag, Wrapper, Textschlüssel, Generat-Drift ([Kapitel 16](16-architektur-qualitaet.md), Abschnitt 5a); `ARCH-028` ruft `gen.dart --check` auf |
+| Web | `flutter build web` | Lazy Loading: Tool-Module, Views und Maler liegen in `deferred`-Teilen (`main.dart.js_<n>.part.js`) |
+| Server | `dart compile exe packages/gcw_server/bin/server.dart -o build/server.exe` | der Kern läuft ohne Flutter (P2) |
+| Android | `flutter build apk --debug --flavor normal` in `packages/gcw_app` | Flavors sind auflösbar (P1) |
+
+**Lokal reproduzierbar.** Jede Zeile der Tabelle kannst du selbst ausführen; die Reihenfolge und die genauen Befehle stehen in Abschnitt 5. Der Prototyp liefert dafür `tool/setup.ps1`/`tool/setup.sh` (Abschnitt 2). Es gibt keinen Schritt, den nur der CI-Server kann. **Der Generator gehört in jeder Umgebung an den Anfang**, weil die `.g.dart`-Dateien nicht eingecheckt sind ([ADR-0040](../../adr/ADR-0040-generierte-dateien.md)).
+
+**Hinweis zum Stand.** `.woodpecker.yml` fasst die Stufen in drei Schritte zusammen (`verify`, `android`, `build`); ein eigener Schritt „Architekturtests“ ist nicht nötig, weil sie im Testlauf stecken. Ein eigener `gen.dart --check`-Schritt fehlt in der Datei (das erledigt ARCH-028 im Test).
 
 ## 2. Der frische Checkout und `tool/setup.ps1`
 ### 2.1 Das Problem: generierte Dateien sind nicht eingecheckt
@@ -185,7 +217,7 @@ Tests grün sind. Schlägt `verify` fehl, wird nicht gebaut: Das spart Laufzeit 
 
 ## 4. Die Befehle einzeln
 Alle Befehle laufen im Ordner `refactoring/arc/prototype` (Wurzel des Workspaces), wenn nichts anderes dasteht. Sie
-stammen aus `.woodpecker.yml`, [`HOWTO.md`](../../prototype/HOWTO.md) und `README.md` des Prototyps.
+stammen aus `.woodpecker.yml`, [`HOWTO.md`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/HOWTO.md) und `README.md` des Prototyps.
 
 ### 4.1 Format
 ```powershell
@@ -306,7 +338,7 @@ analysiert, spart die Wartezeit der Tests, wenn schon die Analyse einen Fehler z
    Flutter-SDK unter *Settings, Languages & Frameworks, Flutter*. Grund: Das Wurzelpaket ist nur ein Workspace ohne Flutter-
    Abhängigkeit, und `packages` enthält kein `pubspec.yaml`.
 
-Häufige Stolpersteine (aus [`HOWTO.md`](../../prototype/HOWTO.md)):
+Häufige Stolpersteine (aus [`HOWTO.md`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/HOWTO.md)):
 
 | Meldung | Lösung |
 |---|---|
@@ -329,6 +361,11 @@ paar Regeln, die im Prototyp (noch) keine Rolle spielen, aber für den echten Be
 * **Caches** für Pub und Flutter beschleunigen die Läufe; ein defekter Cache führt zu einem Lauf ohne Cache, nicht zum
   Abbruch ([CI-015](../../spec/14-build-pipeline.md), Fehlerfälle in Abschnitt 5 der Spezifikation).
 * **Flaky Tests** (Tests, die mal grün, mal rot sind) werden repariert, nicht still übersprungen.
+* **Es gibt keine Geheimnisse in der App.** Alle Nutzereingaben sind öffentlich; `SecretStore`, `flutter_secure_storage` und
+  ein Demo-Token entfallen ([ADR-0043](../../adr/ADR-0043-vereinfachungen-ohne-limits-und-geheimnisse.md), [STATE-026](../../spec/03-zustand.md)).
+  Der einzige Build-Wert mit „Token“-Charakter ist der **Mapbox-Token**: ein **öffentlicher** Client-Token (`pk.`), der per
+  `--dart-define` einkompiliert wird. Ein geheimer Token (`sk.`) darf **nie** einkompiliert werden ([STATE-027](../../spec/03-zustand.md)).
+  Echte Geheimnisse bleiben damit auf Signierschlüssel und Store-Zugänge der CI beschränkt (oben).
 * **iOS** wird manuell gebaut, solange kein macOS-Runner existiert, und der Verzicht wird dokumentiert
   ([CI-012](../../spec/14-build-pipeline.md)).
 
@@ -359,9 +396,9 @@ Umsetzung:
 | [CI-024](../../spec/14-build-pipeline.md) | zwei Images: reines Dart (Kern, Server) und Flutter (App, Web) | ein Flutter-Image für alle Schritte |
 | [TEST-015](../../spec/08-tests.md) | `dart format -l 120` | `dart format` ohne `-l 120` |
 | [CI-011](../../spec/14-build-pipeline.md) | die drei Flavors auflösbar | nur `--flavor normal` im Pipeline-Lauf |
-| Pipeline-Lauf | läuft in der Codeberg-CI | wurde dort **nicht ausgeführt**; die Stufen wurden lokal nachgestellt (laut [`HOWTO.md`](../../prototype/HOWTO.md)) |
+| Pipeline-Lauf | läuft in der Codeberg-CI | wurde dort **nicht ausgeführt**; die Stufen wurden lokal nachgestellt (laut [`HOWTO.md`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/HOWTO.md)) |
 
-**Veraltete Dokumente im Prototyp.** `README.md` und [`HOWTO.md`](../../prototype/HOWTO.md) im Ordner `prototype/` nennen noch die Testzahlen **76/20/58**; der Code hat
+**Veraltete Dokumente im Prototyp.** `README.md` und [`HOWTO.md`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/HOWTO.md) im Ordner `prototype/` nennen noch die Testzahlen **76/20/58**; der Code hat
 **78/22/62** Tests (Kern/Server/App, [Kapitel 60](60-tests.md)). Der Abschnitt „Etwas
 hinzufügen“ im HOWTO (Zahlenfolge in `sequence_family.dart`, Koordinatenformat in `coords.dart`) beschreibt eine frühere Struktur; die
 heutige steht in den Kapiteln [21](21-familien.md) und [23](23-coord-multitool.md). Das HOWTO sagt außerdem,

@@ -23,4 +23,5 @@ const alphabetValuesDefinition = ToolDefinition(
   ], // Suchbegriffe als ARB-Text (L10N-012)
   groups: ['group.letter_codes'],
   order: 20,
+  opensTools: ['rotation_rot13'], // Ergebnis-Eingabe in ROT-13 öffnen (NAV-023)
 );

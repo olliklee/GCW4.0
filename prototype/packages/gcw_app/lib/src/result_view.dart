@@ -13,14 +13,12 @@ import 'tokens.dart';
 import 'l10n.dart';
 import 'ui_kit/gcw_result.dart';
 
-/// Einheitliche Textform einer Tool-Ausgabe (Verlauf, Kopieren).
-/// Tabellen als Tab-getrennte Zeilen, Abschnitte: der erste.
+/// Kurze Textform einer Tool-Ausgabe für Verlaufszeile und Vorschau
+/// (`display`; bei Abschnitten der erste). Kopiert wird `copy`, nicht dies.
 String formatToolOutput(ToolOutput output) => switch (output) {
-  TextOutput(:final value) => value,
-  NumberOutput(:final value) => formatNumber(value),
-  TableOutput(:final rows) => rows.map((r) => r.join('\t')).join('\n'),
   SectionsOutput(:final sections) =>
     sections.isEmpty ? '' : formatToolOutput(sections.first.output),
+  _ => output.display, // Anzeigewert des Kerns (OUT-009), nie `copy`
 };
 
 /// Zahl für die Anzeige: höchstens 12 gültige Stellen, ohne Nullen am Ende.
@@ -29,16 +27,7 @@ String formatToolOutput(ToolOutput output) => switch (output) {
 /// `212.00000000000003`. Der Kern liefert den exakten Rechenwert (der Server
 /// gibt ihn so als JSON aus); wie viele Stellen man **sieht**, entscheidet die
 /// UI (Q1-Prinzip „UI entscheidet über Darstellung“).
-String formatNumber(num value) {
-  if (value is int) return '$value';
-  if (value.isNaN || value.isInfinite) return '$value';
-  if (value == value.roundToDouble() && value.abs() < 1e15) {
-    return value.toInt().toString();
-  }
-  final text = value.toStringAsPrecision(12);
-  if (text.contains('e')) return text;
-  return text.replaceFirst(RegExp(r'\.?0+$'), '');
-}
+String formatNumber(num value) => displayNumber(value);
 
 class GcwResultView extends StatelessWidget {
   const GcwResultView({
@@ -120,10 +109,24 @@ class GcwResultView extends StatelessWidget {
             rows: rows,
           ),
         ],
-        TextOutput() || NumberOutput() => [
+        // Bytes: Bild (`image/*`) oder nur Beschreibung; nie ein Kopierknopf
+        // (`copy == null`, OUT-006, A-33).
+        BinaryOutput(:final bytes) => [
           GcwResultSection(
             label: label ?? tr(locale, 'result'),
-            text: formatToolOutput(output),
+            text: output.display,
+            image: output.isImage ? bytes : null,
+            copyable: false,
+          ),
+        ],
+        // Anzeige = `display`, Kopierknopf = exakter `copy` (OUT-003).
+        // `CustomOutput`: eigene Ausgabe-View kommt mit Schritt 5 (ADR-0047);
+        // bis dahin der Text.
+        TextOutput() || NumberOutput() || CustomOutput() => [
+          GcwResultSection(
+            label: label ?? tr(locale, 'result'),
+            text: output.display,
+            copy: output.copy,
           ),
         ],
       };

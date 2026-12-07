@@ -1,0 +1,13 @@
+name: app
+publish_to: none
+resolution: workspace
+environment:
+  sdk: ^3.14.0
+dependencies:
+  flutter:
+    sdk: flutter
+  tool_hanoi_ui: any
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+

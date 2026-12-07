@@ -1,7 +1,7 @@
 // Testaufbau der Dienste: bewusst außerhalb von `lib/`, damit die
 // Produktions-App die sofort geladene Registry nicht referenziert (P4).
+import 'package:gcw_app/src/file_picker_port.dart';
 import 'package:gcw_app/src/history.dart';
-import 'package:gcw_app/src/secret_store.dart';
 import 'package:gcw_app/src/services.dart';
 import 'package:gcw_app/src/usage.dart';
 import 'package:gcw_core/gcw_core.dart';
@@ -12,6 +12,7 @@ AppServices inMemoryServices({
   IdGenerator? newId,
   AssetSource? assets,
   KeyValueStore? storage,
+  FilePickerPort? filePicker,
 }) {
   final store = storage ?? InMemoryKeyValueStore();
   var counter = 0;
@@ -22,8 +23,8 @@ AppServices inMemoryServices({
     assets: assets ?? const InMemoryAssetSource(),
     now: now ?? () => DateTime(2026, 1, 1),
     newId: newId ?? () => 'id-${++counter}',
+    filePicker: filePicker ?? const UnwiredFilePicker(),
     tools: toolDefinitions,
-    secrets: InMemorySecretStore(),
     // Gleiches Verhalten wie der generierte Lader: unbekannte ID → eigener Typ.
     loadTool: (id) async => toolEntries.firstWhere(
       (entry) => entry.id == id,

@@ -15,7 +15,9 @@ import 'dart:io';
 
 import 'package:gcw_core/gcw_core.dart';
 import 'package:gcw_core/all_tools.dart';
+import 'package:gcw_server/file_asset_source.dart';
 import 'package:gcw_server/server.dart';
+import 'package:gcw_server/src/json.dart' show outputJson;
 import 'package:test/test.dart';
 
 late HttpServer _server;
@@ -70,7 +72,11 @@ Future<Map<String, Object?>> _callRaw(
 
 void main() {
   setUpAll(() async {
-    _server = await startServer(port: 0);
+    // Kurze Wartezeit, damit der Test eines langen Laufs schnell ist (RUN-028).
+    _server = await startServer(
+      port: 0,
+      config: const ServerConfig(runSyncWait: Duration(milliseconds: 100)),
+    );
     _client = HttpClient();
   });
 
@@ -124,10 +130,26 @@ void main() {
     expect(response['code'], 'error_field_type');
   });
 
-  test('Symboltabelle aus dem Asset: Flagge DE', () async {
-    final response = await _call('POST', '/tools/flag_lookup', {'code': 'DE'});
-    expect(response['httpStatus'], 200);
-    expect(response['value'], contains('Germany'));
+  // BODY-011, ADR-0030: Symboltabellen haben keinen Serverweg (omitted).
+  test('Symboltabelle flag_lookup ist omitted: überall 404', () async {
+    final post = await _call('POST', '/tools/flag_lookup', {'code': 'DE'});
+    expect(post['httpStatus'], 404);
+    expect(post['code'], 'unknown_tool');
+    expect((await _call('GET', '/tools/flag_lookup'))['httpStatus'], 404);
+    final list = await _call('GET', '/tools');
+    final ids = [for (final t in list['tools'] as List) (t as Map)['id']];
+    expect(ids, isNot(contains('flag_lookup')));
+    final doc = await _call('GET', '/openapi.json');
+    expect((doc['paths'] as Map).keys, isNot(contains('/tools/flag_lookup')));
+  });
+
+  // Der Asset-Port des Servers bleibt belegt, auch ohne Symboltabelle (T6).
+  test('FileAssetSource liest ein Asset aus dem Dateisystem', () async {
+    final source = FileAssetSource(const ServerConfig().assetRoot);
+    final text = await source.loadString(
+      'lib/tools/symbols/flag_lookup/assets/flags.json',
+    );
+    expect(text, contains('Germany'));
   });
 
   test('GET /openapi.json enthält exponierte Tools', () async {
@@ -162,32 +184,77 @@ void main() {
     expect(response['kind'], 'input');
   });
 
-  test('langes Tool synchron → 409 (Job-Endpunkt nutzen)', () async {
+  // RUN-028: derselbe Endpunkt für jedes Tool; die Laufzeit entscheidet.
+  test('schneller Lauf eines „langsamen“ Tools → 200 direkt', () async {
     final response = await _call('POST', '/tools/slow_counter', {
       'limit': 1000,
     });
-    expect(response['httpStatus'], 409);
-    expect(response['code'], 'use_job_endpoint');
+    expect(response['httpStatus'], 200);
+    expect(response['type'], 'number');
+    expect(response['value'], 1000);
   });
 
-  test('Job: 202, Fortschritt, Abbruch, 409 beim zweiten DELETE', () async {
-    final created = await _call('POST', '/tools/slow_counter/jobs', {
-      'limit': 2000000,
+  test('langer Lauf → 202, Fortschritt, Abbruch, 409 beim 2. DELETE', () async {
+    final created = await _call('POST', '/tools/slow_counter', {
+      'limit': 2000000000,
     });
     expect(created['httpStatus'], 202);
     final id = created['id'] as String;
+    expect(created['statusUrl'], '/jobs/$id');
 
-    // Kurz warten, damit der Job rechnet und Fortschritt meldet.
-    await Future<void>.delayed(const Duration(milliseconds: 150));
     final status = await _call('GET', '/jobs/$id');
     expect(status['httpStatus'], 200);
-    expect(status['state'], anyOf('running', 'done'));
+    expect(status['state'], 'running');
 
     final cancelled = await _call('DELETE', '/jobs/$id');
-    expect(cancelled['httpStatus'], anyOf(200, 409));
+    expect(cancelled['httpStatus'], 200);
+    expect(cancelled['state'], 'cancelled');
 
     final second = await _call('DELETE', '/jobs/$id');
     expect(second['httpStatus'], 409);
+  });
+
+  test('Endpunkt /tools/<id>/jobs existiert nicht mehr (RUN-029)', () async {
+    final response = await _call('POST', '/tools/slow_counter/jobs', {
+      'limit': 1,
+    });
+    expect(response['httpStatus'], 404);
+  });
+
+  // OUT-008: `value` ist der exakte Kopierwert, `display` nur bei Abweichung.
+  test('Zahl: value exakt, display nur wenn gerundet', () async {
+    final rounded = await _call('POST', '/tools/unit_converter', {
+      'category': 'temperature',
+      'value': 100,
+      'from': 'celsius',
+      'to': 'fahrenheit',
+    });
+    expect(rounded['value'], closeTo(212, 1e-9));
+    expect(rounded['display'], '212');
+    final exact = await _call('POST', '/tools/slow_counter', {'limit': 5});
+    expect(exact.containsKey('display'), isFalse);
+  });
+
+  test('CustomOutput → type custom mit kind, data und value (OUT-008)', () {
+    final json = outputJson(
+      const CustomOutput(
+        kind: 'hanoi',
+        data: {'moves': 3},
+        copy: '1→3',
+        display: 'Zug 1: 1→3',
+      ),
+    );
+    expect(json, {
+      'type': 'custom',
+      'value': '1→3',
+      'kind': 'hanoi',
+      'data': {'moves': 3},
+      'display': 'Zug 1: 1→3',
+    });
+    expect(
+      outputJson(const CustomOutput(kind: 'k', data: {}))['value'],
+      isNull,
+    );
   });
 
   test('unbekanntes Tool → 404', () async {
@@ -231,13 +298,15 @@ void main() {
     final config = ServerConfig.fromEnvironment({
       'HOST': '0.0.0.0',
       'GCW_JOB_MAX': '5',
-      'GCW_TIMEOUT_MS': '1500',
+      'GCW_JOB_TIMEOUT_MS': '1500',
+      'GCW_RUN_SYNC_MS': '300',
       'GCW_ASSET_ROOT': 'x',
     });
     expect(config.host, '0.0.0.0');
     expect(config.maxConcurrentJobs, 5);
-    expect(config.syncTimeout, const Duration(milliseconds: 1500));
+    expect(config.jobTimeout, const Duration(milliseconds: 1500));
     expect(config.assetRoot, 'x');
+    expect(config.runSyncWait, const Duration(milliseconds: 300));
   });
 
   test('jede Ausgabeart steht genau einmal im OpenAPI (BUILD-015)', () async {
@@ -253,6 +322,8 @@ void main() {
       ['number'],
       ['table'],
       ['sections'],
+      ['custom'],
+      ['binary'],
     ]);
   });
 
@@ -304,8 +375,8 @@ void main() {
       (post['responses']! as Map).keys,
       containsAll(['200', '400', '422']),
     );
-    expect(paths.containsKey('/tools/slow_counter/jobs'), isTrue);
-    expect(paths.containsKey('/tools/slow_counter'), isFalse);
+    expect(paths.containsKey('/tools/slow_counter'), isTrue);
+    expect(paths.containsKey('/tools/slow_counter/jobs'), isFalse);
     expect(paths.containsKey('/jobs/{id}'), isTrue);
   });
 }

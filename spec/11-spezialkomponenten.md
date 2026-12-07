@@ -26,7 +26,7 @@ Status: Entwurf (Runde 4) · Datum: 2026-12-01 · Betrifft: U7, T4
 | ID | Regel | Bezug | Prüfweg |
 |---|---|---|---|
 | COMP-010 | Tabellen MÜSSEN `TableData` (typisierte Spalten/Zellen) nutzen; `List<List<Object?>>` ist unzulässig. | U7, ADR-0014 | `table_test.dart` |
-| COMP-011 | Ein Zeilenlimit MUSS explizit sein und „mehr anzeigen“ anbieten; stilles Abschneiden ist unzulässig. | U7 | `table_test.dart` |
+| COMP-011 | ENTFALLEN (siehe ADR-0043): Tabellen haben kein Zeilenlimit; sie werden vollständig ausgegeben (Scrollen im Layout ist kein Limit). | U7, ADR-0043 | `table_test.dart` |
 | COMP-012 | Painter MÜSSEN eine deklarative `PainterScene` im Kern von `CustomPainter` trennen. | U7, ADR-0015 | `painter_test.dart` |
 | COMP-013 | Der Formelrechner MUSS Parser, Evaluator, Renderer und Editor trennen; Parser/Evaluator sind reines Dart. | U7, ADR-0016 | `formula_test.dart` |
 | COMP-014 | Bestandsformeln MÜSSEN weiter parsebar sein; ein Korpus aus Altdaten ist Prüfpflicht. | P5, U7 | `formula_compat_test.dart` |

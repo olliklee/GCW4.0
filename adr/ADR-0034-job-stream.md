@@ -1,7 +1,7 @@
 # ADR-0034: Lang laufende Tools als Job-Stream
 
 Hinweis: KI-unterstützter Entwurf, nicht reviewt
-Status: Vorschlag   Klasse: C   Datum: 2026-12-01
+Status: Ersetzt durch ADR-0044 (zuvor: Vorschlag)   Klasse: C   Datum: 2026-12-01
 Betrifft: U3, Q2, P2, T4
 Ersetzt teilweise: ADR-0024 (JobSink/CancellationToken)
 

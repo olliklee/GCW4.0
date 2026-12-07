@@ -1,0 +1,12 @@
+﻿name: tool_hanoi_ui
+publish_to: none
+resolution: workspace
+environment:
+  sdk: ^3.14.0
+dependencies:
+  flutter:
+    sdk: flutter
+  tool_hanoi: any
+flutter:
+  assets:
+    - assets/

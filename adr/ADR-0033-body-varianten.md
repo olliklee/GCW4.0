@@ -1,7 +1,7 @@
 # ADR-0033: Body-Varianten und ein Tool-Ordner
 
 Hinweis: KI-unterstützter Entwurf, nicht reviewt
-Status: Vorschlag   Klasse: C   Datum: 2026-12-01
+Status: Vorschlag (erweitert durch ADR-0047; Grenze „≤ 15“ entfällt)   Klasse: C   Datum: 2026-12-01
 Betrifft: T1, T4, U1, P2, P5
 Ersetzt teilweise: ADR-0006
 

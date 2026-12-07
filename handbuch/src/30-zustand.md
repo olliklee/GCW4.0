@@ -1,14 +1,14 @@
 # 30 · Zustand: Eingaben, Tabs, Verlauf, Favoriten, Persistenz
 Hinweis: KI-unterstützter Entwurf, nicht reviewt
 Status: Entwurf (Neubau nach Review R4) · Datum: 2026-12-02 · Betrifft: U2, U3, U4, P3
-Verbindlich: [`spec/03-zustand.md`](../../spec/03-zustand.md) (STATE-001 bis STATE-039), [ADR-0004](../../adr/ADR-0004-identitaet-zustand-persistenz.md), [ADR-0038](../../adr/ADR-0038-tabs-vorschau.md), [ADR-0037](../../adr/ADR-0037-secrets-tokens.md), [ADR-0041](../../adr/ADR-0041-review-r3-korrekturen.md), [ADR-0042](../../adr/ADR-0042-feldmodell-tool-arten.md)
+Verbindlich: [`spec/03-zustand.md`](../../spec/03-zustand.md) (STATE-001 bis STATE-039), [ADR-0004](../../adr/ADR-0004-identitaet-zustand-persistenz.md), [ADR-0038](../../adr/ADR-0038-tabs-vorschau.md), [ADR-0043](../../adr/ADR-0043-vereinfachungen-ohne-limits-und-geheimnisse.md), [ADR-0041](../../adr/ADR-0041-review-r3-korrekturen.md), [ADR-0042](../../adr/ADR-0042-feldmodell-tool-arten.md)
 
 Dieses Kapitel erklärt, wo die Eingaben einer Nutzerin leben, wie sie gespeichert werden und warum sie nach einem
 Neustart wieder da sind. Du lernst die vier Arten von Zustand kennen (Eingaben, Tabs, Verlauf, Favoriten), den
 kleinen Speicher-Port `KeyValueStore`, das Schlüsselschema `v1/<bereich>/…` und das Datensatzformat `{v, data}`.
 Danach kannst du erklären, warum es kein großes JSON gibt, warum ein Tab über seine ID und nicht über seine
-Position angesprochen wird, wann ein Verlaufseintrag entsteht und wo geheime Werte liegen
-(`SecretStore`). Die Felder und ihre Prüfung erklärt [Kapitel 13](13-feldmodell.md). Die Fehlerbehandlung
+Position angesprochen wird, wann ein Verlaufseintrag entsteht und warum es keinen Speicher für Geheimnisse gibt.
+Die Felder und ihre Prüfung erklärt [Kapitel 13](13-feldmodell.md). Die Fehlerbehandlung
 folgt in [Kapitel 40](40-fehler.md), die Navigation und die Links in [Kapitel 35](35-navigation.md), das
 Tool-Modell in [Kapitel 12](12-tool-modell.md).
 
@@ -18,10 +18,10 @@ das vier Dinge, und jedes hat einen eigenen Besitzer:
 
 | Zustand | Was gemerkt wird | Besitzer (Datei in `gcw_app/lib/`) | Wo gespeichert |
 |---|---|---|---|
-| Eingaben einer Tool-Seite | Texte, Zahlen, Auswahl, Modus, Koordinatenformat | [`ToolForm`](../../prototype/packages/gcw_app/lib/src/tool_form.dart) | im Tab-Datensatz |
-| Tabs | offene Tools mit ihren Eingaben, aktiver Tab, Vorschau | [`TabsController`](../../prototype/packages/gcw_app/lib/src/tabs_controller.dart) | `v1/tabs/…` |
-| Verlauf | gespeicherte Stände zum Wiederöffnen | [`HistoryStore`](../../prototype/packages/gcw_app/lib/src/history.dart) | `v1/history/index`, `v1/history/<id>` ([STATE-038](../../spec/03-zustand.md)) |
-| Favoriten | Menge von Tool-IDs | [`FavoritesStore`](../../prototype/packages/gcw_app/lib/src/favorites.dart) | `v1/favorites` |
+| Eingaben einer Tool-Seite | Texte, Zahlen, Auswahl, Modus, Koordinatenformat | [`ToolForm`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/tool_form.dart) | im Tab-Datensatz |
+| Tabs | offene Tools mit ihren Eingaben, aktiver Tab, Vorschau | [`TabsController`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/tabs_controller.dart) | `v1/tabs/…` |
+| Verlauf | gespeicherte Stände zum Wiederöffnen | [`HistoryStore`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/history.dart) | `v1/history/index`, `v1/history/<id>` ([STATE-038](../../spec/03-zustand.md)) |
+| Favoriten | Menge von Tool-IDs | [`FavoritesStore`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/favorites.dart) | `v1/favorites` |
 
 Dazu kommen kleine Einstellungen (Sprache, Theme, Schriftstufe, Standard-Koordinatenformat) unter `v1/settings/…`.
 Alle vier Besitzer sprechen den Speicher nur über die Schnittstelle `KeyValueStore` an (Abschnitt 4). Kein Tool
@@ -33,7 +33,7 @@ Zwei Begriffe vorab, weil sie in diesem Kapitel oft vorkommen:
 
 - **`ChangeNotifier`** ist eine Flutter-Klasse für „ich kann melden, dass ich mich geändert habe“. Wer sich mit
   `addListener` anmeldet (oder ein `ListenableBuilder` benutzt), wird bei `notifyListeners()` benachrichtigt und
-  baut sich neu. `ToolForm`, `TabsController`, `FavoritesStore` und `JobController` sind `ChangeNotifier`.
+  baut sich neu. `ToolForm`, `TabsController` und `FavoritesStore` sind `ChangeNotifier`; der Lauf liegt in `RunController`/`ToolSession` im Kern ([Kapitel 45](45-jobs.md)).
   Die Alternativen (`ValueNotifier`, `InheritedWidget`) vergleicht [Kapitel 96](96-dart-flutter-referenz.md).
 - **`Future`/`async`/`await`** stehen für Arbeit, die dauert (Speicher lesen). `await` wartet auf das Ergebnis,
   ohne die Oberfläche einzufrieren. Nach jedem `await` in einem Widget muss `mounted` geprüft werden, denn das
@@ -46,7 +46,7 @@ Damit etwas wiederhergestellt werden kann, muss man es wiederfinden. Dafür gibt
   (`ToolDefinition.id`) und ist der Schlüssel für Tabs, Verlauf, Favoriten und Links;
 - die **Feld-ID** je Eingabefeld, zum Beispiel `numerator` und `denominator` bei der Division.
 
-Die Feld-ID steht in der `FieldSpec` ([`fields.dart`](../../prototype/packages/gcw_core/lib/src/fields.dart)):
+Die Feld-ID steht in der `FieldSpec` ([`fields.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/fields.dart)):
 
 ```dart
 // packages/gcw_core/lib/tools/math/divide/definition.dart
@@ -99,7 +99,7 @@ Die Werte haben zwei Gestalten, und die Trennung ist Absicht:
 
 1. **Roh** in der App: Die Nutzerin tippt „1,5“ in ein Textfeld. Das ist ein Text, kein Zahlenwert.
    Diese Rohwerte hält `ToolForm`.
-2. **Geprüft** im Kern: Die Funktion `validateValues` ([`fields.dart`](../../prototype/packages/gcw_core/lib/src/fields.dart))
+2. **Geprüft** im Kern: Die Funktion `validateValues` ([`fields.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/fields.dart))
    prüft die Rohwerte gegen die Felddefinitionen und liefert `FieldValues` mit typisierten Gettern
    (`integer`, `decimal`, `text`, …) oder genau einen Fehler. `FieldValues` kann nur der Kern erzeugen.
 
@@ -116,11 +116,11 @@ flowchart TB
   M --> S["snapshot() fuer Tab und Verlauf"]
 ```
 
-`ToolForm` ([`tool_form.dart`](../../prototype/packages/gcw_app/lib/src/tool_form.dart), 211 Zeilen) ist ein
+`ToolForm` ([`tool_form.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/tool_form.dart), 211 Zeilen) ist ein
 `ChangeNotifier` pro Tool-Seite. Er übernimmt vier Aufgaben, die früher in jedem Tool-Widget steckten: Startwerte
 setzen, Controller verwalten, Rohwerte für den Kern bauen und einen Schnappschuss für Tab und Verlauf liefern.
-Die Tool-Seite selbst ([`tool_page.dart`](../../prototype/packages/gcw_app/lib/src/tool_page.dart)) setzt nur noch
-`ToolForm`, die Feld-Renderer und den `JobController` zusammen.
+Die Tool-Seite selbst ([`tool_page.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/tool_page.dart)) setzt nur noch
+`ToolForm`, die Feld-Renderer und die `GcwRunArea` zusammen; der Lauf selbst gehört der `ToolSession` des Tabs.
 
 Die wichtigste Methode ist `values()`:
 
@@ -140,7 +140,7 @@ Map<String, Object?> values() {
 ```
 
 Drei Eigenschaften dieser Methode sind wichtig und haben Tests in
-[`tool_form_test.dart`](../../prototype/packages/gcw_app/test/tool_form_test.dart):
+[`tool_form_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/test/tool_form_test.dart):
 
 - **Nur akzeptierte Schlüssel.** Ein ROT-13-Tool bekommt `mode`, die Division nicht. Das verhindert, dass der
   Kern wegen eines „zu viel“ gesendeten Schlüssels `error_field_unknown` meldet (Test „Codec sendet mode, andere
@@ -165,7 +165,7 @@ wird dieser Text wieder auf die Teilfelder verteilt.
 
 ## 4. Der Speicher-Port: `KeyValueStore` und sein Adapter
 Gespeichert wird nicht direkt mit einem Flutter-Plugin, sondern über eine kleine Schnittstelle im Kern
-([`key_value_store.dart`](../../prototype/packages/gcw_core/lib/src/key_value_store.dart)):
+([`key_value_store.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/key_value_store.dart)):
 
 ```dart
 // packages/gcw_core/lib/src/key_value_store.dart
@@ -223,10 +223,10 @@ wissen müssen, in welcher Variante sie laufen.
 
 Für Tests gibt es `InMemoryKeyValueStore` in derselben Datei: eine `Map`, die beim Ende des Tests verschwindet.
 Dadurch sind Tabs, Verlauf und Favoriten ohne Plugin und ohne Gerät testbar
-([`test_services.dart`](../../prototype/packages/gcw_app/test/support/test_services.dart)).
+([`test_services.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/test/support/test_services.dart)).
 
 Die Verdrahtung passiert an genau einer Stelle, dem **Composition Root** in
-[`services.dart`](../../prototype/packages/gcw_app/lib/src/services.dart): `AppServices.standard()` baut den
+[`services.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/services.dart): `AppServices.standard()` baut den
 `PrefsKeyValueStore` und reicht ihn an `HistoryStore`, `UsageStore` und `FavoritesStore` weiter. Widgets erzeugen
 nie selbst einen Store.
 
@@ -269,8 +269,7 @@ kommen diese Schlüssel vor:
 
 Die Spezifikation nennt außerdem die Bereiche `tool_state`, `history`, `recents`, `tool_data`, `usage` und `meta`.
 Familien nutzen `v1/<bereich>/<familie>/<member>`, damit die alten Einzelseiten migrierbar bleiben
-([STATE-031](../../spec/03-zustand.md)). Secrets liegen **nicht** in diesem Speicher, sondern im `SecretStore`
-(Abschnitt 11).
+([STATE-031](../../spec/03-zustand.md)).
 
 > `HistoryStore` und `UsageStore` folgen [STATE-038](../../spec/03-zustand.md): Schlüssel `v1/history/index`,
 > `v1/history/<id>` und `v1/usage/<toolId>`, jeder Datensatz mit Umschlag `{v, data}`
@@ -278,6 +277,8 @@ Familien nutzen `v1/<bereich>/<familie>/<member>`, damit die alten Einzelseiten 
 > [ADR-0004](../../adr/ADR-0004-identitaet-zustand-persistenz.md) nennt
 > `v1/tabs/session` als einen Schlüssel für die Tab-Liste, der Prototyp schreibt je Tab einen eigenen Schlüssel
 > (`v1/tabs/<tabId>`), was dem Grundsatz „ein Datensatz, ein Schlüssel“ besser entspricht.
+
+> **Änderung (Review R6):** Der Tab-Record ist jetzt `v:2` mit einer Liste `frames` (Tool zu Tool legt einen Stapel an, [Kapitel 35](35-navigation.md)). `v:1`-Sätze bleiben lesbar. Die vollständige Erklärung der Persistenz (Schlüsseltabelle, Plattformen, Migration, Aufräumen) steht in [Abschnitt 15](#15-persistenz-im-detail-review-r6).
 
 ### 5.2 Das Datensatzformat `{v, data}`
 Jeder Datensatz ist ein kleines JSON-Objekt mit zwei Feldern: `v` ist die Version des Formats, `data` der
@@ -324,14 +325,17 @@ wirkt einfach, ist aber aus drei Gründen schlecht ([STATE-007](../../spec/03-zu
    `snapshotTab` nur den einen Tab (Test „Snapshot schreibt nur den geänderten Tab“).
 2. **Ein Fehler zerstört alles.** Ist ein einzelner Datensatz beschädigt, wird nur dieser ignoriert. In einem
    Sammel-JSON wäre alles unlesbar.
-3. **Der Speicher hat Grenzen.** Im Web liegt alles in `localStorage`. [ADR-0004](../../adr/ADR-0004-identitaet-zustand-persistenz.md)
+3. **Der Speicher kann voll sein.** Im Web liegt alles in `localStorage`. [ADR-0004](../../adr/ADR-0004-identitaet-zustand-persistenz.md)
    hält Messwerte aus Chrome fest: 20 Tabs mit je 12 KiB schreiben in 1,4 ms, 1.000 Verlaufsschlüssel in 10,7 ms,
-   die Quote liegt bei etwa 4,7 MB. Deshalb sind Tabs auf 20 × 16 KiB und der Verlauf auf 1.000 Einträge
-   beziehungsweise 512 KiB begrenzt ([STATE-009](../../spec/03-zustand.md), [STATE-010](../../spec/03-zustand.md)).
-   Die Größenprüfung ist im Prototyp nicht implementiert; der Verlauf ist dort auf 50 Einträge begrenzt
-   ([`history_test.dart`](../../prototype/packages/gcw_app/test/history_test.dart)).
+   die Quote des Browsers liegt bei etwa 4,7 MB (Spike S-7). Das ist keine Grenze der App: Wir setzen keine festen Limits.
+   Schlägt das Schreiben fehl (Quote, Speicher voll), meldet der Speicher einen **typisierten Fehler**, der nie
+   verschluckt wird.
+
+   > **Änderung (Review R6):** Die frühere Größenbegrenzung für Tabs und Verlauf entfällt; Tabs haben keine Obergrenze. Verlauf und App-Zwischenablage räumen sich stattdessen nach zwei Einstellungen auf: `keepDays` (älter als X Tage) und `keepEntries` (jenseits der neuesten Y), `0` = aus; Standard (Annahme) Verlauf 30 Tage / 0, Zwischenablage 7 Tage / 0. Das läuft beim App-Start und nach einer Änderung der Einstellung, über die reine Funktion `retention.dart` im Kern mit injizierbarer Uhr ([STATE-041, STATE-042](../../spec/03-zustand.md); [ADR-0043](../../adr/ADR-0043-vereinfachungen-ohne-limits-und-geheimnisse.md)).
 
 ## 6. Persistenz neu bewertet: Was gibt es als Bordmittel? (U4)
+> **Änderung (Review R6):** Die Entscheidung ist gefallen: einheitlich `shared_preferences` mit `SharedPreferencesWithCache` ([ADR-0050](../../adr/ADR-0050-persistenz-einheitlich-shared-preferences.md), [STATE-045](../../spec/03-zustand.md)). Die Erklärung steht in [Abschnitt 15](#15-persistenz-im-detail-review-r6).
+
 Die Anforderung [U4](../../anforderungen.md) fragt: „Gibt es bessere Bordmittel als einen String in
 SharedPreferences?“ Die Antwort in [ADR-0004](../../adr/ADR-0004-identitaet-zustand-persistenz.md) vergleicht drei
 Wege:
@@ -346,8 +350,8 @@ Der Gewinn gegenüber dem Altbestand liegt also nicht in einer neuen Speichertec
 einheitliche Schlüssel, ein Datensatz je Sache, eine Versionsnummer, eine Schnittstelle. Weil der Adapter hinter dem
 Port steht, kann ein späterer Wechsel (zum Beispiel auf SQLite für sehr große Verläufe) ohne Änderung an Stores und
 Widgets erfolgen. Das ist die Idee hinter Szenario 14 der Abnahme: Es ändert sich nur die Wrapper-Datei. Wann man
-neu entscheiden sollte, steht im ADR: wenn ein Datensatz regelmäßig über 16 KiB wächst, wenn der Web-Speicher an
-seine Grenze stößt oder wenn Schreiblast auf langsamen Geräten sichtbar wird.
+neu entscheiden sollte, steht im ADR: wenn Datensätze regelmäßig sehr groß werden, wenn der Web-Speicher an
+seine Quote stößt oder wenn Schreiblast auf langsamen Geräten sichtbar wird.
 
 > Hinweis zum Adapter: Das ADR nennt als Zielbild `SharedPreferencesWithCache`. Der Prototyp verwendet noch
 > `SharedPreferences.getInstance()` (siehe `prefs_key_value_store.dart`). Beide Varianten stehen hinter
@@ -360,7 +364,7 @@ Tippt die Nutzerin in der Toolliste auf ein Tool, öffnet sich das Tool, aber es
 und wird verworfen, sobald man zurückgeht oder ein anderes Tool öffnet. Erst ein ausdrücklicher Wunsch erzeugt einen
 **Tab**: das Kopiersymbol „In neuen Tab kopieren“ in der Kopfzeile des Tools. Das Handy-Verhalten sieht so aus:
 
-!shots[proto](proto-tabs-compact "Ein geöffneter Tab auf dem Handy mit Zurück-Pfeil, Stern und Schließen-Knopf"; proto-tabs-page "Die Seite „Tabs“ mit zwei Tabs und je einem Schließen-Knopf")
+!shots[proto](proto-tabs-compact "Ein geöffneter Tab auf dem Handy mit Zurück-Pfeil, Stern und Schließen-Knopf"; proto-tabs-sheet "Das Tabs-Sheet mit zwei Tabs und je einem Schließen-Knopf")
 
 Warum diese Trennung? Wer nur kurz ein Tool ausprobiert, soll nicht nach einer Stunde 40 offene Tabs haben. Wer
 dagegen ein Rätsel in zwei Tools parallel löst, kopiert bewusst. Zwei Tabs desselben Tools sind unabhängig
@@ -368,8 +372,8 @@ voneinander; beim Kopieren werden die Werte einmal übernommen und danach nicht 
 ([STATE-014](../../spec/03-zustand.md), [NAV-009](../../spec/04-navigation.md)).
 
 Die UI-Spezifikation legt fest, was die Nutzerin davon sieht: eine feste Zielliste mit „Tabs“ als eigenem Ziel,
-einen Zähler dort und die Tabs-Seite (siehe [05-app-rahmen.md](../../../ui/doc/spec/05-app-rahmen.md) und
-[06-zustand.md](../../../ui/doc/spec/06-zustand.md), Abschnitt 9). So sieht das Zielbild auf dem Handy aus:
+einen Zähler dort und die Tabs-Seite (siehe [05-app-rahmen.md](../../../ui/doc/spec/02-framework.md) und
+[06-zustand.md](../../../ui/doc/spec/05-zustand-und-verlauf.md), Abschnitt 9). So sieht das Zielbild auf dem Handy aus:
 
 !shot[ui](tabs-handy "Zielbild der UI-Spezifikation: Tabs auf dem Handy")
 
@@ -400,10 +404,10 @@ auch wenn man mit `leaveTool` zum Ziel zurückgeht (Zustand „Ohne“: kein Too
 da). Nur `closeTab` oder `closeCurrent` löschen ihn samt Datensatz.
 
 ### 7.3 Der `TabsController`
-Der Rahmen `TabHost` ([`tab_host.dart`](../../prototype/packages/gcw_app/lib/tab_host.dart)) ist nur Darstellung.
+Der Rahmen `TabHost` ([`tab_host.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/tab_host.dart)) ist nur Darstellung.
 Alles, was zu Tabs gehört, liegt in `TabsController` ([STATE-032](../../spec/03-zustand.md), 250 Zeilen). Das hat
 zwei Vorteile: Die Logik ist ohne Widgets testbar (`tabs_controller_test.dart` hat neun Tests), und mehrere
-Teile der Oberfläche (untere Leiste, Seitenleiste, Tabs-Seite) lesen dieselbe Quelle. Der Zähler am Ziel „Tabs“
+Teile der Oberfläche (untere Leiste, Seitenleiste, Tabs-Sheet) lesen dieselbe Quelle. Der Zähler am Ziel „Tabs“
 kommt immer aus `TabsController.count`.
 
 ```dart
@@ -439,10 +443,8 @@ final pages = IndexedStack(
 ```
 
 Die Spezifikation nennt für einen Tab zusätzliche Eigenschaften (`pristine`, `preview`,
-`resultPreview`, `touchedAt`, [STATE-012](../../spec/03-zustand.md)), und eine volle Liste soll ablehnen statt zu
-verdrängen ([STATE-016](../../spec/03-zustand.md)). Der Prototyp hält je Tab nur `id`, `entry` und `values`
-(`TabSnapshot`). Die Liste ist auf 20 begrenzt: `load` schneidet mit `take(maxTabs)`, und `duplicate` liefert bei
-`isFull` `false`; der Rahmen zeigt dann die Snackbar `tabs_full` ([STATE-037](../../spec/03-zustand.md)).
+`resultPreview`, `touchedAt`, [STATE-012](../../spec/03-zustand.md)); eine Obergrenze für die Zahl der Tabs gibt es nicht ([STATE-016](../../spec/03-zustand.md): ENTFALLEN). Der Prototyp hält je Tab nur `id`, `entry` und `values`
+(`TabSnapshot`). Die Liste ist nicht begrenzt (die frühere Snackbar `tabs_full` und der Schnitt mit `take(maxTabs)` entfallen).
 
 ### 7.4 Tab-ID statt Listenposition (STATE-033)
 Jeder Tab hat eine **ID**, die der Controller beim Anlegen über `services.newId()` vergibt. Alle Operationen, die
@@ -476,7 +478,7 @@ Dasselbe gilt für die Widgets. Der Rahmen gibt jeder Tool-Seite einen `ValueKey
 Flutter, welches Widget zu welchem Objekt gehört. Ohne Key ordnet Flutter nach Position zu: Nach dem Schließen
 eines Tabs bekäme der Nachbar den Zustand des geschlossenen. Die Regel steht in
 [STATE-033](../../spec/03-zustand.md); den Fall schützt der Test
-[`tabs_close_regression_test.dart`](../../prototype/packages/gcw_app/test/tabs_close_regression_test.dart):
+[`tabs_close_regression_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/test/tabs_close_regression_test.dart):
 Er legt zwei Tabs mit „AAA“ und „BBB“ an, schließt den ersten und prüft, dass der übrig gebliebene Datensatz
 „BBB“ enthält. Das Entladen der geschlossenen Seite ruft intern noch `snapshotTab` mit der alten ID auf. Weil
 diese ID nicht mehr existiert, passiert nichts.
@@ -552,7 +554,7 @@ Future<void> load() async {
       continue;
     }
   }
-  tabs..clear()..addAll(loaded.take(maxTabs));
+  tabs..clear()..addAll(loaded);
   // ui:ST-113: Tabs sind da, aber keiner wird angezeigt (Startseite).
   if (preview == null) index = 0;
   notifyListeners();
@@ -593,7 +595,7 @@ sequenceDiagram
 Nach dem Neustart steht die App auf der **Startseite**: Die Tabs sind geladen, aber keiner wird angezeigt, und eine
 Vorschau wird verworfen ([STATE-036](../../spec/03-zustand.md), ui:ST-113). Die Tests „Neustart: Tabs da, keiner
 angezeigt“ und „Neustart verwirft die Vorschau“ in
-[`tabs_controller_test.dart`](../../prototype/packages/gcw_app/test/tabs_controller_test.dart) bauen dazu einen
+[`tabs_controller_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/test/tabs_controller_test.dart) bauen dazu einen
 zweiten `TabsController` auf demselben Speicher. Das ist das Szenario 7 der Abnahme: dasselbe Tool in zwei Tabs,
 Werte kopieren, App neu starten, Zustand ist da.
 
@@ -647,10 +649,9 @@ Speichern, wenn die Seite mehrfach verlassen wird; jede neue Eingabe setzt ihn z
 (`_onFormChanged`). Die Zusammenfassung (`summary`) ist das Ergebnis, auf 80 Zeichen gekürzt, oder bei einem Fehler
 der Fehlercode.
 
-`HistoryStore` ([`history.dart`](../../prototype/packages/gcw_app/lib/src/history.dart)) schreibt einen Datensatz je
+`HistoryStore` ([`history.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/history.dart)) schreibt einen Datensatz je
 Eintrag (`v1/history/<id>`, Umschlag `{v, data}`) und einen Index `v1/history/index` für die Reihenfolge. Er behält
-höchstens 1.000 Einträge und 512 KiB und löscht die übrigen samt Datensatz ([STATE-038](../../spec/03-zustand.md),
-[STATE-010](../../spec/03-zustand.md)):
+alle Einträge ohne Obergrenze ([STATE-038](../../spec/03-zustand.md)):
 
 ```dart
 // packages/gcw_app/lib/src/history.dart (Ausschnitt aus HistoryStore.add)
@@ -658,14 +659,13 @@ final record = jsonEncode({'v': 1, 'data': entry.toJson()});
 await _store.writeString(_recordKey(entry.id), record);
 final previous = await _store.readStringList(_indexKey) ?? const [];
 final ids = [entry.id, ...previous.where((id) => id != entry.id)];
-// Pruning: erst Anzahl, dann Größe, nie den neuesten Eintrag
-// … Datensätze hinter `keep` entfernen, Index mit ids.take(keep) schreiben
+// Index mit ids schreiben, nichts wird abgeschnitten
 ```
 
 Der neue Eintrag steht vorn. Beim Lesen (`load`) überspringt der Store Datensätze, die sich nicht als JSON lesen
 lassen oder keinen gültigen Umschlag haben. Auch `HistoryEntry.fromJson` liefert bei unvollständigen Daten `null`
 statt erfundener Werte ([ERR-004](../../spec/06-fehler.md)). Der Test
-[`history_test.dart`](../../prototype/packages/gcw_app/test/history_test.dart) prüft die Grenze von 1.000 Einträgen
+[`history_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/test/history_test.dart) prüft die Reihenfolge
 (neueste zuerst), die Schlüssel mit Umschlag und den übersprungenen kaputten Datensatz.
 
 Der Rahmen erhöht beim Speichern auch den **Nutzungszähler** (`UsageStore.increment`), aus dem die Sortierung
@@ -682,13 +682,12 @@ Das Zielbild aus der UI-Spezifikation zeigt den Verlauf als Sheet im Tool:
 
 !shot[ui](sheet-verlauf-handy "Zielbild: der Verlauf als Sheet auf dem Handy")
 
-Die Grenzen sind 1.000 Einträge **und** 512 KiB, die ältesten fallen zuerst weg, und das Aufräumen löscht nie den
-neuesten Eintrag ([STATE-010](../../spec/03-zustand.md)). Ein Eintrag ohne verbleibende Nutzdaten wird verworfen
+Es gibt keine feste Obergrenze für Einträge oder Größe ([STATE-010](../../spec/03-zustand.md): ENTFALLEN); aufgeräumt wird nach `keepDays`/`keepEntries` ([STATE-041](../../spec/03-zustand.md)). Ein Eintrag ohne verbleibende Nutzdaten wird verworfen
 ([STATE-025](../../spec/03-zustand.md)).
 
 ## 9. Favoriten und Nutzungszähler
 Favoriten sind eine **Menge von Tool-IDs** ohne eigene Reihenfolge unter `v1/favorites`; angezeigt wird alphabetisch
-nach Titel ([STATE-034](../../spec/03-zustand.md), [ST-121](../../../ui/doc/spec/06-zustand.md)). Der Speicher
+nach Titel ([STATE-034](../../spec/03-zustand.md), [ST-121](../../../ui/doc/spec/05-zustand-und-verlauf.md)). Der Speicher
 schreibt die IDs als Stringliste. Der Stern in der Tool-Kopfzeile, die Favoritenseite und die Seitenleiste
 lesen dieselbe Quelle, `FavoritesStore`:
 
@@ -730,7 +729,7 @@ da ist.
 !shots[proto](proto-favorites "Favoritenseite im Prototyp"; proto-nav-tools "Tools-Seite mit Gruppen, aus der man Favoriten setzt")
 
 > Früher widersprachen sich Architektur und UI-Spezifikation (geordnete Liste gegen Menge). Das ist entschieden:
-> [STATE-034](../../spec/03-zustand.md) folgt jetzt [ST-121](../../../ui/doc/spec/06-zustand.md), eine Menge ohne
+> [STATE-034](../../spec/03-zustand.md) folgt jetzt [ST-121](../../../ui/doc/spec/05-zustand-und-verlauf.md), eine Menge ohne
 > `reorder`. `FavoritesPage` sortiert die Anzeige alphabetisch nach Titel.
 
 ## 10. Das Standard-Koordinatenformat (STATE-035)
@@ -755,90 +754,11 @@ App-Test „Standard-Koordinatenformat gilt beim Öffnen“.
 
 !shot[proto](proto-coord-dmm "Koordinaten-Tool mit vorbefüllten DMM-Teilfeldern, das Standardformat stammt aus den Einstellungen")
 
-## 11. Geheime Werte und der `SecretStore`
+## 11. Geheime Werte: entfallen (Ausblick)
 
-Eingabefelder sind in GC Wizard nie vertraulich (Maintainer-Entscheid 2026-12-02; [STATE-004](../../spec/03-zustand.md)
-und [STATE-025](../../spec/03-zustand.md) sind entfallen). Tab, Verlauf und Link speichern die Werte-Map deshalb
-unverändert. Geheime Werte der App selbst (etwa ein API-Token) speichert man nur über den **`SecretStore`**
-([`secrets.dart`](../../prototype/packages/gcw_core/lib/src/secrets.dart)):
+Alle Eingaben in GC Wizard sind öffentlich; es gibt keinen Speicher für vertrauliche Werte und kein `sensitive`-Kennzeichen für Vertraulichkeit. Spätere Idee: Nutzer-API-Schlüssel, nicht Teil des Umfangs; dann `SecretStore` hinter einer Schnittstelle. Der Mapbox-Token ist ein öffentlicher Client-Token, der über die Build-Konfiguration (`dart-define`) einkompiliert wird, nicht exportiert und nicht in den Einstellungen liegt: Es darf nur ein öffentlicher Token (`pk.`) einkompiliert werden, ein geheimer (`sk.`) nie ([Kapitel 70](70-varianten.md)).
 
-```dart
-// packages/gcw_core/lib/src/secrets.dart
-abstract interface class SecretStore {
-  Future<String?> read(String key);
-  Future<void> write(String key, String value);
-  Future<void> delete(String key);
-}
-```
-
-Der Port steht im Kern, die Adapter in der App:
-[`secret_store.dart`](../../prototype/packages/gcw_app/lib/src/secret_store.dart) enthält `SecureSecretStore`
-(`flutter_secure_storage` 9.2.4, Android Keystore beziehungsweise iOS Keychain) und `InMemorySecretStore` für Tests.
-`AppServices.secrets` hält den Port. Verbraucher ist die Einstellungsseite
-([`settings_page.dart`](../../prototype/packages/gcw_app/lib/src/settings_page.dart), `_SecretTokenCard`): Sie
-speichert einen „Demo-Token“ unter dem Schlüssel `demo_token` über den Port, **nicht** im `KeyValueStore`. Der Test
-„Demo-Token geht in den SecretStore“ in `app_test.dart` belegt das. Das Plugin steht nur in dieser einen Datei
-([STATE-026](../../spec/03-zustand.md), Q4). Im Web ist die
-Speicherung nur Best Effort und muss in der Oberfläche so gekennzeichnet sein, außerdem nur auf ausdrückliche
-Aktion der Nutzerin erfolgen ([STATE-028](../../spec/03-zustand.md), [ADR-0037](../../adr/ADR-0037-secrets-tokens.md)).
-
-### 11.1 Konzept: sichere Tokens
-
-Einige Tools brauchen Zugangsdaten zu fremden Diensten: Kartenkacheln (Mapbox) oder eine Produktdatenbank
-(OpenGTIN, im Bestand heute als Klartext-Einstellung `EAN_DEFAULT_OPENGTIN_APIKEY`). Das Konzept beantwortet zwei
-Fragen: **Welche Art von Token ist es?** und **Wo darf er liegen?** ([ADR-0037](../../adr/ADR-0037-secrets-tokens.md),
-[STATE-024](../../spec/03-zustand.md), [STATE-027](../../spec/03-zustand.md)).
-
-| Klasse | Beispiel | Wo er liegt | Schutz |
-|---|---|---|---|
-| **Öffentlicher Client-Token** | Mapbox `pk.…` für Kartenkacheln | Build-Konfiguration bzw. CI-Secret, wird in die App gebaut | beim Anbieter eingeschränkt (Scopes wie `styles:read`, URL- oder Package-Bindung); ist er missbraucht, wird er beim Anbieter getauscht, ohne App-Update |
-| **Geheimer Wert** | API-Schlüssel, den die Nutzerin selbst einträgt; Mapbox `sk.…` | nur zur Laufzeit, gespeichert über `SecretStore` im OS-Schlüsselspeicher | nie im Repository, Build-Artefakt, Log, Link, Verlauf, in Tab-Datei, Sicherung oder Fehlerbericht |
-
-Ein öffentlicher Client-Token ist also kein Geheimnis, er darf in der App stehen; man macht ihn nur für Fremde
-wertlos. Ein Schlüssel mit Schreib- oder Abrechnungsrechten (`sk.…`) gehört dagegen nie in den Code, denn jeder kann
-eine App entpacken.
-
-```mermaid
-%% caption: Wohin gehört ein Token? Zwei Fragen genügen.
-flowchart TB
-  T["Token oder Schlüssel"] --> Q1{"darf jeder ihn sehen, der die App entpackt"}
-  Q1 -->|"ja, beim Anbieter eingeschränkt"| B["Build-Konfiguration oder CI-Secret"]
-  Q1 -->|"nein"| Q2{"trägt die Nutzerin ihn ein"}
-  Q2 -->|"ja"| S["SecretStore, OS-Schlüsselspeicher"]
-  Q2 -->|"nein, Projektgeheimnis"| X["gehört nicht in die App, sondern auf einen Server"]
-```
-
-**Wie es technisch funktioniert.** Der Kern kennt nur den Port `SecretStore` mit `read`, `write` und `delete`. Der
-App-Adapter `SecureSecretStore` übersetzt das auf `flutter_secure_storage`: Auf Android verschlüsselt es mit einem
-Schlüssel aus dem **Android Keystore**, auf iOS und macOS legt es den Wert in der **Keychain** ab. Beides sind
-Speicher des Betriebssystems, die andere Apps nicht lesen können. Das Plugin steht nur in dieser einen Datei; ein
-Wechsel auf ein anderes Paket ändert nur den Adapter (Szenario 14, [Kapitel 75](75-abhaengigkeiten.md)).
-
-**Die Grenze im Web.** Ein Browser hat keinen Schlüsselspeicher des Betriebssystems. `flutter_secure_storage`
-verschlüsselt dort mit WebCrypto und legt das Ergebnis im `localStorage` ab. Das schützt nicht gegen Skripte, die in
-derselben Seite laufen (XSS). Deshalb gilt im Web: speichern nur, wenn die Nutzerin es ausdrücklich will, und die
-Oberfläche sagt, dass es nur „Best Effort“ ist ([STATE-028](../../spec/03-zustand.md)). Die Alternative ist, den Wert
-nur für die Sitzung im Arbeitsspeicher zu halten.
-
-**Was sonst gilt.**
-
-| Thema | Regel | Quelle |
-|---|---|---|
-| Sichern und Laden | `SecretStore`-Werte sind ausgeschlossen | [STATE-024](../../spec/03-zustand.md), [ADR-0037](../../adr/ADR-0037-secrets-tokens.md) |
-| „Alle Daten löschen“ | löscht auch die `SecretStore`-Werte | [STATE-021](../../spec/03-zustand.md) |
-| Fehlerbericht | enthält nur den Fehlercode, nie einen Token | [ERR-010](../../spec/06-fehler.md), [Kapitel 40](40-fehler.md) |
-| Migration | der alte Klartext-Schlüssel `EAN_DEFAULT_OPENGTIN_APIKEY` wandert beim ersten Start in den `SecretStore` und wird aus den Einstellungen gelöscht; scheitert das, wird er verworfen, nicht im Klartext behalten | [ADR-0037](../../adr/ADR-0037-secrets-tokens.md) |
-| Tests | Tests nutzen `InMemorySecretStore` (gleicher Vertrag, kein Plugin); der echte Adapter wird nur auf Geräten geprüft | [ADR-0037](../../adr/ADR-0037-secrets-tokens.md) |
-
-**So setzt du es um.** Ein Tool, das einen Nutzer-Schlüssel braucht, liest ihn über `AppServices.secrets` mit einem
-festen Schlüsselnamen, schreibt ihn nur nach einer Aktion der Nutzerin und reicht ihn nie in die Werte-Map des
-Formulars, denn diese landet in Tab, Verlauf und Link. Ein öffentlicher Client-Token kommt aus der
-Build-Konfiguration ([Kapitel 70](70-varianten.md)) und nie aus dem Quelltext.
-
-> **Stand im Prototyp.** Gezeigt werden Port, Adapter, Test-Adapter und der „Demo-Token“ in den Einstellungen.
-> Sichere Tokens sind Anforderung der Maintainer ([anforderungen.md](../../anforderungen.md), Abschnitt 13); der Adapter
-> MUSS deshalb vorhanden sein ([STATE-026](../../spec/03-zustand.md)). Öffentliche Client-Tokens,
-> Migration und Web-Kennzeichnung sind Zielbild.
+> **Änderung (Review R6):** Der bisherige Abschnitt zu `SecretStore`, Demo-Token und Keystore/Keychain entfällt, weil es keine vertraulichen Nutzerdaten gibt ([ADR-0043](../../adr/ADR-0043-vereinfachungen-ohne-limits-und-geheimnisse.md)).
 
 ## 12. So setzt du es um
 Die gute Nachricht: Für ein neues Tool musst du **nichts** zu Zustand schreiben. Die folgenden Punkte zeigen, was
@@ -885,11 +805,161 @@ einen Tab schließt, bevor ein Rückruf mit dessen ID ankommt (Vorbild: `tabs_cl
 | Identität, Werte-Map | [STATE-001–005](../../spec/03-zustand.md) | `fields.dart`, `tool_form.dart` | `tool_form_test.dart`, `fields_test.dart` |
 | Records, Schlüssel | [STATE-006–011](../../spec/03-zustand.md) | `key_value_store.dart`, `tabs_controller.dart` | `tabs_controller_test.dart` |
 | Tabs | [STATE-012–016](../../spec/03-zustand.md), [STATE-032/033](../../spec/03-zustand.md) | `tabs_controller.dart`, `tab_host.dart` | `tabs_controller_test.dart`, `tabs_close_regression_test.dart`, `app_test.dart` |
-| Verlauf, Zähler | [STATE-010](../../spec/03-zustand.md), [STATE-015](../../spec/03-zustand.md), [STATE-023](../../spec/03-zustand.md), [STATE-025](../../spec/03-zustand.md) | `history.dart`, `usage.dart`, `tool_page.dart` | `history_test.dart`, `app_test.dart` |
+| Verlauf, Zähler | [STATE-041](../../spec/03-zustand.md), [STATE-015](../../spec/03-zustand.md), [STATE-023](../../spec/03-zustand.md), [STATE-025](../../spec/03-zustand.md) | `history.dart`, `usage.dart`, `tool_page.dart` | `history_test.dart`, `app_test.dart` |
 | Favoriten | [STATE-034](../../spec/03-zustand.md) | `favorites.dart` | `app_test.dart` |
 | Standardformat | [STATE-035](../../spec/03-zustand.md) | `tool_form.dart`, `tab_host.dart` | `tool_form_test.dart`, `app_test.dart` |
-| Secrets | [STATE-024–028](../../spec/03-zustand.md) | `secrets.dart` | Review |
-| UI-Sicht | [06-zustand.md](../../../ui/doc/spec/06-zustand.md) (ST-100 bis ST-137) | [UI-Handbuch: Bildschirme](ui/50-bildschirme.html) | – |
+| UI-Sicht | [06-zustand.md](../../../ui/doc/spec/05-zustand-und-verlauf.md) (ST-100 bis ST-137) | [UI-Handbuch: Bildschirme](ui/50-bildschirme.html) | – |
 
 Anforderungen: [U2, U3, U4](../../anforderungen.md). Weiter mit [Kapitel 35](35-navigation.md): Wie kommt ein
 Link in genau diese Werte-Map hinein?
+
+## 15. Persistenz im Detail (Review R6)
+> **Änderung (Review R6):** Neuer Abschnitt auf Wunsch der Maintainer (R6-Punkt 22). Er erklärt von Anfang an, was gespeichert wird, wo es liegt und was bei Fehlern passiert. Verbindlich: [STATE-040](../../spec/03-zustand.md) bis [STATE-048](../../spec/03-zustand.md), [ADR-0050](../../adr/ADR-0050-persistenz-einheitlich-shared-preferences.md), [ADR-0043](../../adr/ADR-0043-vereinfachungen-ohne-limits-und-geheimnisse.md), [Spike S-13](../../spikes/README.md).
+
+**Worum es geht und was du danach kannst.** Du weißt danach, welche Daten die App speichert und unter welchem Schlüssel, warum alle Plattformen dasselbe Paket benutzen, wie es auf Android, iOS und im Browser abgelegt wird (soweit belegt), wie alte Daten der Version 3 übernommen werden, wie sich Verlauf und Zwischenablage selbst aufräumen, was bei einem Schreibfehler passiert und wie du einen neuen Schlüssel anlegst.
+
+### 15.1 Die Schichten der Persistenz
+```mermaid
+%% caption: Schichten der Persistenz. Stores und Widgets sprechen nur mit dem Port KeyValueStore, nur der Adapter kennt das Paket.
+flowchart TB
+  W["Widgets und Controller: TabsController, ToolPage, SettingsPage"]
+  S["Stores im App- und Kern-Code: HistoryStore, UsageStore, ClipboardService, FavoritesStore, RetentionSettings"]
+  P["Port KeyValueStore (gcw_core)"]
+  A["Adapter PrefsKeyValueStore (gcw_app, einzige Datei mit dem Paket)"]
+  L["shared_preferences mit SharedPreferencesWithCache"]
+  O["Plattform: Android, iOS, Web"]
+  W --> S
+  S --> P
+  P --> A
+  A --> L
+  L --> O
+```
+*Eine Aussage: Wer speichert, kennt nur den Port. Das Paket lässt sich austauschen, ohne Stores oder Widgets zu ändern (Szenario 14).*
+
+### 15.2 Was gespeichert wird
+Alle Werte stehen als **Text** (oder Textliste) unter einem Schlüssel `v1/<bereich>/…`. Strukturierte Daten stehen als JSON-Text im Umschlag `{"v": <Version>, "data": {…}}` ([STATE-006](../../spec/03-zustand.md), [STATE-008](../../spec/03-zustand.md)).
+
+| Daten | Schlüssel | Form | Regel |
+|---|---|---|---|
+| Tabs | `v1/tabs/index` (Reihenfolge), `v1/tabs/<id>` (ein Satz je Tab), `v1/tabs/active`, `v1/tabs/preview` | Satz `{v:2, data:{frames:[{toolId, values}…], resultPreview?}}`; `v:1` `{toolId, values}` wird als Stapel mit einem Frame gelesen | [STATE-043](../../spec/03-zustand.md), [STATE-044](../../spec/03-zustand.md) |
+| Verlauf | `v1/history/index` (IDs, neueste zuerst), `v1/history/<id>` | Index plus ein Satz je Eintrag | [STATE-038](../../spec/03-zustand.md) |
+| App-Zwischenablage | `v1/tool_data/clipboard` | **ein** Satz mit allen Einträgen `{id, text, created}` | [STATE-039](../../spec/03-zustand.md) |
+| Einstellungen | `v1/settings/locale`, `theme`, `font.level`, `coord.default`, `history.keep_days`, `history.keep_entries`, `clipboard.keep_days`, `clipboard.keep_entries` | Text | [STATE-041](../../spec/03-zustand.md) |
+| Favoriten | `v1/favorites` | Liste von Tool-IDs (eine Menge, keine eigene Reihenfolge) | [STATE-034](../../spec/03-zustand.md) |
+| Nutzung | `v1/usage/<toolId>` | Satz `{count, lastUsed}` je Tool | [STATE-023](../../spec/03-zustand.md) |
+| Migration | `gcw.legacy_migration_done` | Marker (nie ändern) | [STATE-046](../../spec/03-zustand.md) |
+
+**Nicht** gespeichert werden: das Ergebnis eines Laufs (wird berechnet; nur die `resultPreview` als Text für die Tab-Vorschau), Dateien und Bytes (`FileValue` liegen im Arbeitsspeicher je Tab, [Kapitel 26](26-dateien-bilder-teilergebnisse.md)) und Geheimnisse (es gibt keine, [ADR-0043](../../adr/ADR-0043-vereinfachungen-ohne-limits-und-geheimnisse.md)). Mit Build-Kanälen (Gold, Nightly) steht vor jedem Schlüssel ein Präfix wie `gold/`.
+
+Ein Tab-Satz sieht so aus (Tool zu Tool: zwei Frames, `values` je Frame):
+
+```json
+{ "v": 2,
+  "data": {
+    "frames": [
+      { "toolId": "alphabet_values", "values": { "input": "HELLO" } },
+      { "toolId": "rotation_rot13",  "values": { "input": "HELLO", "mode": "encode" } }
+    ],
+    "resultPreview": "URYYB" } }
+```
+
+### 15.3 Warum `shared_preferences` auf allen Plattformen
+[ADR-0050](../../adr/ADR-0050-persistenz-einheitlich-shared-preferences.md) und [STATE-045](../../spec/03-zustand.md): **Ein** Paket, **ein** Adapter, kein `kIsWeb`-Zweig. Gründe in einfachen Worten:
+
+- **Es reicht.** Alle Werte sind kleine Texte; es gibt keine Abfragen und keine Beziehungen. Eine Datenbank wäre mehr Technik, mehr Abhängigkeiten und mehr Wartung für ein kleines Team.
+- **Es ist Flutter-Bordmittel** (Flutter-Team gepflegt, Android, iOS und Web abgedeckt), also das geringste Abhängigkeitsrisiko ([DEP-Regeln](../../spec/10-abhaengigkeiten.md), [Kapitel 75](75-abhaengigkeiten.md)).
+- **`SharedPreferencesWithCache`** hält alle Werte im Arbeitsspeicher: Lesen ist sofort, Schreiben geht an die Plattform. Es braucht keine `allowList`, weil die Schlüssel dynamisch sind (`v1/tabs/<id>`).
+- **Der Port bleibt.** Reicht es einmal nicht (siehe 15.8), tauscht man den Adapter, nicht den Rest.
+
+Verworfen: eine Datenbank für alles (zu schwer), `flutter_secure_storage` (nicht nötig, nichts ist geheim) und getrennte Wege je Plattform (doppelte Fehlerquellen).
+
+### 15.4 Wie es auf den Plattformen abgelegt wird
+Quelle: Spike S-13 (Dokumentation der Plattformpakete; ein Nachbau des Plugin-Musters in Chrome und eine Teilmessung auf Android). **Unverifiziert:** das genaue Dateiformat auf Android und iOS, und iOS, Firefox und Safari wurden nicht gemessen.
+
+| Plattform | Wo liegt es | Was belegt ist |
+|---|---|---|
+| Android | Android-`SharedPreferences` (eine XML-Datei) | Das alte API schreibt mit `fsync` je Schreibvorgang; Teilmessung: 9,3 ms je Satz bei 1.000 Sätzen |
+| iOS | `NSUserDefaults` | nur laut Paketdokumentation, nicht gemessen |
+| Web | `localStorage` des Browsers (Schlüssel mit Präfix `flutter.`) | Grenze bei etwa 5.081 Sätzen à 1 KiB (`QuotaExceededError`), Quote etwa 4,7 MB |
+
+Das Paket warnt selbst: Schreiben darf asynchron auf die Platte gehen, nach der Rückgabe gibt es keine Garantie, und es ist „nicht für kritische Daten“. Für GC Wizard (Eingaben, Verlauf, Einstellungen) ist das vertretbar; ein verlorener Verlaufseintrag ist ärgerlich, kein Schaden.
+
+### 15.5 Eingabe speichern und nach dem Neustart wiederherstellen
+```mermaid
+%% caption: Eingabe speichern und nach dem Neustart wiederherstellen. Geschrieben wird entprellt, gelesen beim Start.
+sequenceDiagram
+  participant U as Nutzer
+  participant F as ToolForm
+  participant T as TabsController
+  participant K as KeyValueStore
+  participant D as Plattform
+  U->>F: tippt in ein Feld
+  F->>T: snapshotTab(tabId, values) (entprellt)
+  T->>K: writeString("v1/tabs/tabId", Satz v2)
+  K->>D: setString (Fehler wird zu error_storage_write)
+  Note over U,D: App wird beendet und neu gestartet
+  T->>K: readString("v1/tabs/index")
+  K-->>T: Liste der Tab-IDs
+  T->>K: readString("v1/tabs/tabId")
+  K-->>T: Satz v2
+  T->>F: Frames und Werte wiederherstellen
+  F-->>U: Eingabe ist wieder da
+```
+*Eine Aussage: Geschrieben wird je Tab ein kleiner Satz, nicht der ganze Zustand; kaputte Sätze werden beim Lesen übersprungen.*
+
+Geschrieben wird nicht bei jedem Tastendruck, sondern nach einer kurzen Pause ([Abschnitt 7.5](#75-eingabe-speichern-entprellt-nicht-bei-jedem-tastendruck)). Beim Wechsel der App in den Hintergrund (`paused`, `hidden`, `detached`) schreibt der Host offene Änderungen noch einmal ([STATE-022](../../spec/03-zustand.md)).
+
+### 15.6 Migration der Legacy-Schlüssel
+Die Version 3 speichert mit der **alten** API `SharedPreferences.getInstance()`; die neue API (`SharedPreferencesWithCache`) liest dieselben Daten nicht automatisch. Beim ersten Öffnen läuft deshalb **einmal** `migrateLegacyPrefs()` ([`prefs_key_value_store.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/prefs_key_value_store.dart), [STATE-046](../../spec/03-zustand.md)):
+
+1. Die Paketfunktion kopiert alle alten Schlüssel in die neue API und setzt den Marker `gcw.legacy_migration_done` (sie ist dadurch wiederholbar und kopiert nur, sie löscht nichts).
+2. `migrateLegacyPrefs` **prüft** danach jeden alten Wert gegen die neue API und liefert einen `LegacyMigrationReport` (`legacyKeys`, `missing`, `removed`).
+3. Alte Schlüssel werden **nur** mit `removeLegacy: true` gelöscht, und nur wenn nichts fehlt. Die App setzt das erst, wenn auch die Schema-Migration ([STATE-017](../../spec/03-zustand.md), die Umbenennung der etwa 42 alten Schlüssel auf `v1/…`) fehlerfrei lief.
+
+**Offen (Q-32):** Der Test belegt nur die Mock-Plattform (Schlüssel danach ohne `flutter.`). Wie `getKeys()` das Präfix `flutter.` auf Android, iOS und Web zurückgibt, ist **nicht** an echten 3.x-Daten geprüft. Ebenfalls im Prototyp **noch nicht** vorhanden: die Schema-Migration und der Aufruf mit `removeLegacy: true`. Vor dem Einsatz mit echten Nutzerdaten prüfen.
+
+### 15.7 Aufräumen nach Tagen oder Einträgen
+Verlauf und App-Zwischenablage haben **keine** feste Obergrenze ([ADR-0043](../../adr/ADR-0043-vereinfachungen-ohne-limits-und-geheimnisse.md)). Stattdessen räumen sie sich nach zwei Einstellungen je Bereich auf ([STATE-041](../../spec/03-zustand.md), [STATE-042](../../spec/03-zustand.md)):
+
+| Einstellung | Bedeutung | Standard (ANNAHME [A-25](../../offene-fragen.md)) |
+|---|---|---|
+| `keepDays` | älter als X Tage fällt weg | Verlauf 30, Zwischenablage 7 |
+| `keepEntries` | jenseits der neuesten Y Einträge fällt weg | 0 (aus) |
+
+`0` heißt „dieses Kriterium aus“. Ein Eintrag wird entfernt, wenn er zu alt **oder** nicht unter den neuesten Y ist. Die Regel ist die reine Funktion `retentionDrops(...)` im Kern ([`retention.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/retention.dart)) mit injizierbarer Uhr, deshalb ohne echte Wartezeit testbar. Aufgerufen wird sie **beim App-Start** und **nach einer Änderung der Einstellung** (ANNAHME [A-26](../../offene-fragen.md)), nicht bei jedem Hinzufügen (`AppServices.cleanUp`, `saveRetention`). Tabs werden nie aufgeräumt ([STATE-016](../../spec/03-zustand.md) ENTFALLEN). Die Schlüssel der Einstellungen stehen in 15.2.
+
+`HistoryStore.add` lädt dabei **nicht** den ganzen Verlauf neu ([STATE-047](../../spec/03-zustand.md)): Er hält den Index im Speicher und schreibt nur den neuen Satz plus den Index. Der Grund sind die Messungen aus S-13 (10.000 Einträge: 1,4 bis 3,5 s je `add` bei Voll-Reload).
+
+### 15.8 Fehlerfall: `error_storage_write`
+Der Browser kann „Speicher voll“ melden (`QuotaExceededError`), auf dem Gerät kann die Platte voll sein. Der Adapter fängt bei **jedem Schreibaufruf** jeden Fehler des Plugins und wirft stattdessen `AppException('error_storage_write', kind: ErrorKind.io)` ([STATE-040](../../spec/03-zustand.md)). Der Fehler wird **nie verschluckt**: Er läuft bis `PlatformDispatcher.onError` und zeigt den Fehlerdialog ([Kapitel 40](40-fehler.md), Abschnitt 9). Die App setzt kein eigenes Limit und löscht nichts heimlich.
+
+> Im Prototyp ist dieser Pfad per Test belegt (`persistence_test.dart`, Fake-Plugin, das beim Schreiben wirft). Gegen eine echte Browser-Quote ist er **nicht** getestet.
+
+**Web-Quota.** Die Browser-Grenze liegt bei etwa 4,7 bis 5 MB. Ein normaler Nutzer erreicht sie nicht; der Verlauf räumt sich nach 30 Tagen auf. Wird sie doch erreicht, kommt es erst dann zu einem neuen ADR mit einem `RecordStore` (IndexedDB; laut S-13 ca. 10,7 GB laut `estimate()`), nicht vorher ([STATE-048](../../spec/03-zustand.md)).
+
+### 15.9 Austauschpunkt `KeyValueStore`
+Der Port ist `abstract interface class KeyValueStore` mit `readString`, `writeString`, `readStringList`, `writeStringList`, `remove` und `keys` ([Abschnitt 4](#4-der-speicher-port-keyvaluestore-und-sein-adapter)). Zum Austauschen (Szenario 14):
+
+1. neue Klasse, die `KeyValueStore` implementiert (zum Beispiel für IndexedDB),
+2. im Composition Root (`AppServices`/`main.dart`) statt `PrefsKeyValueStore` übergeben,
+3. fertig: Stores, Widgets und Tests (`InMemoryKeyValueStore`) bleiben unverändert.
+
+### 15.10 So legst du einen neuen Schlüssel an
+1. **Bereich und Name wählen:** `v1/<bereich>/<name>`; den Bereich nur neu anlegen, wenn kein vorhandener passt.
+2. **Form wählen:** einfacher Wert → Text; mehrere zusammengehörende Werte → Satz `{v, data}` (nie ein riesiger Sammelsatz, [Abschnitt 5.3](#53-warum-kein-großes-json)).
+3. **Lesen tolerant:** fehlt der Wert oder ist er kaputt, gilt ein Standard bzw. wird der Satz übersprungen, nicht erfunden ([STATE-038](../../spec/03-zustand.md)).
+4. **Nur über den Port** lesen und schreiben, nie das Paket importieren ([ARCH-023](../../spec/18-architekturqualitaet.md)).
+5. **Test** mit `InMemoryKeyValueStore`; Schreibfehler mit dem Fake-Plugin.
+6. **Aufräumen bedenken:** wächst der Bereich unbegrenzt? Dann `keepDays`/`keepEntries` wie beim Verlauf.
+7. Neuer Schlüssel in die Tabelle 15.2 und in die Spezifikation ([STATE-008](../../spec/03-zustand.md)) eintragen.
+
+### 15.11 Häufige Fehler
+| Fehler | Folge | Richtig |
+|---|---|---|
+| `shared_preferences` direkt in einem Widget oder Store importieren | Austausch und Tests werden schwer; Architekturtest schlägt an | nur über `KeyValueStore` |
+| Alles in einen Schlüssel `appstate` schreiben | jede Änderung schreibt alles; ein Fehler zerstört alles | ein Satz je Tab, je Verlaufseintrag |
+| Schreibfehler abfangen und ignorieren | Daten gehen still verloren | typisierten Fehler weiterreichen ([ERR-002](../../spec/06-fehler.md)) |
+| Aufräumen bei jedem `add` | Verlauf wird bei jedem Eintrag komplett gelesen | nur beim Start und nach Einstellung |
+| Alte 3.x-Schlüssel sofort löschen | bei einem Fehler in der Migration sind die Daten weg | erst `removeLegacy: true` nach geprüftem Bericht |
+| Neue Version des Satzes ohne `v` erhöhen | alte Sätze werden falsch gelesen | `v` erhöhen, alte Version weiter lesen (wie `v:1` bei Tabs) |
+| `TabSnapshot.assets` (Dateien) mitspeichern | RAM-Daten gehören nicht in den Speicher | nur IDs und Werte ([STATE-043](../../spec/03-zustand.md)) |

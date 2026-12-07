@@ -98,7 +98,7 @@ legt man eine Variante an, ohne Code anzufassen: nur Dateien in einen Ordner ste
 Prototyp umgesetzt** (siehe Abschnitt 8).
 
 ### iOS
-Der Prototyp enthält keinen Ordner `ios/` und wurde nicht auf iOS geprüft ([`prototype/README.md`](../../prototype/README.md)).
+Der Prototyp enthält keinen Ordner `ios/` und wurde nicht auf iOS geprüft ([`prototype/README.md`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/README.md)).
 Nach ADR-0022 entsprechen den Android-Flavors drei Build-Konfigurationen mit eigenen Schemes, Bundle-IDs, Anzeigenamen und
 `AppIcon`-Sets. Da es keinen macOS-Runner gibt, wird iOS manuell gebaut; der Verzicht ist zu dokumentieren
 ([CI-012](../../spec/14-build-pipeline.md)).
@@ -215,6 +215,9 @@ Szenario 10 in Schritten:
    und dauert mehrere Minuten.
 4. Die APK installieren. Auf demselben Gerät kann `app-normal-debug.apk` bereits installiert sein; Android führt beide.
 5. Für das Web: `flutter build web --dart-define=APP_FLAVOR=gold` und das Verzeichnis `build/web` hosten.
+
+Ohne Build prüft `gcw_app/test/flavor_config_test.dart` je Variante App-ID, App-Namen, Logo-Ressource und Web-Präfix
+(`storagePrefixFor`) direkt aus `build.gradle.kts` und Manifest.
 
 Angefasste Dateien: **keine**. Das ist der Sollwert des Auftrags für Szenario 10 und die Antwort auf
 [BUILD-004](../../spec/09-build-server.md).

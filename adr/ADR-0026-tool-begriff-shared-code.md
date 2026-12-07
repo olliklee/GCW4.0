@@ -1,7 +1,7 @@
 # ADR-0026: Tool-Begriff, geteilte Logik, Metadaten ohne Daten
 
 Hinweis: KI-unterstützter Entwurf, nicht reviewt
-Status: Vorschlag   Klasse: C   Datum: 2026-12-01
+Status: Vorschlag (Paketschnitt verfeinert durch ADR-0045)   Klasse: C   Datum: 2026-12-01
 Betrifft: T1, T2, T4, T6, P5
 Ersetzt teilweise: ADR-0003, ADR-0021
 

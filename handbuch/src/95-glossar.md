@@ -18,11 +18,13 @@ Sprungmarken: [A](#a) · [B](#b) · [C](#c) · [D](#d) · [E](#e) · [F](#f) · 
 | **Adapter** | Klasse, die einen Port mit einer konkreten Technik erfüllt. Beispiel: `PrefsKeyValueStore` erfüllt `KeyValueStore` mit `SharedPreferences`. Nur der Adapter kennt das Plugin. | [Kapitel 10](10-architektur.md) |
 | **ADR** | Architecture Decision Record: kurze, nummerierte Entscheidung mit Kontext, Optionen und Folgen. Die Dateien liegen unter `refactoring/arc/adr/`; eine Entscheidung ändert sich nur durch einen neuen ADR. | [Kapitel 00](00-einstieg.md) |
 | **Aktionsleiste** | Leiste der Tool-Seite mit vier festen Zielen: Teilen, Verlauf, Tabs (n) und Mehr. Auf `compact` liegt sie unter dem Inhalt, auf `medium` und `expanded` im Kopf. Im Prototyp gibt es sie nicht, dort stehen Symbole in der Kopfzeile. | [Kapitel 07](07-ui-tool-seite.md) |
+| **Aktionsspalte** | Ab 600 dp Breite hat eine Listenzeile (`ToolTile`) eine eigene Spalte, in der ihre Aktionen („In neuem Tab öffnen“, Favorit) als sichtbare Knöpfe stehen, ohne ⋮ und ohne Langdruck. Darunter (kompakt) öffnet der Langdruck ein Sheet mit denselben Aktionen. Ersetzt das frühere „Seitenmenü“. | [Kapitel 06](06-ui-start-listen.md) |
 | **Alias** | Alternativer Bezeichner für eine umbenannte Tool- oder Feld-ID. Er hält alte Links, Tabs und gespeicherte Werte gültig. | [Kapitel 35](35-navigation.md) |
 | **App Link / Universal Link** | Betriebssystem-Mechanismus, der einen HTTPS-Link direkt in der installierten App öffnet (Android: App Link, iOS: Universal Link). Ohne App öffnet derselbe Link die Web-Variante. | [Kapitel 35](35-navigation.md) |
 | **AppException** | Typisierter Fehler der Logik mit `code` (Übersetzungsschlüssel), `kind` (Fehlerart), optional `limitKind` und kleinen `fields` (zum Beispiel der Feldname). Sie wird als `Err` zurückgegeben, nicht geworfen. | [Kapitel 40](40-fehler.md) |
 | **ARB** | Application Resource Bundle: JSON-Datei mit Übersetzungen (`app_en.arb`, `app_de.arb`). Sie ist die Quelle des Textkatalogs und der Austauschformat zu Crowdin. | [Kapitel 50](50-i18n.md) |
 | **Asset** | Mitgelieferte Datei, die nicht Code ist (Bild, JSON-Daten). Die Logik liest Assets nicht direkt, sondern über den Port `AssetSource`. | [Kapitel 22](22-symboltabellen.md) |
+| **AssetRef** | Verweis auf eine Datei, die im Arbeitsspeicher des Tabs liegt (`AssetStore`, nie serialisiert). Tool-zu-Tool-Aktionen reichen Dateien so weiter, ohne Bytes zu kopieren. | [Kapitel 26](26-dateien-bilder-teilergebnisse.md) |
 | **AssetSource** | Port des Kerns mit der Methode `loadString(path)`. Die App liest aus dem Bundle, der Server aus dem Dateisystem, Tests aus dem Speicher. | [Kapitel 22](22-symboltabellen.md) |
 
 ## B
@@ -40,8 +42,9 @@ Sprungmarken: [A](#a) · [B](#b) · [C](#c) · [D](#d) · [E](#e) · [F](#f) · 
 | Begriff | Erklärung | Kapitel |
 |---|---|---|
 | **CalcTool** | Tool-Art für eine Berechnung mit einem Ergebnis. Sie hat `run(model, ctx)` und liefert `FutureOr<Result<ToolOutput>>`, ist also synchron oder asynchron. Beispiel: Division. | [Kapitel 12](12-tool-modell.md) |
-| **Capability** | Fähigkeit des Geräts oder der Plattform (zum Beispiel Kamera). Ein Tool deklariert sie als Daten, und der Rahmen zeigt bei fehlender Fähigkeit eine Hinweiskarte, statt dass das Tool eine Plattformweiche enthält. Im Prototyp nicht gebaut. | [Kapitel 08](08-ui-tabs-menue.md) |
-| **ChangeNotifier** | Flutter-Klasse, die Hörer benachrichtigt (`notifyListeners()`). Im Prototyp erben `ToolForm`, `JobController`, `TabsController` und `FavoritesStore` davon. | [Kapitel 96](96-dart-flutter-referenz.md) |
+| **Capability** | Fähigkeit des Geräts oder der Plattform (Beispiele, unverifiziert: Dateisystem, Standort; Kamera und Mikrofon nutzt GC Wizard nicht). Ein Tool deklariert sie als Daten, und der Rahmen zeigt bei fehlender Fähigkeit eine Hinweiskarte, statt dass das Tool eine Plattformweiche enthält. Im Prototyp nicht gebaut. | [Kapitel 08](08-ui-tabs-menue.md) |
+| **ChangeNotifier** | Flutter-Klasse, die Hörer benachrichtigt (`notifyListeners()`). Im Prototyp erben `ToolForm`, `TabsController` und `FavoritesStore` davon (der Lauf liegt in `RunController`/`ToolSession`, ohne Flutter). | [Kapitel 96](96-dart-flutter-referenz.md) |
+| **checkpoint** | `await ctx.checkpoint()`: kooperativer Haltepunkt im Tool. Gibt dem Event-Loop alle ca. 8 ms Luft und wirft `RunCancelled`, wenn abgebrochen wurde. Synchroner Code ohne `checkpoint()` ist nicht unterbrechbar. | [Kapitel 45](45-jobs.md) |
 | **Choice** | Auswählbarer Wert mit stabiler `id` und Textschlüssel `labelKey`. Sie wird für Auswahlfelder, Familienmitglieder und Decoder benutzt. | [Kapitel 13](13-feldmodell.md) |
 | **Chunk** | Teildatei eines Web-Builds (JavaScript), die erst bei Bedarf geladen wird. Jedes Tool-Modul und jede Sprache der Texte ist ein eigener Chunk, weil sie per `deferred` importiert werden. | [Kapitel 15](15-generator.md) |
 | **Clean Architecture** | Schichtenmodell, bei dem Abhängigkeiten nur nach innen zeigen: Kern mit Logik, außen Oberfläche und Plattform. Im Projekt eine Leitplanke, kein Dogma. | [Kapitel 16](16-architektur-qualitaet.md) |
@@ -78,6 +81,7 @@ Sprungmarken: [A](#a) · [B](#b) · [C](#c) · [D](#d) · [E](#e) · [F](#f) · 
 | **FieldKind** | `sealed class` der Feldarten (`TextFieldKind`, `IntegerFieldKind`, `DecimalFieldKind`, `FlagFieldKind`, `ChoiceFieldKind`, `MultiFieldKind`, `CoordinateFieldKind`, `UnitFieldKind`, `AlphabetFieldKind`). Sie bestimmt Prüfung, Widget und Schema. | [Kapitel 13](13-feldmodell.md) |
 | **FieldSpec** | Beschreibung eines Eingabefeldes als Daten: `id`, `labelKey`, `kind` und `defaultValue`. Ein Tool beschreibt seine Eingaben so, statt sie selbst zu prüfen. | [Kapitel 13](13-feldmodell.md) |
 | **FieldValues** | Geprüfte, typisierte Eingabewerte, die nur der Kern erzeugt. Getter wie `text`, `integer`, `decimal`, `flag`, `choice`, `mode` liefern den Wert ohne weitere Typprüfung. | [Kapitel 13](13-feldmodell.md) |
+| **FilePickerPort** | Port der App zum Auswählen von Dateien. Im Prototyp nicht verdrahtet (`UnwiredFilePicker`); Tests nutzen `FakeFilePicker`. | [Kapitel 26](26-dateien-bilder-teilergebnisse.md) |
 | **Flavor** | Build-Variante mit eigener App-ID und eigenem Namen: Normal, Gold, Nightly. Android nutzt Product Flavors, der Code liest `appFlavor`. Die Varianten unterscheiden sich per Konfiguration, nicht per Code. | [Kapitel 70](70-varianten.md) |
 | **FormBody** | Regelfall der Oberfläche: Felder untereinander und darunter das Ergebnis. `FormBody(fields)` ist die einfachste `ToolBody`-Variante. | [Kapitel 12](12-tool-modell.md) |
 | **FutureOr** | Dart-Typ für „entweder ein Wert oder ein `Future` davon“. `CalcTool.run` nutzt ihn, damit Tools synchron oder asynchron sein dürfen. | [Kapitel 96](96-dart-flutter-referenz.md) |
@@ -103,9 +107,9 @@ Sprungmarken: [A](#a) · [B](#b) · [C](#c) · [D](#d) · [E](#e) · [F](#f) · 
 
 | Begriff | Erklärung | Kapitel |
 |---|---|---|
-| **Job** | Langer Lauf eines Tools mit Fortschritt und Abbruch. Er wird als `Stream<JobEvent>` modelliert, nicht als Funktion mit Rückgabewert. | [Kapitel 45](45-jobs.md) |
-| **JobEvent** | Ereignis eines Jobs: `JobProgress`, `JobPartial`, `JobDone`, `JobFailed`. Die Klasse ist `sealed`, ein `switch` muss alle vier behandeln. Abbruch ist kein Fehler. | [Kapitel 45](45-jobs.md) |
-| **JobTool** | Tool-Art für lange Läufe. Sie hat `runJob(model, ctx)` und liefert einen `Stream<JobEvent>`. Abbrechen heißt, das Abo zu beenden. Beispiel: der langsame Zähler. | [Kapitel 45](45-jobs.md) |
+| **Job** | Nur noch ein **Server-Begriff**: Ein Lauf, der länger als `GCW_RUN_SYNC_MS` (500 ms) dauert, bekommt `202` und wird unter `GET /jobs/<id>` abrufbar. Es gibt keine Job-Tool-Art mehr; jedes Tool hat denselben `run`. | [Kapitel 45](45-jobs.md) |
+| **JobEvent** | **Entfallen (R6)**, ersetzt durch `RunEvent` (`RunProgress`, `RunPartial`, `RunDone`, `RunError`). | [Kapitel 45](45-jobs.md) |
+| **JobTool** | **Entfallen (R6)**: Es gibt keine Tool-Art für lange Läufe. Ein langsames Tool ist ein `CalcTool` mit `async`, `ctx.progress` und `await ctx.checkpoint()` (Beispiel: der langsame Zähler). | [Kapitel 45](45-jobs.md) |
 
 ## K
 
@@ -119,7 +123,7 @@ Sprungmarken: [A](#a) · [B](#b) · [C](#c) · [D](#d) · [E](#e) · [F](#f) · 
 
 | Begriff | Erklärung | Kapitel |
 |---|---|---|
-| **latest wins** | Bei mehreren Läufen zählt nur das Ergebnis des neuesten. `JobController` merkt sich eine Lauf-ID und verwirft verspätete Ereignisse eines älteren Laufs. | [Kapitel 45](45-jobs.md) |
+| **latest wins** | Bei mehreren Läufen zählt nur das Ergebnis des neuesten. Der `RunController` merkt sich eine Lauf-ID und verwirft verspätete Ereignisse eines älteren Laufs. | [Kapitel 45](45-jobs.md) |
 | **Lazy Loading** | Code erst laden, wenn er gebraucht wird. Im Web geschieht das über `deferred`-Importe und Chunks. | [Kapitel 15](15-generator.md) |
 
 ## M
@@ -143,17 +147,24 @@ Sprungmarken: [A](#a) · [B](#b) · [C](#c) · [D](#d) · [E](#e) · [F](#f) · 
 |---|---|---|
 | **Objektkatalog** | Beschreibung aller Bausteine des UI-Kits (`Gcw*`) im UI-Handbuch, mit Namen, Zweck und Entstehungsplan. Er gehört zur UI-Quelle, nicht zu diesem Handbuch. | [Kapitel 55](55-ui.md) |
 | **OpenAPI** | Maschinenlesbare Beschreibung der REST-Schnittstelle. Der Server erzeugt sie aus den Tool-Definitionen (`/openapi.json`), das Eingabeschema je Tool aus den `FieldSpec`. | [Kapitel 65](65-server.md) |
+| **OpenToolAction** | Aktion eines Tools, die ein anderes Tool mit Werten öffnet („Tool zu Tool“). Ziele stehen als IDs in `ToolDefinition.opensTools`. | [Kapitel 35](35-navigation.md) |
 
 ## P
 
 | Begriff | Erklärung | Kapitel |
 |---|---|---|
 | **Pattern Matching** | Dart-3-Fähigkeit, Werte nach ihrer Form zu prüfen und gleichzeitig zu zerlegen (`case Ok(:final value)`). Zusammen mit `sealed` prüft der Compiler die Vollständigkeit. | [Kapitel 96](96-dart-flutter-referenz.md) |
-| **Port** | Schnittstelle des Kerns zur Außenwelt, als `abstract interface class` geschrieben (`KeyValueStore`, `AssetSource`, `SecretStore`). App und Server liefern die Adapter. | [Kapitel 10](10-architektur.md) |
+| **Port** | Schnittstelle des Kerns zur Außenwelt, als `abstract interface class` geschrieben (`KeyValueStore`, `AssetSource`). App und Server liefern die Adapter. | [Kapitel 10](10-architektur.md) |
 | **problem+json** | Standardformat für Fehler einer HTTP-Schnittstelle (`application/problem+json`). Der Server bildet `AppException` darauf ab, mit Status je Fehlerart. | [Kapitel 65](65-server.md) |
 | **Profil** | Auswahl auf der Willkommensseite: „Neu hier“ zeigt Erklärungen und Tipps, „Erfahren“ ist kompakter. Das Profil ändert die Darstellung, nicht die Menge der Tools. | [Kapitel 06](06-ui-start-listen.md) |
 | **Prototyp** | Lauffähige Anschauung unter `refactoring/arc/prototype/` mit den Paketen `gcw_core`, `gcw_app` und `gcw_server`. Er belegt die Architektur, ist aber keine Vorlage für das Aussehen. | [Kapitel 02](02-prototyp.md) |
 | **pumpTool** | Test-Hilfe, die eine Tool-Seite ohne Rahmen aufbaut. Ihr Gegenstück `pumpApp` baut die ganze App mit Rahmen und Tabs. | [Kapitel 60](60-tests.md) |
+
+## Q
+
+| Begriff | Erklärung | Kapitel |
+|---|---|---|
+| **qrMaxBytes** | Obergrenze (1.000 Bytes, ANNAHME A-42) für einen Teilen-Link, der noch als QR-Code taugt; `fitsQr` prüft sie im Kern. | [Kapitel 35](35-navigation.md) |
 
 ## R
 
@@ -164,34 +175,41 @@ Sprungmarken: [A](#a) · [B](#b) · [C](#c) · [D](#d) · [E](#e) · [F](#f) · 
 | **Renderer** | Funktion, die zu einer Feldart das passende Widget liefert (`buildField` mit einem `switch` über `FieldKind`). Eine neue Feldart bricht den Build, bis sie hier ergänzt ist. | [Kapitel 55](55-ui.md) |
 | **Reservierte Schlüssel** | Die Namen `member`, `mode`, `format` und `subtype` neben den Feld-IDs. Sie dürfen keine Feld-ID sein. | [Kapitel 13](13-feldmodell.md) |
 | **Result (Ok, Err)** | `sealed`-Rückgabetyp der Logik: `Ok(value)` oder `Err(AppException)`. Erwartete Fehler kommen so zurück, ohne Ausnahme und ohne stillen Standardwert. | [Kapitel 40](40-fehler.md) |
-| **RunContext** | Was ein Tool vom Host braucht: `pause()` (der Browser darf zeichnen) und `assets`. Keine Sprache, keine Oberfläche, kein Isolate. | [Kapitel 45](45-jobs.md) |
+| **retention** | Aufbewahrungsregel für Verlauf und App-Zwischenablage: reine Funktion `retentionDrops` im Kern, gesteuert von `keepDays`/`keepEntries`. | [Kapitel 30](30-zustand.md) |
+| **RunContext** | Was ein Tool vom Host braucht: `assets`, `catalogs`, `isCancelled`, `progress`, `progressIndeterminate`, `partial` und `checkpoint()` (der Browser darf zeichnen, Abbruch wird geprüft). Keine Sprache, keine Oberfläche, kein Isolate. | [Kapitel 45](45-jobs.md) |
+| **RunController** | Führt **einen** Lauf je Tab aus und hält den `RunState` (`idle`, `running`, `runningVisible`, `done`, `error`, `cancelled`). Nur der neueste Lauf schreibt; ein Tab-Wechsel bricht nichts ab, das Schließen schon. Im flutterfreien Kern. | [Kapitel 45](45-jobs.md) |
+| **RunMode** | `auto` (live rechnen, 250 ms Entprellung) oder `manual` (Berechnen-Knopf). Hinweis in `ToolDefinition.runMode`, keine Tool-Art; unter `auto` schaltet die Sitzung bei langsamen Läufen selbst auf `manual` und nie zurück. | [Kapitel 45](45-jobs.md) |
+| **RunPartial** | `RunEvent` mit einem Teilergebnis (`ctx.partial(output)`). Nur das letzte zählt; nach Ende, Abbruch oder Fehler verwirft die Oberfläche es. | [Kapitel 45](45-jobs.md) |
 
 ## S
 
 | Begriff | Erklärung | Kapitel |
 |---|---|---|
-| **sealed class** | Dart-Klasse mit fester Variantenliste in einer Datei. Ein `switch` darüber muss alle Varianten behandeln. `Result`, `JobEvent`, `FieldKind` und `ToolBody` sind so gebaut. | [Kapitel 96](96-dart-flutter-referenz.md) |
-| **SecretStore** | Port für geheime Werte (`read`, `write`, `delete`). Der Kern kennt kein Plugin, die App liefert den Adapter. Geheimnisse gehören nicht in Verlauf oder Tabs. | [Kapitel 30](30-zustand.md) |
-| **Server-Variante** | GUI-lose Ausführung des Kerns: REST-Aufruf, Logikfunktion, JSON-Antwort. Sie liegt in `gcw_server`, braucht nur `dart:io` und beweist, dass der Kern ohne Flutter läuft. | [Kapitel 65](65-server.md) |
-| **Sheet** | Ebene über der Seite. Auf `compact` ist es ein Bottom Sheet (von unten), auf `medium` und `expanded` ein Dialog oder Seitenpanel. Der Inhalt ist derselbe Baustein. | [Kapitel 07](07-ui-tool-seite.md) |
-| **Snapshot** | Kopie des Eingabestands. `ToolForm.snapshot()` liefert sie für Tab und Verlauf, `TabSnapshot` ist ein Eintrag des `TabsController` (ID, Tool, Werte). | [Kapitel 30](30-zustand.md) |
+| **sealed class** | Dart-Klasse mit fester Variantenliste in einer Datei. iin `switch` darüber muss alle Varianten behandeln. `Result`, `Jobivent`, `FieldKind` und `ToolBody` sind so gebaut. | [Kapitel 96](96-dart-flutter-referenz.md) |
+| **Server-Variante** | GUI-lose Ausführung des Kerns: RiST-Aufruf, Logikfunktion, JSON-Antwort. Sie liegt in `gcw_server`, braucht nur `dart:io` und beweist, dass der Kern ohne Flutter läuft. | [Kapitel 65](65-server.md) |
+| **Sheet** | ibene über der Seite. Auf `compact` ist es ein Bottom Sheet (von unten), auf `medium` und `expanded` ein Dialog oder Seitenpanel. Der Inhalt ist derselbe Baustein. | [Kapitel 07](07-ui-tool-seite.md) |
+| **Snapshot** | Kopie des iingabestands. `ToolForm.snapshot()` liefert sie für Tab und Verlauf, `TabSnapshot` ist ein iintrag des `TabsController` (ID, Tool, Werte). | [Kapitel 30](30-zustand.md) |
 | **Spike** | Kleiner Wegwerf-Versuch, der eine technische Frage klärt, bevor eine Entscheidung fällt. Beispiel: S-3 misst, was `deferred` im Web-Build bewirkt. Das Ergebnis steht in `spikes/<name>/README.md`. | [Kapitel 15](15-generator.md) |
-| **Stream** | Folge von Werten über die Zeit. Jobs liefern einen `Stream<JobEvent>`, erzeugt mit `async*` und `yield`. | [Kapitel 45](45-jobs.md) |
-| **Symboltabelle** | Nachschlagewerk mit Bildern oder Texten (zum Beispiel Flaggen). Sie ist ein Ordner mit Daten und Assets. Das Zielbild führt sie im Server als `omitted` (kein REST-Aufruf), der Prototyp bietet `flag_lookup` über den Asset-Port auch im Server an. | [Kapitel 22](22-symboltabellen.md) |
+| **Stream** | Folge von Werten über die Zeit. Jobs liefern einen `Stream<Jobivent>`, erzeugt mit `async*` und `yield`. | [Kapitel 45](45-jobs.md) |
+| **SymbolPainterBuilder** | Schnittstelle der App, die zu einer Symboltabelle die Zeichnung der Symbole liefert (`SymbolPaintRequest`). Wird, wie eigene Views, `deferred` geladen. | [Kapitel 25](25-views-und-maler.md) |
+| **Symboltabelle** | Nachschlagewerk mit Bildern oder Texten (zum Beispiel Flaggen). Sie ist ein Ordner mit Daten und Assets. Das Zielbild führt sie im Server als `omitted` (kein RiST-Aufruf), der Prototyp bietet `flag_lookup` über den Asset-Port auch im Server an. | [Kapitel 22](22-symboltabellen.md) |
 
 ## T
 
 | Begriff | Erklärung | Kapitel |
 |---|---|---|
 | **Tab** | Offenes Tool mit eigenem Eingabestand, das die App festhält, bis es geschlossen wird. Tabs überleben den Neustart. Ein Tab hat eine stabile ID. | [Kapitel 08](08-ui-tabs-menue.md) |
+| **TabPreview** | Vorschau eines Tabs im Tabs-Sheet (Titel, Eingabetext, Ergebnistext). Wird aus dem Snapshot berechnet und startet nie einen Lauf. | [Kapitel 08](08-ui-tabs-menue.md) |
 | **Theme / ThemeData** | Flutter-Objekt mit Farbrollen, Schriftstufen und Komponenten-Aussehen. Widgets lesen es mit `Theme.of(context)`. `buildTheme` ist die einzige Stelle mit Farbwerten. | [Kapitel 09](09-ui-design.md) |
 | **Tool-ID** | Stabiler Bezeichner (snake_case) eines Tools. Er steht in Links, Verlauf, Tabs und REST. Eine Umbenennung braucht einen Alias. | [Kapitel 30](30-zustand.md) |
 | **Tool-Ordner** | Ein Ordner `tools/<kategorie>/<tool_id>/` mit Definition, Logik, Modell, Texten und Assets. Ein neues Tool ist genau ein neuer Ordner, ohne Änderung an zentralen Dateien. | [Kapitel 20](20-neues-tool.md) |
 | **ToolBody** | `sealed class`, die die Oberfläche eines Tools als Daten beschreibt. Im Prototyp gibt es `FormBody` und `FamilyBody`, das Zielbild sieht weitere Varianten vor. | [Kapitel 12](12-tool-modell.md) |
-| **ToolDefinition** | Nur-Daten-Klasse eines Tools: `id`, `titleKey`, `category`, `body`, `codec`, `longRunning`, `server`, `keywords`, `groups`, `order`. Sie wird beim Start für Liste und Suche geladen, das Tool selbst erst beim Öffnen. | [Kapitel 12](12-tool-modell.md) |
+| **ToolDefinition** | Nur-Daten-Klasse eines Tools: `id`, `titleKey`, `category`, `body`, `codec`, `runMode`, `timeLimit`, `server`, `keywords`, `groups`, `order`. Sie wird beim Start für Liste und Suche geladen, das Tool selbst erst beim Öffnen. | [Kapitel 12](12-tool-modell.md) |
 | **ToolEntry** | Typgelöschter Adapter um ein `Tool<M>`. Seine Methode `runValues` prüft die Werte, baut das Modell und führt das Tool je nach Art aus. App und Server rufen nur diese Methode auf. | [Kapitel 12](12-tool-modell.md) |
 | **ToolForm** | Eingabezustand einer Tool-Seite in der App: Startwerte, Controller, Modus, `values()` und `snapshot()`. Er ist ein `ChangeNotifier` und ohne Widget testbar. | [Kapitel 07](07-ui-tool-seite.md) |
+| **ToolFrame** | Ein Eintrag im Tool-Stapel eines Tabs (Tool-ID, Werte). Tool zu Tool legt einen weiteren Frame an; „Zurück“ entfernt ihn. | [Kapitel 35](35-navigation.md) |
 | **ToolOutput** | `sealed`-Ergebnis eines Tools (zum Beispiel `TextOutput`, `NumberOutput`). UI und Server stellen dieselbe Form dar. | [Kapitel 12](12-tool-modell.md) |
+| **ToolSession** | Tab-Sitzung eines Tools: besitzt den `RunController`, die Werte, die Betriebsart (`RunMode`), die Entprellung und das Flag `stale`. | [Kapitel 45](45-jobs.md) |
 | **Typ-Löschung** | Das statische Vergessen eines Typarguments. Die Liste `toolEntries` enthält Tools mit verschiedenen Modellen, und der Aufrufer sieht nur `ToolEntry`. In Dart bleiben Typargumente zur Laufzeit erhalten. | [Kapitel 96](96-dart-flutter-referenz.md) |
 
 ## U
@@ -206,8 +224,9 @@ Sprungmarken: [A](#a) · [B](#b) · [C](#c) · [D](#d) · [E](#e) · [F](#f) · 
 | Begriff | Erklärung | Kapitel |
 |---|---|---|
 | **validateValues** | Zentrale Prüfung des Kerns. Sie vergleicht Rohwerte mit den `FieldSpec` und liefert `FieldValues` oder genau einen Fehler mit dem Feldnamen. | [Kapitel 13](13-feldmodell.md) |
-| **Verlauf** | Liste der letzten Läufe mit Zusammenfassung und Werten. Ein Eintrag entsteht beim Verlassen eines Tools, nicht bei jeder Eingabe. | [Kapitel 07](07-ui-tool-seite.md) |
-| **Vorschau** | Ein Tool, das ohne Tab geöffnet ist. Ein Tab entsteht erst durch „In neuen Tab kopieren“. Die Vorschau wird beim Verlassen verworfen. | [Kapitel 08](08-ui-tabs-menue.md) |
+| **keepDays / keepEntries** | Zwei Einstellungen je Bereich (Verlauf, App-Zwischenablage): Einträge älter als X Tage bzw. jenseits der neuesten Y Einträge werden beim App-Start und nach einer Änderung entfernt; `0` = aus. Standard (Annahme): Verlauf 30 Tage / 0, Zwischenablage 7 Tage / 0. Tabs werden nie aufgeräumt. | [Kapitel 30](30-zustand.md), [STATE-041](../../spec/03-zustand.md) |
+| **Verlauf** | Liste der letzten Läufe mit Zusammenfassung und Werten. iin iintrag entsteht beim Verlassen eines Tools, nicht bei jeder iingabe. | [Kapitel 07](07-ui-tool-seite.md) |
+| **Vorschau** | iin Tool, das ohne Tab geöffnet ist. iin Tab entsteht erst durch „In neuen Tab kopieren“. Die Vorschau wird beim Verlassen verworfen. | [Kapitel 08](08-ui-tabs-menue.md) |
 
 ## W
 
@@ -216,6 +235,7 @@ Sprungmarken: [A](#a) · [B](#b) · [C](#c) · [D](#d) · [E](#e) · [F](#f) · 
 | **Wasm (WebAssembly)** | Binäres Format für Browser, ein Ziel des Flutter-Web-Builds. Der Wasm-Build bündelt `deferred`-Module in eine Datei, deshalb ist JavaScript das Primärziel für Lazy Loading. | [Kapitel 15](15-generator.md) |
 | **Werte-Map** | `Map<String, Object?>` mit den Rohwerten einer Tool-Seite, Schlüssel sind die Feld-IDs. Sie geht in `runValues`, in Tabs, in den Verlauf und in den REST-Aufruf. | [Kapitel 30](30-zustand.md) |
 | **Widget** | Unveränderliche Beschreibung eines Teils der Oberfläche in Flutter. Flutter baut daraus einen Baum und zeichnet ihn. | [Kapitel 96](96-dart-flutter-referenz.md) |
+| **WithCache** | `SharedPreferencesWithCache`: die neue API von `shared_preferences`, die alle Werte im Speicher hält (schnelles Lesen); Basis des Adapters `PrefsKeyValueStore`. | [Kapitel 30](30-zustand.md) |
 | **Workspace** | Mehrere Dart-Pakete in einem Repository mit gemeinsamer Auflösung (`workspace:` in der `pubspec.yaml`). Der Prototyp hat drei. | [Kapitel 02](02-prototyp.md) |
 
 ## Z

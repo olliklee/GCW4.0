@@ -27,7 +27,7 @@ nichts anderes festlegt; jede Abweichung braucht eine Zeile in der ersten Tabell
 | DELTA-013 | Fensterklassen | UI-Spec `WindowClass` | UI-002 (600/1100 dp) | **übernommen** |
 | DELTA-014 | Prototyp-Vorrang | D18 | Q-01: Optik → Prototyp, Unterbau → Spec | **präzisiert** |
 | DELTA-018 | Unterseiten | TL-67 (`ToolSubRoute`, `/tool/<id>/…`) | NAV-002/019, TOOL-027: View/Route am Elterntool | **übernommen/ergänzt** |
-| DELTA-019 | Job-Modell | ERR-77–88 (`JobSink`, `ToolJobController`, inline, Linear, idle, latest wins, 30 s) | ADR-0034: Logik = `Stream<JobEvent>`, Abbruch = `cancel()`; UI-Verhalten **aus der UI-Spec übernommen** (JOB-012…015) | **übernommen, Mechanik ersetzt** |
+| DELTA-019 | Job-Modell | ERR-77–88 (`JobSink`, `ToolJobController`, inline, Linear, idle, latest wins, 30 s) | ADR-0034: Logik = `Stream<JobEvent>`, Abbruch = `cancel()`; UI-Verhalten **aus der UI-Spec übernommen** (JOB-012…015) | **übernommen, Mechanik ersetzt** (seit R6 durch DELTA-038/ADR-0044 überholt) |
 | DELTA-020 | Symboltabellen-Ausgabe | Bilder in der UI | Server: nicht exponiert (ADR-0030), UI-only | **präzisiert** |
 | DELTA-021 | Mehrsprachigkeit | D1/R4/Crowdin, 17 Locales | ADR-0032: aktuelle Locale + Englisch, Rest deferred; manuelle Sprachwahl | **präzisiert** |
 | DELTA-022 | Body-Modell | nur `FormBody`/`CustomBody` | ADR-0033: sechs Daten-Bodies + `CustomBody` ≤ 15 | **erweitert** |
@@ -41,11 +41,15 @@ nichts anderes festlegt; jede Abweichung braucht eine Zeile in der ersten Tabell
 | DELTA-030 | Fehlerzustand der Tool-Seite | `ToolErrorState` | `AppException` + `GcwErrorView`; kein eigener Zustandstyp | **ersetzt** |
 | DELTA-031 | Familienmitglieder | ui:TL-39/40: eigenes Mitglied = eigener Eintrag mit ID | `memberId` ohne Registry-Eintrag; Deeplink/Persistenz `<familie>/<member>`; alte IDs als Aliase | **abweichend** (weniger Einträge, gleiche Adressierbarkeit) |
 | DELTA-032 | Feldarten | FW-9: `text, integer, decimal, flag, choice, pick, dateTime, stringList, keyValues` | `TextFieldKind`, `IntegerFieldKind`, `DecimalFieldKind`, `FlagFieldKind`, `ChoiceFieldKind` (deckt `choice` und `pick`), `MultiFieldKind`, `CoordinateFieldKind`, `UnitFieldKind`, `AlphabetFieldKind`; `dateTime`, `stringList`, `keyValues` folgen mit dem ersten Tool, das sie braucht (A-24) | **abweichend** (gleiche Widgets, sealed statt Enum, zwei Arten mehr) |
-| DELTA-033 | Ziele im Rahmen | APP-1: Start, Tools, Favoriten, Tabs | Prototyp: dieselben vier Ziele; Suche liegt auf der Startseite, Kategorie- und Gruppenseiten sind auf der Tools-Seite Abschnitte | **reduziert** (nur Prototyp) |
+| DELTA-033 | Ziele im Rahmen | APP-1: Start, Tools, Favoriten, Tabs | Prototyp: dieselben vier Ziele plus „Menü“ als fünftes (NAV-033); Suche liegt auf der Startseite, Kategorie- und Gruppenseiten sind auf der Tools-Seite Abschnitte | **reduziert** (nur Prototyp) |
 | DELTA-034 | Ungültige Werte aus Links | ui:FW-12: ungültiger Wert fällt still auf den Standard zurück | Der Wert bleibt sichtbar im Feld, der Kern meldet den Feldfehler (TOOL-041, ERR-004) | **abweichend** (kein stiller Default, Q1) |
 | DELTA-035 | Ort der Fachwidgets | ui:Katalog 48: `lib/tools/_shared/` | Karte, Tabelle, Painter als Bausteine im `ui_kit` (COMP-*, ADR-0013–0015); tool-spezifische Fachwidgets in `tools/_shared/` | **präzisiert** |
 | DELTA-036 | Vertrauliche Felder | ui:Einstellung „Vertrauliche Felder im Verlauf“ (ui:06-zustand) | entfällt: es gibt keine vertraulichen Eingabefelder (Maintainer 2026-12-02); STATE-004/025, NAV-006 ENTFALLEN | **entfällt** |
 | DELTA-037 | Start und Tab-Wiederherstellung | ui:ST-113 (`restore_tabs`), ui:APP-167 („Beim Start“) | STATE-036 | **übernommen** |
+| DELTA-038 | Job-Modell [R6-S3] | ui:ERR-77–88 (`JobSink`, `ToolJobController`, inline, Linear) | ADR-0044: ein Lauf-Vertrag für jedes Tool, `GcwRunArea`, Tab-Wechsel bricht nicht ab (RUN-001–030); ersetzt die Mechanik aus DELTA-019, das UI-Verhalten (inline, Linear, „latest wins“) bleibt | **ersetzt/präzisiert** |
+| DELTA-039 | Tabs-Ziel [R6-S3] | ui:APP-5 (Tabs als Seite, laut Prototyp-Kommentar `destination_pages.dart`) | NAV-020–022: Bottom-Sheet über der aktuellen Ansicht, feste Kopfzeile, „Neuer Tab“ öffnet „Alle Tools“ | **abweichend (Maintainer R6)** |
+| DELTA-040 | „In Tool öffnen“ [R6-S3] | ui:`GcwOpenInTarget(toolId, label)` (42-katalog-ausgabe) legt die Aktion fest, **nicht** das Ziel (Tab oder Stapel; unverifiziert) | NAV-023–030: Unter-Navigation im selben Tab (Stapel), „in neuem Tab öffnen“ kopiert nur das Kind | **ergänzt** |
+| DELTA-041 | Ergebnis kopieren [R6-S3] | ui:`GcwResult` (Kopieren/Teilen des Ergebnisses; Rundung nicht geregelt, unverifiziert) | OUT-001–003: Kopierwert exakt, Anzeigewert getrennt | **ergänzt** |
 
 ## 2. Regeln
 

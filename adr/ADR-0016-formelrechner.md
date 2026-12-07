@@ -44,7 +44,7 @@ Not neu erfinden.
 - **Renderer** bleibt UI; das Bild ist kein Server-Ergebnis (Server liefert Werte/Text).
 - **Persistenz**: Gruppen/Formeln/Werte werden typisiert (ADR-0004), inklusive Migration.
 - **`math_expressions`**: Wenn der eigene Parser reicht, entfällt eine Abhängigkeit; sonst Wrapper.
-- **Performance**: Große Formelsätze und Interpolationen brauchen Limits (Zeit/Ergebnisgröße).
+- **Performance**: Große Formelsätze und Interpolationen sind zeitaufwendig; es gibt keine Größenlimits (ADR-0043), nur das Zeitlimit der Jobs (ADR-0034).
 
 ## Umkehrbarkeit / Überprüfen, wenn
 

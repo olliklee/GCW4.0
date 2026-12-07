@@ -74,14 +74,14 @@ Das UI-Handbuch (eingebettet unter [UI-Handbuch: Start](ui/00-start.html)) hat K
 
 **Was die Architektur präzisiert.** Drei Mechanismen:
 
-- **Die Tab-Logik liegt in einem eigenen Controller außerhalb des Widget-Baums** ([STATE-032](../../spec/03-zustand.md)). Im UI-Handbuch heißt er `TabsController` mit `TabsScope`; im Prototyp ist es [`tabs_controller.dart`](../../prototype/packages/gcw_app/lib/src/tabs_controller.dart) (`ChangeNotifier`, Vorschau getrennt von Tabs). Ein Tab wird über seine **stabile ID** angesprochen, nie über einen Listenindex ([STATE-033](../../spec/03-zustand.md)); dafür gibt es den Regressionstest `tabs_close_regression_test.dart`.
+- **Die Tab-Logik liegt in einem eigenen Controller außerhalb des Widget-Baums** ([STATE-032](../../spec/03-zustand.md)). Im UI-Handbuch heißt er `TabsController` mit `TabsScope`; im Prototyp ist es [`tabs_controller.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/tabs_controller.dart) (`ChangeNotifier`, Vorschau getrennt von Tabs). Ein Tab wird über seine **stabile ID** angesprochen, nie über einen Listenindex ([STATE-033](../../spec/03-zustand.md)); dafür gibt es den Regressionstest `tabs_close_regression_test.dart`.
 - **Werte an ein anderes Tool** übergibt ein typisierter `ToolHandoff(toolId, fields)` statt `ToolLink` und `ToolHost.extra` ([DELTA-026](../../spec/13-ui-delta.md), [UIX-APP-021](../../spec/ui/22-rahmen.md)). Ein „extra“-Sack aus beliebigen Objekten ist nicht serialisierbar und damit für Server und Neustart unbrauchbar.
 - **Lazy-Loading** gilt nicht „nur im Web“, sondern für alle Tool-Module über `deferred`-Importe, die ausschließlich der Generator schreibt ([NAV-015](../../spec/04-navigation.md), [TOOL-040](../../spec/02-tool.md)). Das ist die Voraussetzung dafür, dass keine Datei alle Tools kennt ([T2](../../anforderungen.md)).
 
 **Im Prototyp.** `TabsController` (Vorschau, Tabs per ID, `closeTab`, `leaveTool`), Speicherung unter `v1/tabs/…`, ein Neustarttest („Tab überlebt einen Neustart“ in `app_test.dart`). **Nicht vorhanden:** Teilen-Sheet, QR-Code, Zwischenablage-Seite.
 
 !shots[ui](tabs-handy "Zielbild: die Tabs-Seite mit Vorschau und offenen Tabs"; sheet-teilen-link-handy "Zielbild: Teilen als Link, die Eingaben stehen in der Adresse")
-!shots[proto](proto-tabs-page "Prototyp: Tabs-Seite mit zwei Tabs und Schließen-Knöpfen"; proto-tabs-compact "Prototyp: geöffneter Tab auf dem Handy mit Zurück-Pfeil, Stern und Schließen")
+!shots[proto](proto-tabs-sheet "Prototyp: Tabs-Sheet mit zwei Tabs und Schließen-Knöpfen"; proto-tabs-compact "Prototyp: geöffneter Tab auf dem Handy mit Zurück-Pfeil, Stern und Schließen")
 
 ### 3.2 Konzepte Rahmen (UI-Handbuch 11): Fehler, Profile, Listen, Sprachen, Registry, Speicher
 
@@ -89,9 +89,9 @@ Dieses Kapitel des UI-Handbuchs hat sechs Teile, und die Urteile unterscheiden s
 
 | Teil im UI-Handbuch | Urteil | Was in der Architektur gilt |
 |---|---|---|
-| 8 Fehlerbehandlung: `AppException`, `Result`, `ErrorBoundary`, `ErrorCenter` | übernommen | [ERR-001 bis 009](../../spec/06-fehler.md); `AppException` mit `code`, `fields`, Art; der Rahmen entscheidet über die Anzeige |
+| 8 Fehlerbehandlung: `AppException`, `Result`, `ErrorBoundary`, `ErrorCenter` | übernommen (Zielbild; `ErrorBoundary` und `ErrorCenter` sind im Prototyp nicht gebaut) | [ERR-001 bis 009](../../spec/06-fehler.md); `AppException` mit `code`, `fields`, Art; der Rahmen entscheidet über die Anzeige |
 | 8 `ToolErrorState` | **ersetzt** | [DELTA-030](../../spec/13-ui-delta.md): `AppException` und `GcwErrorView`, kein eigener Zustandstyp |
-| 8 `ToolJobController`, `JobSink` | **Mechanik ersetzt** | [DELTA-019](../../spec/13-ui-delta.md): Logik liefert `Stream<JobEvent>`, Abbruch ist `cancel()` ([ADR-0034](../../adr/ADR-0034-job-stream.md)); das **UI-Verhalten** (inline, Fortschritt, Abbruch) bleibt |
+| 8 `ToolJobController`, `JobSink` | **Mechanik ersetzt** | [DELTA-019](../../spec/13-ui-delta.md): Logik liefert `Stream<RunEvent>`, Abbruch ist `cancel()` ([ADR-0044](../../adr/ADR-0044-einheitlicher-lauf-vertrag.md), ersetzt ADR-0034); das **UI-Verhalten** (inline, Fortschritt, Abbruch) bleibt |
 | 9 Profile, Startseite | übernommen | [UIX-APP-005 bis 007](../../spec/ui/22-rahmen.md), [UIX-SCR-001, 010](../../spec/ui/23-bildschirme.md) |
 | 10 Listen, Suche, Favoriten | präzisiert | [UIX-APP-009/010](../../spec/ui/22-rahmen.md), [STATE-034](../../spec/03-zustand.md); Suchbegriffe sind ARB-Schlüssel ([DELTA-003](../../spec/13-ui-delta.md)) |
 | 11 Sprachen, Texte | **ersetzt** (Mechanik) | [DELTA-010](../../spec/13-ui-delta.md), [DELTA-004](../../spec/13-ui-delta.md), [DELTA-021](../../spec/13-ui-delta.md): Katalog je Locale statt `gen-l10n`; Fehlertexte über Katalog-Lookup ([DELTA-002](../../spec/13-ui-delta.md)) |
@@ -100,7 +100,7 @@ Dieses Kapitel des UI-Handbuchs hat sechs Teile, und die Urteile unterscheiden s
 
 Zwei dieser Punkte lohnen eine Erklärung, weil sie im Alltag auffallen.
 
-**Fehlertexte (DELTA-002).** Das UI-Handbuch sieht `messageKey` vor, der Text wird **nicht** nachgeschlagen. Die Architektur legt stattdessen fest, dass `AppException.code` ein stabiler Textschlüssel ist, den die UI über den Katalog (`tr(locale, code)`) in Text umsetzt ([ERR-003](../../spec/06-fehler.md), [ADR-0019](../../adr/ADR-0019-textkatalog.md)). Der Grund: Der **Server** liefert denselben Code als JSON und löst den Text über `Accept-Language` auf ([L10N-016](../../spec/07-i18n.md)); die Logik bleibt sprachfrei ([L10N-021](../../spec/07-i18n.md)). Im Prototyp sieht man das in [`result_view.dart`](../../prototype/packages/gcw_app/lib/src/result_view.dart): `tr(locale, error!.code)`; fehlt der Schlüssel, zeigt die UI den Code selbst, nie einen leeren Text.
+**Fehlertexte (DELTA-002).** Das UI-Handbuch sieht `messageKey` vor, der Text wird **nicht** nachgeschlagen. Die Architektur legt stattdessen fest, dass `AppException.code` ein stabiler Textschlüssel ist, den die UI über den Katalog (`tr(locale, code)`) in Text umsetzt ([ERR-003](../../spec/06-fehler.md), [ADR-0019](../../adr/ADR-0019-textkatalog.md)). Der Grund: Der **Server** liefert denselben Code als JSON und löst den Text über `Accept-Language` auf ([L10N-016](../../spec/07-i18n.md)); die Logik bleibt sprachfrei ([L10N-021](../../spec/07-i18n.md)). Im Prototyp sieht man das in [`result_view.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/result_view.dart): `tr(locale, error!.code)`; fehlt der Schlüssel, zeigt die UI den Code selbst, nie einen leeren Text.
 
 **Speicherschlüssel (DELTA-001).** Das UI-Handbuch nennt `gcw.v1.…` und einen Umschlag `{"v","t","d"}`. Die Architektur verlangt `v1/<bereich>/<id>` und `{"v","data"}` ([STATE-006, 008](../../spec/03-zustand.md)). Das ist reine Technik: Ob ein Schlüssel mit Punkt oder Schrägstrich geschrieben wird, sieht keine Nutzerin. Wichtig ist, dass ein Sammel-JSON aller Tools unzulässig bleibt ([STATE-007](../../spec/03-zustand.md)), das ist die Antwort auf „kein gigantisches JSON-File“ ([U2](../../anforderungen.md)).
 
@@ -122,7 +122,7 @@ Dieses Kapitel erklärt Flutter-Begriffe und legt dabei einige Technikentscheidu
 | Zustand teilen | `ChangeNotifier`, `ValueNotifier`, `InheritedNotifier`; `provider` gestrichen | **gleich** im App-Paket; im Kern kein `ChangeNotifier`/`ValueNotifier` | [STATE-018](../../spec/03-zustand.md), [ARCH-002](../../spec/18-architekturqualitaet.md), DELTA-025 |
 | Routing | `go_router` | **gleich**, nur im Ordner `app/` | [NAV-001](../../spec/04-navigation.md) |
 | Texte | `gen-l10n` und ARB | **anders**: Generator erzeugt je Locale einen reinen Dart-Katalog; ARB bleibt Austauschformat zu Crowdin | [DELTA-010](../../spec/13-ui-delta.md), [L10N-006, 026](../../spec/07-i18n.md) |
-| Lange Rechnungen | `compute` / Isolates, ohne Fortschritt | **anders**: `Stream<JobEvent>` mit Fortschritt und Abbruch | [DELTA-019](../../spec/13-ui-delta.md), [ADR-0034](../../adr/ADR-0034-job-stream.md) |
+| Lange Rechnungen | `compute` / Isolates, ohne Fortschritt | **anders**: ein `run` für jedes Tool, Fortschritt über `ctx.progress`, Abbruch über `ctx.checkpoint()` | [DELTA-019](../../spec/13-ui-delta.md), [ADR-0044](../../adr/ADR-0044-einheitlicher-lauf-vertrag.md) |
 | Web-Ziel | WebAssembly primär, JavaScript als Rückfall | **anders**: JavaScript primär (Code-Splitting), Wasm optional | [DELTA-028](../../spec/13-ui-delta.md), [BUILD-016](../../spec/09-build-server.md) |
 
 Der Web-Punkt verdient eine Erklärung, weil er auf [P4](../../anforderungen.md) („Web als schnelle Variante mit Lazy Loading“) zurückgeht. Das Aufteilen in einzelne Teile (Code-Splitting über `deferred`) ist im Web nur mit JavaScript-Ausgabe möglich; die Wasm-Ausgabe lädt als ein Block. Die UI-Spezifikation wollte Wasm primär, die Architektur dreht das um ([DELTA-028](../../spec/13-ui-delta.md), Entscheidung S-3). Das ist unabhängig vom Aussehen.
@@ -145,7 +145,7 @@ Das UI-Handbuch zeigt `GcwTextInput(field: m.input, label: …)`: ein Baustein, 
 
 **Urteil: übernommen.** Navigation, Willkommen, Startseite, Suche, Listen, Tool-Seite, Sheets, Tabs, Menü, Einstellungen, Zwischenablage: Das sichtbare Verhalten kommt aus der UI-Quelle, die Architektur-Regeln [UIX-APP-001 bis 022](../../spec/ui/22-rahmen.md) und [UIX-SCR-001 bis 012](../../spec/ui/23-bildschirme.md) wiederholen es als prüfbare Regeln. Drei Ergänzungen kommen aus der Architektur: [UIX-APP-019/020](../../spec/ui/22-rahmen.md) (Ladefehler mit „Erneut versuchen“ und Platzhalter während `deferred` lädt, wegen P4), [UIX-APP-021](../../spec/ui/22-rahmen.md) (typisiertes `ToolHandoff`) und [UIX-APP-022](../../spec/ui/22-rahmen.md) (Info-Sheet zeigt den REST-Pfad aus dem Server-Katalog, wegen P2). Die Fensterklassen sind [DELTA-013](../../spec/13-ui-delta.md) „übernommen“ ([UI-002](../../spec/05-ui.md)).
 
-**Im Prototyp** gibt es vier Ziele (Start, Tools, Favoriten, Tabs). Die Suche liegt auf der Startseite, Kategorien und Gruppen sind Abschnitte der Tools-Seite. Das ist die einzige bewusste Reduktion gegenüber der UI-Vorgabe ([DELTA-033](../../spec/13-ui-delta.md), „reduziert, nur Prototyp“). Der Prototyp zeigt nicht: Willkommensseite mit Profilen, Aktionsleiste, Teilen/QR, Zwischenablage, Sichern und Laden, Fähigkeiten (Capabilities).
+**Im Prototyp** gibt es fünf Ziele (Start, Tools, Favoriten, Tabs, Menü; das Menü als fünftes Ziel ist ein Experiment, NAV-033). Die Suche liegt auf der Startseite, Kategorien und Gruppen sind Abschnitte der Tools-Seite. Das ist die einzige bewusste Reduktion gegenüber der UI-Vorgabe ([DELTA-033](../../spec/13-ui-delta.md), „reduziert, nur Prototyp“). Der Prototyp zeigt nicht: Willkommensseite mit Profilen, Aktionsleiste, Teilen/QR, Zwischenablage, Sichern und Laden, Fähigkeiten (Capabilities).
 
 !shots[ui](willkommen-handy "Zielbild: Willkommen mit Profilwahl (im Prototyp nicht gebaut)"; suche-treffer-handy "Zielbild: Suche mit Treffern")
 !shots[proto](proto-nav-tools "Prototyp: das Ziel Tools mit Gruppen in fester Reihenfolge (T3)"; proto-favorites "Prototyp: Favoriten, eine gefilterte Liste aus derselben Quelle")
@@ -231,7 +231,7 @@ Die sechs Gruppen werden nun erklärt. Wo möglich, steht das Warum in einem Sat
 - **DELTA-022, Body-Modell.** Statt nur `FormBody` und `CustomBody` gibt es sechs Daten-Bodies und `CustomBody` (höchstens 15). Der Grund: Je mehr Tool-Arten als Daten beschreibbar sind, desto weniger Tool-Views gibt es, die ein Redesign anfassen müsste ([ADR-0033](../../adr/ADR-0033-body-varianten.md)).
 - **DELTA-029, Namen der Fachwidgets.** `GcwMapView` und `GcwPainterView` heißen im `ui_kit` `GcwMap` und `GcwPainter`; sie stehen dort, weil sie die Renderer der Bodies `MapBody` und `PainterBody` sind ([TOOL-032](../../spec/02-tool.md)).
 - **DELTA-030, Fehlerzustand.** Das UI-Handbuch kennt `ToolErrorState`; die Architektur braucht keinen eigenen Typ, weil `AppException` und `GcwErrorView` genügen ([ERR-001, 006](../../spec/06-fehler.md)).
-- **DELTA-034, ungültige Werte aus Links.** Die UI-Quelle ([FW-12](../../../ui/doc/spec/03-framework.md)) lässt einen ungültigen Wert still auf den Standard zurückfallen. Die Architektur **weicht ab** (kein stiller Default, [Q1](../../anforderungen.md)): Der Wert bleibt im Feld sichtbar, der Kern meldet den Feldfehler ([TOOL-041](../../spec/02-tool.md), [ERR-004](../../spec/06-fehler.md)).
+- **DELTA-034, ungültige Werte aus Links.** Die UI-Quelle ([FW-12](../../../ui/doc/spec/02-framework.md)) lässt einen ungültigen Wert still auf den Standard zurückfallen. Die Architektur **weicht ab** (kein stiller Default, [Q1](../../anforderungen.md)): Der Wert bleibt im Feld sichtbar, der Kern meldet den Feldfehler ([TOOL-041](../../spec/02-tool.md), [ERR-004](../../spec/06-fehler.md)).
 - **DELTA-035, Ort der Fachwidgets.** Siehe die Tabelle in Abschnitt 3: Bausteine im `ui_kit`, tool-spezifische Fachwidgets in `tools/_shared/`.
 - **DELTA-031, Familienmitglieder.** In der UI-Quelle ist ein Mitglied (zum Beispiel „Primzahlen“) ein eigener Registry-Eintrag mit ID. In der Architektur ist es eine `Choice` mit `memberId` innerhalb **einer** Familie. Deeplinks und Persistenz bleiben adressierbar (`<familie>/<member>`), die alten 185 IDs werden Aliase ([TOOL-034](../../spec/02-tool.md), [STATE-031](../../spec/03-zustand.md)). Der Gewinn: Eine neue Zahlenfolge ist eine Zeile Daten statt ein neuer Ordner ([T4](../../anforderungen.md)).
 - **DELTA-025 und DELTA-032** folgen in den nächsten zwei Abschnitten.
@@ -250,7 +250,7 @@ Diese Deltas gehören zu [P1](../../anforderungen.md), [P4](../../anforderungen.
 
 ### 4.5 Gruppe E: Tests, Fehlerbericht, Jobs (011, 012, 019)
 
-**DELTA-011** macht den Standardtestlauf klein (ein generischer Smoke-Test), damit er schnell bleibt; die volle Matrix läuft in der CI. **DELTA-012** präzisiert, dass der Fehlerbericht über einen `ReportSink` läuft, dessen Standard „tut nichts“ ist; nur die App darf nach Opt-in senden ([ERR-016](../../spec/06-fehler.md), [Q1](../../anforderungen.md)). **DELTA-019** ersetzt `JobSink` und `ToolJobController` durch `Stream<JobEvent>`; das **sichtbare** Verhalten (inline Fortschritt, „Abbrechen“, „letzte Anfrage gewinnt“, Zeitlimit) übernimmt die Architektur aus der UI-Quelle ([JOB-012 bis 015](../../spec/15-jobs.md)). Das ist das Muster aller Deltas: Das Verhalten bleibt, der Mechanismus wird so gewählt, dass er ohne Flutter funktioniert.
+**DELTA-011** macht den Standardtestlauf klein (ein generischer Smoke-Test), damit er schnell bleibt; die volle Matrix läuft in der CI. **DELTA-012** präzisiert, dass der Fehlerbericht über einen `ReportSink` läuft, dessen Standard „tut nichts“ ist; nur die App darf nach Opt-in senden ([ERR-016](../../spec/06-fehler.md), [Q1](../../anforderungen.md)). **DELTA-019** ersetzt `JobSink` und `ToolJobController` durch `Stream<RunEvent>` und den `RunController`; das **sichtbare** Verhalten (inline Fortschritt, „Abbrechen“, „letzte Anfrage gewinnt“, Zeitlimit) übernimmt die Architektur aus der UI-Quelle ([RUN-013 bis RUN-019](../../spec/19-lauf.md); die alten JOB-Regeln sind entfallen). Das ist das Muster aller Deltas: Das Verhalten bleibt, der Mechanismus wird so gewählt, dass er ohne Flutter funktioniert.
 
 ### 4.6 Gruppe F: Dokumente und Prozess (014, 023, 024, 027)
 
@@ -260,7 +260,7 @@ Diese vier Einträge verwalten die Beziehung der Dokumente selbst. **DELTA-014**
 
 ### 5.1 Was die UI-Quelle vorsieht
 
-Die UI-Spezifikation ([FW-11](../../../ui/doc/spec/03-framework.md)) definiert `ToolField<T>` als `ValueNotifier<T>` mit `id`, `defaultValue` und `meta`. Ein Tool-Modell deklariert seine Felder als Objekte, die sich selbst melden, wenn sich der Wert ändert, und die Bausteine des Katalogs binden sich mit `field: m.input` daran. Das ist ein verbreitetes und elegantes Muster, wenn man **nur eine App** baut: Die Felder sind der Zustand, die Widgets hören zu, der Rahmen speichert die Felder.
+Die UI-Spezifikation ([FW-11](../../../ui/doc/spec/02-framework.md)) definiert `ToolField<T>` als `ValueNotifier<T>` mit `id`, `defaultValue` und `meta`. Ein Tool-Modell deklariert seine Felder als Objekte, die sich selbst melden, wenn sich der Wert ändert, und die Bausteine des Katalogs binden sich mit `field: m.input` daran. Das ist ein verbreitetes und elegantes Muster, wenn man **nur eine App** baut: Die Felder sind der Zustand, die Widgets hören zu, der Rahmen speichert die Felder.
 
 ```dart
 // UI-Handbuch (40-objektkatalog.md): Felder als reaktive Objekte im Modell
@@ -306,7 +306,7 @@ flowchart TB
   end
 ```
 
-Im Kern steht nur Datenbeschreibung ([`fields.dart`](../../prototype/packages/gcw_core/lib/src/fields.dart)):
+Im Kern steht nur Datenbeschreibung ([`fields.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/fields.dart)):
 
 ```dart
 // gcw_core/lib/tools/math/divide/definition.dart
@@ -368,7 +368,7 @@ Wenn du im UI-Handbuch `field: m.input` liest, übersetze es so: Das Handbuch be
 
 ### 6.1 Was die UI-Quelle vorsieht
 
-[FW-9](../../../ui/doc/spec/03-framework.md) legt fest: `FieldKind` hat **genau** die Werte `text, integer, decimal, flag, choice, pick, dateTime, stringList, keyValues`, neue Werte nur am Ende. Das ist ein Dart-`enum`. Ein Enum ist einfach, hat aber zwei Schwächen. Es trägt keine Daten (Min und Max, Optionslisten müssten in `FieldMeta` daneben stehen), und ein `switch` darüber ist nur dann vollständig geprüft, wenn man dem Compiler jeden Fall nennt, ohne dass er neue Werte erzwingt.
+[FW-9](../../../ui/doc/spec/02-framework.md) legt fest: `FieldKind` hat **genau** die Werte `text, integer, decimal, flag, choice, pick, dateTime, stringList, keyValues`, neue Werte nur am Ende. Das ist ein Dart-`enum`. Ein Enum ist einfach, hat aber zwei Schwächen. Es trägt keine Daten (Min und Max, Optionslisten müssten in `FieldMeta` daneben stehen), und ein `switch` darüber ist nur dann vollständig geprüft, wenn man dem Compiler jeden Fall nennt, ohne dass er neue Werte erzwingt.
 
 ### 6.2 Was der Neubau daraus macht
 
@@ -438,12 +438,12 @@ Beim Abgleich der Quellen für dieses Kapitel sind einige Punkte aufgefallen, di
 
 | Nr. | Befund | Quellen |
 |---|---|---|
-| 1 | `STATE-002` und `STATE-003` sprechen von `ToolModel` mit `snapshot()`, `preview`, `resultPreview`, `isPristine`. Im Neubau hält `ToolForm` (App) den Eingabezustand und liefert `snapshot()`; ein `ToolModel` mit diesen Methoden gibt es im Prototyp nicht. Der Wortlaut ist veraltet gegenüber [UI-023](../../spec/05-ui.md) und ADR-0042. | [`spec/03-zustand.md`](../../spec/03-zustand.md) Zeilen 10 und 11, [`tool_form.dart`](../../prototype/packages/gcw_app/lib/src/tool_form.dart) |
-| 2 | Schlüssel der Eingaben: die UI-Quelle sagt `field:<id>` ([FW-122](../../../ui/doc/spec/03-framework.md)), der Prototyp und [TEST-006](../../spec/08-tests.md) nutzen seit der Korrektur dieselbe Schreibweise `field:<id>`. Kein Widerspruch mehr. | [`field_renderer.dart`](../../prototype/packages/gcw_app/lib/src/fields/field_renderer.dart) |
-| 3 | Ungültige Werte aus einem Link: Die UI-Quelle fällt auf den Standardwert zurück (`ToolLink.apply` mit `shift=abc` ergibt 3; [FW-12](../../../ui/doc/spec/03-framework.md): `fromJson` wirft nie). Die Architektur verbietet stille Korrekturen ([TOOL-041](../../spec/02-tool.md), [Q1](../../anforderungen.md)): ein ungültiger Wert bleibt Text, der Kern meldet den Feldfehler. Das ist ein **sichtbarer** Unterschied, aber kein Delta. | UI-Handbuch 10 (Teilen), [`deeplink.dart`](../../prototype/packages/gcw_app/lib/src/deeplink.dart) |
-| 4 | `tool_page.dart` verweist für die zwei Spalten ab 600 dp auf „FW-114“. FW-114 regelt aber nur die Zuständigkeit für die Navigation; die Spalten stehen in FW-116/117 (anders gemessen: Fensterbreite, zentriert, 1240 dp). | [`tool_page.dart`](../../prototype/packages/gcw_app/lib/src/tool_page.dart) Zeile 209 |
+| 1 | `STATE-002` und `STATE-003` sprechen von `ToolModel` mit `snapshot()`, `preview`, `resultPreview`, `isPristine`. Im Neubau hält `ToolForm` (App) den Eingabezustand und liefert `snapshot()`; ein `ToolModel` mit diesen Methoden gibt es im Prototyp nicht. Der Wortlaut ist veraltet gegenüber [UI-023](../../spec/05-ui.md) und ADR-0042. | [`spec/03-zustand.md`](../../spec/03-zustand.md) Zeilen 10 und 11, [`tool_form.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/tool_form.dart) |
+| 2 | Schlüssel der Eingaben: die UI-Quelle sagt `field:<id>` ([FW-122](../../../ui/doc/spec/02-framework.md)), der Prototyp und [TEST-006](../../spec/08-tests.md) nutzen seit der Korrektur dieselbe Schreibweise `field:<id>`. Kein Widerspruch mehr. | [`field_renderer.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/fields/field_renderer.dart) |
+| 3 | Ungültige Werte aus einem Link: Die UI-Quelle fällt auf den Standardwert zurück (`ToolLink.apply` mit `shift=abc` ergibt 3; [FW-12](../../../ui/doc/spec/02-framework.md): `fromJson` wirft nie). Die Architektur verbietet stille Korrekturen ([TOOL-041](../../spec/02-tool.md), [Q1](../../anforderungen.md)): ein ungültiger Wert bleibt Text, der Kern meldet den Feldfehler. Das ist ein **sichtbarer** Unterschied, aber kein Delta. | UI-Handbuch 10 (Teilen), [`deeplink.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/deeplink.dart) |
+| 4 | `tool_page.dart` verweist für die zwei Spalten ab 600 dp auf „FW-114“. FW-114 regelt aber nur die Zuständigkeit für die Navigation; die Spalten stehen in FW-116/117 (anders gemessen: Fensterbreite, zentriert, 1240 dp). | [`tool_page.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/tool_page.dart) Zeile 209 |
 | 5 | Wie eine `CustomBody`-View ihren Eingabezustand erhält (UI-Quelle: `ToolModel`; Neubau: `ToolForm`), steht in keiner Regel. Der Prototyp hat keinen `CustomBody`. | [UI-009, UI-019](../../spec/05-ui.md), [ADR-0033](../../adr/ADR-0033-body-varianten.md) |
-| 6 | Das UI-Handbuch (Seite 40) beschreibt die Bindung noch als `field: m.input` mit `ToolField`. Für den Neubau ist die Aussage nach DELTA-025 überholt, das UI-Handbuch ist aber nicht zu ändern (Rang 1). Der Hinweis gehört in [`ui-abgleich.md`](../../ui-abgleich.md). | [`40-objektkatalog.md`](../../../ui/doc/handbuch/src/40-objektkatalog.md) |
+| 6 | Das UI-Handbuch (Seite 40) beschreibt die Bindung noch als `field: m.input` mit `ToolField`. Für den Neubau ist die Aussage nach DELTA-025 überholt, das UI-Handbuch ist aber nicht zu ändern (Rang 1). Der Hinweis gehört in [`ui-abgleich.md`](../../ui-abgleich.md). | `40-objektkatalog.md` (UI-Handbuch, nicht mehr vorhanden) |
 | 7 | [`05-ui-ueberblick.md`](05-ui-ueberblick.md) (Abschnitt 8) nennt „Kapitel 57“ als „Katalog der Bausteine, UI-Tests“. Dieses Kapitel heißt anders und behandelt das Verhältnis UI-Quelle und Architektur; Katalog und Renderer stehen in Kapitel 55, UI-Tests in Kapitel 60. Die Zeile sollte angepasst werden. | [`05-ui-ueberblick.md`](05-ui-ueberblick.md) |
 | 8 | `nav.json` führt Kapitel 55 mit dem alten Titel „UI-Technik: Renderer, Theme, Fensterklassen“ und enthält Kapitel 57 und 09 noch nicht in dieser Fassung; die Reihenfolge ist vor dem Bau zu prüfen. | [`nav.json`](../nav.json) |
 
@@ -455,7 +455,7 @@ Beim Abgleich der Quellen für dieses Kapitel sind einige Punkte aufgefallen, di
 |---|---|
 | Geht es um Aussehen oder Verhalten? | UI-Spezifikation und Prototyp gelten ([DELTA-017](../../spec/13-ui-delta.md)) |
 | Geht es um eine Klasse, ein Feld, einen Mechanismus? | zuerst `spec/` der Architektur lesen, dann die UI-Technik |
-| Du stößt auf `ToolField`, `ToolModel`, `ToolHost`, `ToolErrorState`, `JobSink`? | UI-Quelle; im Neubau heißen die Gegenstücke `FieldSpec`/`ToolForm`, `Tool<M>`, App-Rahmen, `AppException`, `Stream<JobEvent>` |
+| Du stößt auf `ToolField`, `ToolModel`, `ToolHost`, `ToolErrorState`, `JobSink`? | UI-Quelle; im Neubau heißen die Gegenstücke `FieldSpec`/`ToolForm`, `Tool<M>`, App-Rahmen, `AppException`, `Stream<RunEvent>` |
 | Du willst eine Abweichung einführen? | zuerst Delta-Zeile ([DELTA-016](../../spec/13-ui-delta.md)), dann Code |
 | Du findest einen Widerspruch? | Abschnitt 7 und [`ui-abgleich.md`](../../ui-abgleich.md) |
 

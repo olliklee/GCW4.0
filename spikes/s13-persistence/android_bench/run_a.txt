@@ -1,0 +1,40 @@
+Launching lib\main.dart on sdk gphone64 x86 64 in debug mode...
+Running Gradle task 'assembleDebug'...                             55,1s
+√ Built build\app\outputs\flutter-apk\app-debug.apk
+Installing build\app\outputs\flutter-apk\app-debug.apk...        1.109ms
+D/FlutterJNI( 5345): Beginning load of flutter...
+D/FlutterJNI( 5345): flutter (null) was loaded normally!
+I/flutter ( 5345): [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(105)] Using the Impeller rendering backend (OpenGLES).
+D/FlutterRenderer( 5345): Width is zero. 0,0
+I/flutter ( 5345): RESULT|phase|1
+I/flutter ( 5345): RESULT|legacy.getInstance (leer)|224.507 ms
+I/flutter ( 5345): RESULT|--- legacy ---|
+D/FlutterRenderer( 5345): Width is zero. 0,0
+D/FlutterJNI( 5345): Sending viewport metrics to the engine.
+D/WindowLayoutComponentImpl( 5345): Register WindowLayoutInfoListener on Context=com.example.s13_android_bench.MainActivity@4791f1a, of which baseContext=android.app.ContextImpl@dd832d4
+D/FlutterJNI( 5345): Sending viewport metrics to the engine.
+I/de.gcw.s13bench( 5345): Compiler allocated 5042KB to compile void android.view.ViewRootImpl.performTraversals()
+Syncing files to device sdk gphone64 x86 64...                      94ms
+
+Flutter run key commands.
+r Hot reload. 
+R Hot restart.
+h List all available interactive commands.
+d Detach (terminate "flutter run" but leave application running).
+c Clear the screen
+q Quit (terminate the application on the device).
+
+A Dart VM Service on sdk gphone64 x86 64 is available at: http://127.0.0.1:61166/xoLcm7kbYSs=/
+The Flutter DevTools debugger and profiler on sdk gphone64 x86 64 is available at: http://127.0.0.1:61166/xoLcm7kbYSs=/devtools/?uri=ws://127.0.0.1:61166/xoLcm7kbYSs=/ws
+D/ProfileInstaller( 5345): Installing profile for de.gcw.s13bench
+I/flutter ( 5345): RESULT|legacy write N=1000|total 9308.664 ms, per op 9.309 ms (kumuliert)
+I/flutter ( 5345): RESULT|legacy add+reloadAll N=1000|31.841333333333335 ms (Mittel aus 3)
+I/flutter ( 5345): RESULT|legacy add ohne reload N=1000|10.73055 ms (Mittel aus 20)
+D/SharedPreferencesImpl( 5345): Time required to fsync /data/user/0/de.gcw.s13bench/shared_prefs/FlutterSharedPreferences.xml: [<1: 0, <2: 44, <4: 727, <8: 246, <16: 7, <32: 0, <64: 0, <128: 0, <256: 0, <512: 0, <1024: 0, <2048: 0, <4096: 0, <8192: 0, <16384: 0, >=16384: 0]
+D/SharedPreferencesImpl( 5345): Time required to fsync /data/user/0/de.gcw.s13bench/shared_prefs/FlutterSharedPreferences.xml: [<1: 0, <2: 44, <4: 850, <8: 1115, <16: 38, <32: 1, <64: 0, <128: 0, <256: 0, <512: 0, <1024: 0, <2048: 0, <4096: 0, <8192: 0, <16384: 0, >=16384: 0]
+D/SharedPreferencesImpl( 5345): Time required to fsync /data/user/0/de.gcw.s13bench/shared_prefs/FlutterSharedPreferences.xml: [<1: 0, <2: 44, <4: 852, <8: 1880, <16: 294, <32: 1, <64: 1, <128: 0, <256: 0, <512: 0, <1024: 0, <2048: 0, <4096: 0, <8192: 0, <16384: 0, >=16384: 0]
+D/SharedPreferencesImpl( 5345): Time required to fsync /data/user/0/de.gcw.s13bench/shared_prefs/FlutterSharedPreferences.xml: [<1: 0, <2: 44, <4: 852, <8: 2128, <16: 1070, <32: 1, <64: 1, <128: 0, <256: 0, <512: 0, <1024: 0, <2048: 0, <4096: 0, <8192: 0, <16384: 0, >=16384: 0]
+D/SharedPreferencesImpl( 5345): Time required to fsync /data/user/0/de.gcw.s13bench/shared_prefs/FlutterSharedPreferences.xml: [<1: 0, <2: 44, <4: 852, <8: 2164, <16: 1977, <32: 82, <64: 1, <128: 0, <256: 0, <512: 0, <1024: 0, <2048: 0, <4096: 0, <8192: 0, <16384: 0, >=16384: 0]
+D/SharedPreferencesImpl( 5345): Time required to fsync /data/user/0/de.gcw.s13bench/shared_prefs/FlutterSharedPreferences.xml: [<1: 0, <2: 44, <4: 852, <8: 2169, <16: 2829, <32: 249, <64: 1, <128: 0, <256: 0, <512: 0, <1024: 0, <2048: 0, <4096: 0, <8192: 0, <16384: 0, >=16384: 0]
+D/SharedPreferencesImpl( 5345): Time required to fsync /data/user/0/de.gcw.s13bench/shared_prefs/FlutterSharedPreferences.xml: [<1: 0, <2: 44, <4: 852, <8: 2169, <16: 3508, <32: 594, <64: 1, <128: 0, <256: 0, <512: 0, <1024: 0, <2048: 0, <4096: 0, <8192: 0, <16384: 0, >=16384: 0]
+Lost connection to device.

@@ -25,10 +25,17 @@ final class ToolForm extends ChangeNotifier {
     this.definition, {
     Map<String, Object?> initial = const {},
     String? defaultCoordinateFormat,
-  }) {
+    AssetStore? files,
+  }) : files = files ?? AssetStore() {
     for (final field in definition.body.fields) {
       final start = initial[field.id] ?? field.defaultValue;
       switch (field.kind) {
+        case FileFieldKind():
+          // Nur ein Verweis (NAV-029). Eine rohe `FileValue` (Test, Tool→Tool
+          // ohne Rahmen) wird sofort im Speicher des Tabs abgelegt.
+          _picked[field.id] = start is FileValue
+              ? this.files.put(start)
+              : AssetRef.tryParse(start);
         case TextFieldKind() ||
             IntegerFieldKind() ||
             DecimalFieldKind() ||
@@ -76,6 +83,9 @@ final class ToolForm extends ChangeNotifier {
   }
 
   final ToolDefinition definition;
+
+  /// Dateispeicher des Tabs (RAM, NAV-029). Gehört dem Tab, nicht dem Formular.
+  final AssetStore files;
   final Map<String, TextEditingController> _text = {};
   final Map<String, Object?> _picked = {};
 
@@ -111,6 +121,24 @@ final class ToolForm extends ChangeNotifier {
         _picked[other.id] = unitsFor(other).first.key;
       }
     }
+    notifyListeners();
+  }
+
+  /// Gewählte Datei eines `FileFieldKind` als Verweis (`null` = keine).
+  AssetRef? fileRef(String id) => _picked[id] as AssetRef?;
+
+  /// Es gibt einen Verweis, aber die Datei ist weg (Neustart, anderer Tab):
+  /// die UI sagt „Datei nicht mehr da“ (NAV-037), ohne Fehler-Dialog.
+  bool fileGone(String id) {
+    final ref = fileRef(id);
+    return ref != null && files.resolve(ref) == null;
+  }
+
+  /// Legt die Datei im Speicher des Tabs ab und merkt den Verweis; `null`
+  /// entfernt die Auswahl. Einzelne Dateien werden **nicht** freigegeben: Ein
+  /// Verweis kann schon in einem anderen Frame des Tabs stehen (NAV-036).
+  void setFile(FieldSpec field, FileValue? file) {
+    _picked[field.id] = file == null ? null : files.put(file);
     notifyListeners();
   }
 
@@ -157,15 +185,35 @@ final class ToolForm extends ChangeNotifier {
     };
   }
 
-  /// Stand für Tabs und Verlauf (STATE-003). Gleich [values]: Es gibt keine
-  /// vertraulichen Felder, die herausgefiltert werden müssten.
-  Map<String, Object?> snapshot() => values();
+  /// Stand für Tabs und Verlauf (STATE-003). Wie [values], nur stehen bei
+  /// Dateien die **Verweise** (`AssetRef`) statt der Bytes: Nichts davon
+  /// enthält den Dateiinhalt (NAV-029, NAV-035).
+  Map<String, Object?> snapshot() {
+    final out = values();
+    for (final field in definition.body.fields) {
+      if (field.kind is! FileFieldKind) continue;
+      final ref = fileRef(field.id);
+      ref == null ? out.remove(field.id) : out[field.id] = ref;
+    }
+    return out;
+  }
 
-  /// Gibt es etwas, das sich zu speichern lohnt?
-  bool get hasInput => _text.values.any((c) => c.text.isNotEmpty);
+  /// Gibt es etwas, das sich zu speichern bzw. zu rechnen lohnt? Eine Datei
+  /// zählt nur, solange sie noch da ist (sonst kein Lauf, kein Fehler).
+  bool get hasInput =>
+      _text.values.any((c) => c.text.isNotEmpty) ||
+      definition.body.fields.any(
+        (f) =>
+            f.kind is FileFieldKind && fileRef(f.id) != null && !fileGone(f.id),
+      );
 
   Object? _raw(FieldSpec field) {
     switch (field.kind) {
+      case FileFieldKind():
+        // Für den Lauf: die Datei selbst. Ist sie weg, bleibt der Verweis;
+        // der Kern meldet dann `error_file_gone` für genau dieses Feld.
+        final ref = fileRef(field.id);
+        return ref == null ? null : (files.resolve(ref) ?? ref);
       case TextFieldKind():
         return _text[field.id]!.text;
       case IntegerFieldKind() || DecimalFieldKind():

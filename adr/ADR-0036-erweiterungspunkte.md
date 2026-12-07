@@ -174,4 +174,4 @@ muss.
 
 Die drei Leitbeispiele decken die häufigen Fälle; weitere (Symboltabellen, irrationale Zahlen) folgen
 demselben Muster. Details und Prüfwege: [`spec/17-erweiterungen.md`](../spec/17-erweiterungen.md), Handbuchkapitel
-[`34-erweiterungen.md`](../handbuch/src/34-erweiterungen.md).
+[`34-erweiterungen.md`](../handbuch/src/58-erweiterungen.md).

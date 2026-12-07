@@ -53,5 +53,7 @@ A-06 (widerlegt durch S-3: JS ist Primärziel), D5 (Mapbox-Token offen). Keine n
 
 ## Nachtrag Runde 4.4 (Voll-Review)
 
-Der Mapbox-Token MUSS über Build-Konfiguration/Secret kommen, nicht im Repo oder Web-Bundle liegen;
-ohne Token bleibt OSM (BUILD-023).
+Der Mapbox-Token ist ein **öffentlicher** Client-Token und wird per Build-Konfiguration (`--dart-define`)
+einkompiliert; er wird nicht exportiert und nicht in den Einstellungen gespeichert. Es darf nur ein
+öffentlicher Token (`pk.`) einkompiliert werden, ein geheimer (`sk.`) nie. Ohne Token bleibt OSM
+(BUILD-023, ADR-0043).

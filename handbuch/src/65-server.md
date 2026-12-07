@@ -1,15 +1,15 @@
 # 65 · Server: derselbe Kern als REST-API
 Hinweis: KI-unterstützter Entwurf, nicht reviewt
 Status: Entwurf (Neubau nach Review R4) · Datum: 2026-12-02 · Betrifft: P2, Q1, T1
-Verbindlich: [`spec/09-build-server.md`](../../spec/09-build-server.md) (BUILD-006 bis BUILD-015, BUILD-022 bis BUILD-027), [`spec/15-jobs.md`](../../spec/15-jobs.md) (JOB-016 bis JOB-026), [`spec/06-fehler.md`](../../spec/06-fehler.md) (ERR-012, ERR-013), [ADR-0010](../../adr/ADR-0010-varianten-server.md), [ADR-0030](../../adr/ADR-0030-server-katalog.md), [ADR-0034](../../adr/ADR-0034-job-stream.md), [ADR-0042](../../adr/ADR-0042-feldmodell-tool-arten.md)
+Verbindlich: [`spec/09-build-server.md`](../../spec/09-build-server.md) (BUILD-006 bis BUILD-015, BUILD-022 bis BUILD-027), [`spec/19-lauf.md`](../../spec/19-lauf.md) (RUN-028 bis RUN-037; die alten JOB-Regeln sind entfallen), [`spec/06-fehler.md`](../../spec/06-fehler.md) (ERR-012, ERR-013), [ADR-0010](../../adr/ADR-0010-varianten-server.md), [ADR-0030](../../adr/ADR-0030-server-katalog.md), [ADR-0044](../../adr/ADR-0044-einheitlicher-lauf-vertrag.md), [ADR-0052](../../adr/ADR-0052-dateien-assetref-teilergebnisse.md), [ADR-0053](../../adr/ADR-0053-server-isolate.md), [ADR-0042](../../adr/ADR-0042-feldmodell-tool-arten.md)
 
 Dieses Kapitel zeigt, wie aus dem Kern von GC Wizard ohne Oberfläche ein Webdienst wird: Ein Programm nimmt eine
 HTTP-Anfrage mit JSON entgegen, ruft **dieselbe** Tool-Funktion auf wie die App und schickt das Ergebnis als JSON
 zurück. Du lernst die Endpunkte, das Format der Anfragen und Antworten, die Abbildung von Fehlern auf HTTP-Statuscodes,
-wie das OpenAPI-Dokument aus den Feldbeschreibungen entsteht, wie lange Tools als Job laufen und wie der Server ohne
+wie das OpenAPI-Dokument aus den Feldbeschreibungen entsteht, wie ein langer Lauf zum Job wird (`200` oder `202`) und wie der Server ohne
 globalen Zustand gebaut ist. Du kannst den Server starten, mit `Invoke-RestMethod` und `curl` ausprobieren und
 verstehst, warum ein neues Tool keine Zeile im Server braucht (Szenario 11). Der Kern steht in
-[Kapitel 12](12-tool-modell.md), Jobs in [Kapitel 45](45-jobs.md), Fehler in [Kapitel 40](40-fehler.md), Tests in
+[Kapitel 12](12-tool-modell.md), den Lauf-Vertrag in [Kapitel 45](45-jobs.md), das harte Beenden in [Kapitel 66](66-server-laeufe-beenden.md), Fehler in [Kapitel 40](40-fehler.md), Tests in
 [Kapitel 60](60-tests.md).
 
 ## 1. Wozu ein Server, und warum geht das überhaupt?
@@ -56,12 +56,12 @@ Der Server besteht aus sechs kleinen Dateien. Jede hat eine Aufgabe ([BUILD-027]
 
 | Datei | Aufgabe |
 |---|---|
-| [`bin/server.dart`](../../prototype/packages/gcw_server/bin/server.dart) | Einstiegspunkt: Port aus der Umgebung lesen, Server starten, Hinweis ausgeben. |
-| [`lib/server.dart`](../../prototype/packages/gcw_server/lib/server.dart) | `startServer` und `GcwApi`: Port binden, Route wählen, Tool aufrufen. |
-| [`lib/src/config.dart`](../../prototype/packages/gcw_server/lib/src/config.dart) | `ServerConfig`: Asset-Ordner, Job-Limit, Zeitlimits. |
-| [`lib/src/jobs.dart`](../../prototype/packages/gcw_server/lib/src/jobs.dart) | `JobRegistry`: lange Tools im Hintergrund, Status, Abbruch. |
-| [`lib/src/json.dart`](../../prototype/packages/gcw_server/lib/src/json.dart) | Ausgabe und Fehler in JSON; die **einzige** Stelle, die einen Fehler einem HTTP-Status zuordnet. |
-| [`lib/src/openapi.dart`](../../prototype/packages/gcw_server/lib/src/openapi.dart) | OpenAPI-Dokument aus den Tool-Definitionen. |
+| [`bin/server.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_server/bin/server.dart) | Einstiegspunkt: Port aus der Umgebung lesen, Server starten, Hinweis ausgeben. |
+| [`lib/server.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_server/lib/server.dart) | `startServer` und `GcwApi`: Port binden, Route wählen, Tool aufrufen. |
+| [`lib/src/config.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_server/lib/src/config.dart) | `ServerConfig`: Asset-Ordner, Job-Limit, Zeitlimits. |
+| [`lib/src/jobs.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_server/lib/src/jobs.dart) | `JobRegistry`: Läufe, die als Job weiterlaufen (`202`), Status, Abbruch, Isolate je Lauf. |
+| [`lib/src/json.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_server/lib/src/json.dart) | Ausgabe und Fehler in JSON; die **einzige** Stelle, die einen Fehler einem HTTP-Status zuordnet. |
+| [`lib/src/openapi.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_server/lib/src/openapi.dart) | OpenAPI-Dokument aus den Tool-Definitionen. |
 
 (Dazu kommt `lib/file_asset_source.dart`, der Dateisystem-Adapter für Assets, siehe Abschnitt 8.)
 
@@ -108,8 +108,9 @@ classDiagram
     +String assetRoot
     +int maxConcurrentJobs
     +Duration jobTtl
-    +Duration syncTimeout
+    +Duration runSyncWait
     +Duration jobTimeout
+    +bool useIsolate
   }
   class GcwApi {
     +handle(HttpRequest)
@@ -151,9 +152,7 @@ switch ((request.method, request.uri.pathSegments)) {
   case ('GET', ['tools', final id]):
     writeJson(response, HttpStatus.ok, _summary(_find(id).definition));
   case ('POST', ['tools', final id]):
-    await _runSync(request, _find(id));
-  case ('POST', ['tools', final id, 'jobs']):
-    await _startJob(request, _find(id));
+    await _run(request, _find(id)); // 200 oder 202 (RUN-028)
   case ('GET', ['jobs', final id]):
     writeJson(response, HttpStatus.ok, jobJson(_job(id)));
   case ('DELETE', ['jobs', final id]):
@@ -163,8 +162,8 @@ switch ((request.method, request.uri.pathSegments)) {
 }
 ```
 
-`final id` in einem Muster **bindet** den Pfadteil an eine Variable `id`. `['tools', final id, 'jobs']` passt nur
-auf genau drei Segmente. Jede Route ist eine Zeile, es gibt keine Router-Bibliothek und keine Tool-spezifische
+`final id` in einem Muster **bindet** den Pfadteil an eine Variable `id`. `['tools', final id]` passt nur
+auf genau zwei Segmente. Jede Route ist eine Zeile, es gibt keine Router-Bibliothek und keine Tool-spezifische
 Zeile. Der `default`-Zweig am Ende ist hier richtig, denn die Menge möglicher Pfade ist offen (die Regel
 [ARCH-015](../../spec/18-architekturqualitaet.md) verbietet `default` nur bei `switch` über `sealed`-Typen).
 
@@ -172,10 +171,9 @@ Zeile. Der `default`-Zweig am Ende ist hier richtig, denn die Menge möglicher P
 |---|---|---|
 | `GET /health` | Lebt der Server? | 200 `{"status":"ok"}` |
 | `GET /tools` | Liste der exponierten Tools | 200 `{"tools":[...]}` |
-| `GET /tools/<id>` | Kurzbeschreibung eines Tools (`id`, `titleKey`, `category`, `codec`, `longRunning`) | 200 |
-| `POST /tools/<id>` | Kurzes Tool ausführen | 200 mit Ausgabe |
-| `POST /tools/<id>/jobs` | Langes Tool als Job starten | 202 mit Job |
-| `GET /jobs/<id>` | Zustand eines Jobs | 200 |
+| `GET /tools/<id>` | Kurzbeschreibung eines Tools (`id`, `titleKey`, `category`, `codec`, `runMode`) | 200 |
+| `POST /tools/<id>` | Tool ausführen (jedes Tool, derselbe `run`) | 200 mit Ausgabe, oder 202 mit `id` und `statusUrl`, wenn der Lauf länger als `GCW_RUN_SYNC_MS` dauert |
+| `GET /jobs/<id>` | Zustand, Fortschritt, `partial`, bei Ende `output` | 200 |
 | `DELETE /jobs/<id>` | Job abbrechen | 200, wenn er lief, sonst 409 |
 | `GET /openapi.json` | Beschreibung der ganzen Schnittstelle | 200 |
 
@@ -310,7 +308,7 @@ Map<String, Object?> problemJson(AppException error) => {
 | `input` | 422 Unprocessable Content | Division durch 0, falscher Feldtyp, unbekanntes Feld |
 | `capability` | 400 | Gerät kann etwas nicht (im Server selten) |
 | `io` | 502 | fehlendes Asset |
-| `limit` | 504 | Zeitlimit eines kurzen Tools |
+| `limit` | 504 | Zeitlimit eines Laufs (30 s, RUN-019) |
 | `internal` | 500 | Programmfehler |
 
 Dazu kommen Fehler des **Protokolls**, die nicht aus einem Tool stammen und mit `writeProblem` entstehen:
@@ -319,8 +317,7 @@ Dazu kommen Fehler des **Protokolls**, die nicht aus einem Tool stammen und mit 
 |---|---|---|
 | 400 | `invalid_json` | Body ist kein JSON-Objekt |
 | 404 | `unknown_tool`, `unknown_job`, `not_found` | ID oder Pfad unbekannt, auch für `omitted`-Tools |
-| 409 | `use_job_endpoint` | langes Tool wurde synchron aufgerufen |
-| 409 | `not_a_job_tool` | kurzes Tool wurde als Job gestartet |
+| 413 | `payload_too_large` | Body größer als `GCW_MAX_BODY_BYTES` (ADR-0052) |
 | 409 | `not_running` | `DELETE` auf einen Job, der nicht mehr läuft |
 | 429 | `too_many_jobs` | Job-Limit erreicht (Header `Retry-After: 5`) |
 | 500 | `error_internal` | unerwartete Ausnahme, **ohne** Stacktrace und ohne Text der Ausnahme |
@@ -359,7 +356,7 @@ des Kerns wäre es verboten ([Kapitel 40](40-fehler.md)).
 
 ### 4.4 Der Ablauf eines Aufrufs
 ```mermaid
-%% caption: REST-Aufruf eines kurzen Tools. Der Server prüft nur das JSON, die Feldprüfung und die Rechnung macht der Kern.
+%% caption: REST-Aufruf eines Tools (hier Antwort `200`). Der Server prüft nur das JSON, die Feldprüfung und die Rechnung macht der Kern.
 sequenceDiagram
   participant C as Client
   participant H as GcwApi.handle
@@ -372,104 +369,61 @@ sequenceDiagram
   H->>H: Body lesen, kein JSON-Objekt gibt 400
   H->>R: runValues(Werte, RunContext)
   R->>R: validateValues, create, run
-  R-->>H: JobDone oder JobFailed
+  R-->>H: RunDone oder RunError
   H->>J: outputJson oder problemJson mit statusFor
   J-->>C: 200 JSON oder 422 problem+json
 ```
 
-## 5. Kurze Tools: synchron mit Zeitlimit
-Ein kurzes Tool antwortet direkt auf die Anfrage. `_runSync` lässt `runValues` laufen und wartet auf das erste
-Ereignis, das ein Ende ist (`JobDone` oder `JobFailed`). Ein Zeitlimit von standardmäßig 10 Sekunden schützt vor
-Tools, die hängen ([BUILD-012](../../spec/09-build-server.md)); es endet mit 504:
+## 5. Ein Endpunkt für jedes Tool: `200` oder `202`
+> **Änderung (Review R6):** Es gibt kein „kurzes“ und kein „langes“ Tool mehr. `_runSync`, `syncTimeout`, `GCW_TIMEOUT_MS` und der Endpunkt `POST /tools/<id>/jobs` sind entfallen. Jedes Tool hat denselben `run` ([Kapitel 45](45-jobs.md), [RUN-001](../../spec/19-lauf.md)); der Server entscheidet erst zur Laufzeit.
 
-```dart
-// packages/gcw_server/lib/server.dart (Ausschnitt aus _runSync)
-final event = await entry
-    .runValues(values, ctx)
-    .where((e) => e is JobDone || e is JobFailed)
-    .first
-    .timeout(_config.syncTimeout);
-switch (event) {
-  case JobDone(:final output):
-    writeJson(request.response, HttpStatus.ok, outputJson(output));
-  case JobFailed(:final error):
-    writeJson(request.response, statusFor(error), problemJson(error));
-  case JobProgress() || JobPartial():
-    break; // durch `where` ausgeschlossen
-}
-```
+`POST /tools/<id>` startet den Lauf und wartet höchstens `GCW_RUN_SYNC_MS` (Standard **500 ms**, [RUN-028](../../spec/19-lauf.md)):
 
-Der `switch` über die `sealed`-Klasse `JobEvent` kommt ohne `default` aus. Ein langes Tool darf **nicht** im Request
-laufen: Ruft jemand `POST /tools/slow_counter` auf, kommt 409 `use_job_endpoint`
-([JOB-016](../../spec/15-jobs.md)).
+| Der Lauf endet … | Antwort |
+|---|---|
+| innerhalb der Wartezeit | `200` mit dem Ergebnis (`{type, value}`) oder `422` usw. bei einem Fehler |
+| später | `202 Accepted` mit `{"id": "...", "state": "running", "statusUrl": "/jobs/<id>"}`; der Lauf geht als Job weiter |
+| nach 30 s (oder `timeLimit`) | der Lauf endet mit `limit/time` (`504`), der Job als `failed` |
 
-## 6. Lange Tools: Jobs
-Ein langes Tool (`longRunning: true`) rechnet vielleicht Minuten. Die Anfrage soll nicht so lange offen bleiben. Darum
-gibt es ein Zwei-Schritt-Muster: Der Client startet einen **Job** und bekommt sofort `202 Accepted` mit einer Job-ID.
-Danach fragt er den Zustand ab (`GET /jobs/<id>`) oder bricht ab (`DELETE /jobs/<id>`). Streaming per SSE ist
-ausdrücklich nicht vorgesehen ([BUILD-012](../../spec/09-build-server.md)). Die Tool-Seite der Jobs
-(`JobTool`, `Stream<JobEvent>`) erklärt [Kapitel 45](45-jobs.md); hier geht es um die Verwaltung im Server.
+Der Tool-Autor tut dafür nichts. Ein Client, der nie `202` sehen will, ruft bei einem langsamen Tool einfach den Job ab. Dass der Server den Lauf auch **hart** beenden kann, wenn das Tool nie anhält, liegt am eigenen **Isolate** je Lauf ([ADR-0053](../../adr/ADR-0053-server-isolate.md), [RUN-034](../../spec/19-lauf.md) bis [RUN-037](../../spec/19-lauf.md)); die Erklärung steht in [Kapitel 66](66-server-laeufe-beenden.md) und wird hier nicht wiederholt.
+
+## 6. Jobs: Zustand abfragen und abbrechen
+Wird ein Lauf zum Job, gibt es zwei weitere Aufrufe: `GET /jobs/<id>` (Zustand abfragen) und `DELETE /jobs/<id>` (abbrechen). Streaming per SSE ist ausdrücklich nicht vorgesehen ([BUILD-012](../../spec/09-build-server.md)).
 
 ```mermaid
 %% caption: Zustände eines Jobs im Server. Ein beendeter Job bleibt bis zum Ablauf der TTL abrufbar.
 stateDiagram-v2
   [*] --> running
-  running --> done: JobDone
-  running --> failed: JobFailed oder Zeitlimit
+  running --> done: RunDone
+  running --> failed: RunError oder Zeitlimit
   running --> cancelled: DELETE
   done --> [*]
   failed --> [*]
   cancelled --> [*]
 ```
 
-Die `JobRegistry` hält alle Jobs **im Arbeitsspeicher**. Beim Neustart sind sie weg; eine Datenbank wäre für die
-Anschauung zu viel (Annahme A-22). `start` prüft zuerst das Limit gleichzeitiger Jobs (Standard 2), legt dann den
-`Job` an und abonniert den Strom von `runValues`. Der Abbruch ist genau das Kündigen dieses Abonnements
-(`subscription.cancel()`), das Tool selbst braucht dafür keinen Code ([JOB-008](../../spec/15-jobs.md)):
+Die `JobRegistry` ([`jobs.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_server/lib/src/jobs.dart)) hält alle Jobs **im Arbeitsspeicher**. Beim Neustart sind sie weg; eine Datenbank wäre für die Anschauung zu viel (Annahme A-22). Gezählt gegen das Limit gleichzeitiger Jobs (`GCW_JOB_MAX`, Standard 2) wird nur ein **beförderter** Lauf, also einer, der schon `202` bekommen hat. Ist das Limit erreicht, gibt es `429` mit `Retry-After: 5`. Die Job-ID erzeugt `Random.secure()`. Beendete Jobs entfernt die Registry nach der TTL (`GCW_JOB_TTL_MS`, Standard 10 Minuten).
 
-```dart
-// packages/gcw_server/lib/src/jobs.dart
-StartResult start(ToolEntry entry, Map<String, Object?> values, RunContext ctx) {
-  _prune();
-  final running = _jobs.values.where((j) => j.state == JobState.running);
-  if (running.length >= _config.maxConcurrentJobs) return TooManyJobs();
-  final job = Job(_newId(), entry);
-  _jobs[job.id] = job;
-  job._subscription = entry
-      .runValues(values, ctx)
-      .listen(
-        (event) => _apply(job, event),
-        onError: (Object error) => _fail(job, const AppException('error_internal')),
-        cancelOnError: true,
-      );
-  // Sicherheitsnetz: Kein Job läuft ewig (JOB-024).
-  Timer(_config.jobTimeout, () { /* ... bricht ab und meldet limit/time */ });
-  return Started(job);
-}
-
-/// Bricht einen laufenden Job ab; `false`, wenn er nicht mehr läuft.
-Future<bool> cancel(Job job) async {
-  if (job.state != JobState.running) return false;
-  await job._subscription?.cancel();
-  job.state = JobState.cancelled;
-  return true;
-}
-```
-
-`StartResult` ist selbst eine `sealed`-Klasse mit den Fällen `Started` und `TooManyJobs`. Die Route wertet sie mit
-einem `switch` ohne `default` aus: `Started` ergibt `202`, `TooManyJobs` ergibt `429` mit `Retry-After: 5`. Die
-Job-ID erzeugt `Random.secure()`, damit sie nicht erratbar ist. Beendete Jobs entfernt `_prune` nach der TTL
-(Standard 10 Minuten), damit der Speicher nicht wächst. Nach 10 Minuten (`jobTimeout`, JOB-026) bricht ein Sicherheitsnetz den
-Job ab und meldet ihn als `failed` mit einem Limit-Fehler.
-
-Die JSON-Darstellung eines Jobs zeigt Zustand und Fortschritt, und je nach Zustand die Ausgabe oder das Problem:
+Die JSON-Darstellung eines Jobs:
 
 ```json
-{ "id": "…", "state": "running", "done": 1200000, "total": null }
+{ "id": "…", "state": "running", "done": 1200000, "total": null,
+  "partial": { "type": "number", "value": 1200000 } }
 ```
 
-Beim Start kommt zusätzlich `"statusUrl": "/jobs/<id>"` hinzu. Der zweite `DELETE` auf denselben Job liefert 409
-`not_running`, der Zustand bleibt unverändert ([TEST-024](../../spec/08-tests.md)).
+| Feld | Bedeutung |
+|---|---|
+| `state` | `running`, `done`, `failed`, `cancelled` |
+| `done`, `total` | Fortschritt aus `ctx.progress`; `total: null` heißt unbestimmt |
+| `partial` | letztes Teilergebnis (`ctx.partial`), **getrennt** von `output`; bleibt nach Abbruch, Fehler und Ende abrufbar ([RUN-033](../../spec/19-lauf.md)) |
+| `output` | nur bei `state: done` |
+
+Der zweite `DELETE` auf denselben Job liefert `409 not_running`, der Zustand bleibt unverändert ([TEST-024](../../spec/08-tests.md)).
+
+### 6.1 Tools, die nicht im Server sind, und Dateien
+- **`omitted`:** Tools mit `server: ServerExposure.omitted` sind nicht Teil der API. Symboltabellen-Tools (zum Beispiel `flag_lookup`) liefern eine Antwort `404`, wie ein unbekanntes Tool ([ADR-0030](../../adr/ADR-0030-server-katalog.md), [BODY-011](../../spec/20-ausgabe-body.md)); `GET /openapi.json` listet sie nicht.
+- **Dateien:** Datei-Eingaben und -Ausgaben gehen als **Base64** im JSON; die Größe begrenzen `GCW_MAX_BODY_BYTES` (Standard 2 MiB, Antwort `413`) und 1 MiB je Feld. Details, Beispiele und Grenzen: [Kapitel 26](26-dateien-bilder-teilergebnisse.md) ([ADR-0052](../../adr/ADR-0052-dateien-assetref-teilergebnisse.md)).
+- **Katalog:** `GcwApi(config, catalog: ...)` nimmt eine austauschbare Tool-Liste (Top-Level-Funktion `CatalogLoader`, Standard `productCatalog`). Das ist ein Test-Haken, damit ein Test Endlos-Tools prüfen kann, ohne das Produkt zu ändern ([Kapitel 66](66-server-laeufe-beenden.md)).
 
 ## 7. OpenAPI aus den Feldbeschreibungen
 
@@ -509,8 +463,7 @@ Compilerfehler, bis das Schema für sie festgelegt ist. Das `?min` ist ein Dart-
 Eintrag wird nur in die Map aufgenommen, wenn der Wert nicht `null` ist. `Pflicht` sind genau die Felder ohne
 `defaultValue` ([TOOL-043](../../spec/02-tool.md)). Das Eingabe-Schema setzt `additionalProperties: false`, spiegelt also
 die Regel, dass unbekannte Schlüssel ein Fehler sind ([TOOL-041](../../spec/02-tool.md)). Jede Tool-Route nennt ihre Fehlerantworten als `problem+json`
-(`400` und `422`, bei kurzen Tools zusätzlich `504`, bei Jobs `429`); lange Tools erscheinen nur unter `/tools/<id>/jobs` und dazu
-`/jobs/{id}`. Dass das stimmt, prüft der Test `OpenAPI beschreibt Eingabe, Ausgabe, Fehler und Jobs` in `api_test.dart`.
+(`400` und `422`, dazu `504`, bei `202`-Läufen `429`); die Antwort `202` und `/jobs/{id}` sind für jedes Tool beschrieben. Dass das stimmt, prüft der Test `OpenAPI beschreibt Eingabe, Ausgabe, Fehler und Jobs` in `api_test.dart`.
 
 Konsequenz für dich: Ein neues Tool mit Feldern erscheint **ohne weitere Arbeit** korrekt in der Beschreibung. Wer ein
 Feld umbenennt, ändert damit automatisch die Schnittstelle.
@@ -524,13 +477,14 @@ Umgebung liefert `ServerConfig.fromEnvironment()`:
 factory ServerConfig.fromEnvironment([Map<String, String>? environment]) {
   final env = environment ?? Platform.environment;
   const defaults = ServerConfig();
-  final timeout = int.tryParse(env['GCW_TIMEOUT_MS'] ?? '');
+  final syncWait = int.tryParse(env['GCW_RUN_SYNC_MS'] ?? '');
   return ServerConfig(
     host: env['HOST'] ?? defaults.host,
     assetRoot: env['GCW_ASSET_ROOT'] ?? defaults.assetRoot,
     maxConcurrentJobs:
         int.tryParse(env['GCW_JOB_MAX'] ?? '') ?? defaults.maxConcurrentJobs,
-    syncTimeout: timeout == null ? defaults.syncTimeout : Duration(milliseconds: timeout),
+    runSyncWait: syncWait == null ? defaults.runSyncWait : Duration(milliseconds: syncWait),
+    useIsolate: !const ['0', 'false', 'off'].contains((env['GCW_ISOLATE'] ?? '').toLowerCase()),
     logLevel: env['GCW_LOG_LEVEL'] ?? defaults.logLevel,
   );
 }
@@ -546,7 +500,9 @@ Tests bauen auch direkt eine eigene `ServerConfig` (etwa mit kurzen Zeitlimits),
 | Adresse | `HOST` | `127.0.0.1` |
 | Asset-Ordner | `GCW_ASSET_ROOT` | `packages/gcw_core` (relativ zum Arbeitsverzeichnis) |
 | gleichzeitige Jobs | `GCW_JOB_MAX` | 2 |
-| Zeitlimit kurzes Tool | `GCW_TIMEOUT_MS` (Millisekunden), sonst `syncTimeout` | 10 Sekunden |
+| Wartezeit auf das Ergebnis (`200` oder `202`) | `GCW_RUN_SYNC_MS` (Millisekunden, `runSyncWait`, [RUN-028](../../spec/19-lauf.md)); ersetzt `GCW_TIMEOUT_MS`/`syncTimeout` (entfernt in Schritt 4c) | 500 Millisekunden |
+| Zeitlimit eines Laufs | `ToolDefinition.timeLimit` ([RUN-019](../../spec/19-lauf.md)), begrenzt durch `GCW_JOB_TIMEOUT_MS` | 30 Sekunden |
+| Läufe im Isolate | `GCW_ISOLATE` (`0`/`false`/`off` = aus, [BUILD-031](../../spec/09-build-server.md), [Kapitel 66](66-server-laeufe-beenden.md)) | an |
 | Protokollstufe | `GCW_LOG_LEVEL` wird gelesen, **ohne Wirkung** (der Prototyp protokolliert nichts) | `info` |
 | Lebensdauer beendeter Jobs | `GCW_JOB_TTL_MS` (`jobTtl`) | 10 Minuten |
 | Zeitlimit Job | `GCW_JOB_TIMEOUT_MS` (`jobTimeout`) | 10 Minuten |
@@ -574,14 +530,14 @@ $env:PORT = 9090
 dart run packages/gcw_server/bin/server.dart
 ```
 
-**Mit `Invoke-RestMethod`** (PowerShell, in einem zweiten Fenster). Die Befehle stammen aus [`HOWTO.md`](../../prototype/HOWTO.md) des Prototyps:
+**Mit `Invoke-RestMethod`** (PowerShell, in einem zweiten Fenster). Die Befehle stammen aus [`HOWTO.md`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/HOWTO.md) des Prototyps:
 
 ```powershell
 # Gesundheit und Tool-Liste
 Invoke-RestMethod http://127.0.0.1:8080/health
 Invoke-RestMethod http://127.0.0.1:8080/tools
 
-# Kurzes Tool: ROT-13
+# ROT-13 (schnell: Antwort 200)
 Invoke-RestMethod -Method Post -ContentType 'application/json' `
   -Body '{"input":"Hello"}' http://127.0.0.1:8080/tools/rotation_rot13
 
@@ -601,12 +557,12 @@ try {
 }
 ```
 
-**Einen Job starten, beobachten, abbrechen** (aus [`HOWTO.md`](../../prototype/HOWTO.md)):
+**Einen Job starten, beobachten, abbrechen** (aus [`HOWTO.md`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/HOWTO.md)):
 
 ```powershell
 $job = Invoke-RestMethod -Method Post -ContentType 'application/json' `
-  -Body '{"limit":5000000}' http://127.0.0.1:8080/tools/slow_counter/jobs
-$job                                                         # 202, id, state running
+  -Body '{"limit":50000000}' http://127.0.0.1:8080/tools/slow_counter
+$job                                                         # 202, id, state running (läuft länger als 500 ms)
 Invoke-RestMethod "http://127.0.0.1:8080/jobs/$($job.id)"    # done und total
 Invoke-RestMethod -Method Delete "http://127.0.0.1:8080/jobs/$($job.id)"   # abbrechen
 Invoke-RestMethod -Method Delete "http://127.0.0.1:8080/jobs/$($job.id)"   # 409, nicht mehr aktiv
@@ -633,7 +589,7 @@ Der zweite Aufruf mit `-i` zeigt die Kopfzeilen, darunter `content-type: applica
 `error_field_unknown`, `{"numerator":"eins","denominator":2}` ergibt 422 `error_field_type`.
 
 **Als eigenständige Datei.** Der Server braucht kein Flutter, deshalb lässt er sich zu einem Programm übersetzen
-(Beleg für P2, aus [`HOWTO.md`](../../prototype/HOWTO.md) und `.woodpecker.yml`):
+(Beleg für P2, aus [`HOWTO.md`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/HOWTO.md) und `.woodpecker.yml`):
 
 ```powershell
 dart compile exe packages/gcw_server/bin/server.dart -o build/server.exe
@@ -665,7 +621,7 @@ test('Fehlerpfad: Division durch Null → 422 + problem+json', () async {
 ```
 
 Die Datei prüft außerdem: Liste der exponierten Tools (die Erwartung wird aus `toolEntries` abgeleitet, damit ein neues
-Tool die Pipeline nicht rot macht), 404 für unbekannte Tools, 409 für ein langes Tool ohne Job-Endpunkt, den Ablauf
+Tool die Pipeline nicht rot macht), 404 für unbekannte Tools, den Ablauf
 202 → Zustand → Abbruch → 409, strenge Eingaben (Kommazahl als Index, unbekanntes Feld, unbekannter Decoder) und den
 Inhalt von OpenAPI. Das Muster, Tests ohne Prozessstart und ohne festen Port, steht in [Kapitel 60](60-tests.md).
 
@@ -674,19 +630,19 @@ Bei Widerspruch gilt die Spezifikation. Der Prototyp ist ein Beleg, kein vollst�
 
 | Punkt | Spezifikation | Prototyp |
 |---|---|---|
-| Konfiguration ([BUILD-013](../../spec/09-build-server.md)) | `HOST`, `PORT`, `GCW_TIMEOUT_MS`, `GCW_LOG_LEVEL`, `GCW_ASSET_ROOT`, `GCW_JOB_MAX`, `GCW_JOB_TTL_MS`, `GCW_JOB_TIMEOUT_MS` | gelesen werden `HOST`, `PORT`, `GCW_TIMEOUT_MS`, `GCW_ASSET_ROOT`, `GCW_JOB_MAX` und `GCW_LOG_LEVEL` (ohne Wirkung); `GCW_JOB_TTL_MS` und `GCW_JOB_TIMEOUT_MS` fehlen, beide Zeitlimits nur über den Konstruktor |
-| Ausgabeschema ([BUILD-009](../../spec/09-build-server.md)) | Text, Zahl, Tabelle, Koordinate, Liste, Bytes | nur Text und Zahl |
+| Konfiguration ([BUILD-013](../../spec/09-build-server.md)) | `HOST`, `PORT`, `GCW_RUN_SYNC_MS`, `GCW_LOG_LEVEL`, `GCW_ASSET_ROOT`, `GCW_JOB_MAX`, `GCW_JOB_TTL_MS`, `GCW_JOB_TIMEOUT_MS`, `GCW_MAX_BODY_BYTES`, `GCW_ISOLATE` | **Stand R6 (Schritt 6b-C):** alle gelesen; `GCW_LOG_LEVEL` ohne Wirkung. `GCW_TIMEOUT_MS` und `syncTimeout` sind entfernt (Schritt 4c, jetzt `GCW_RUN_SYNC_MS`, Standard 500 ms; Zeitlimit eines Laufs 30 s nach RUN-019) |
+| Ausgabeschema ([BUILD-009](../../spec/09-build-server.md)) | Text, Zahl, Tabelle, Koordinate, Liste, Bytes | Text, Zahl, Tabelle, Abschnitte und Bytes/Bild als Base64 ([Kapitel 26](26-dateien-bilder-teilergebnisse.md)); Koordinate und Liste nicht als eigene Art |
 | `GET /tools/<id>` ([ADR-0010](../../adr/ADR-0010-varianten-server.md)) | ADR: Ein-/Ausgabeschema je Tool | Kurzbeschreibung; das Schema steht im OpenAPI-Dokument |
 | Body-Form (ADR-0010) | ADR: `{"fields": {...}, "mode": ...}` | flacher Body ([ADR-0042](../../adr/ADR-0042-feldmodell-tool-arten.md)); das ADR ist hier überholt |
-| Jobs (ADR-0010) | ADR: „keine Jobs/Streaming“ | Jobs über [ADR-0034](../../adr/ADR-0034-job-stream.md); das ADR-0010 ist überholt |
+| Jobs (ADR-0010) | ADR: „keine Jobs/Streaming“ | `200`/`202` und Job-Abruf nach [ADR-0044](../../adr/ADR-0044-einheitlicher-lauf-vertrag.md); ADR-0010 und ADR-0034 sind überholt |
 | Binary ([CI-020](../../spec/14-build-pipeline.md)) | Binary bauen **und ausführen** | `dart compile exe` in der Pipeline, ohne Ausführung (siehe [Kapitel 90](90-build-pipeline.md)) |
 
 ## 12. Häufige Fehler
 | Fehler | Richtig |
 |---|---|
-| Der Server wird aus einem anderen Ordner gestartet, `flag_lookup` meldet 502. | Aus `refactoring/arc/prototype` starten oder `GCW_ASSET_ROOT` setzen. |
+| Der Server wird aus einem anderen Ordner gestartet, ein Tool mit Assets meldet 502 (`error_symbol_asset`). | Aus `refactoring/arc/prototype` starten oder `GCW_ASSET_ROOT` setzen. |
 | Der Body ist verschachtelt (`{"fields": {...}}`). | Flaches Objekt, Schlüssel sind Feld-IDs. |
-| Ein langes Tool wird mit `POST /tools/<id>` aufgerufen. | `POST /tools/<id>/jobs`, dann `GET /jobs/<id>`. |
+| Auf `200` gewartet, aber `202` kommt. | Antwort prüfen: bei `202` `statusUrl` abfragen (`GET /jobs/<id>`), bis `state` nicht mehr `running` ist. |
 | Der Server wird im Netz erreichbar gemacht. | Nicht öffentlich betreiben ([BUILD-014](../../spec/09-build-server.md)). Der Prototyp bindet standardmäßig an `127.0.0.1` (`HOST` ändert das). |
 | In `GcwApi` wird eine Zeile für ein bestimmtes Tool ergänzt. | Nie. Die Definition steuert alles ([BUILD-027](../../spec/09-build-server.md)). |
 | Ein Fehler wird mit dem Text der Ausnahme beantwortet. | Nur `code`, `kind`, `fields` ([ERR-013](../../spec/06-fehler.md)). |

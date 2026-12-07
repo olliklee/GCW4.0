@@ -26,16 +26,32 @@ final class GcwResultSection {
     this.text,
     this.columns,
     this.rows,
+    this.copy,
+    this.image,
+    this.copyable = true,
   }) : assert((text == null) != (rows == null), 'Text oder Tabelle');
+
+  /// Bild-Abschnitt (`BinaryOutput` mit `image/*`, OUT-011): zeigt die Bytes
+  /// per `Image.memory`; [text] ist dann die Beschreibung und das
+  /// Semantics-Label.
+  final Uint8List? image;
+
+  /// `false` blendet den Kopierknopf aus (`copy == null`, OUT-006, A-33).
+  final bool copyable;
 
   final String label;
   final String? text;
   final List<String>? columns;
   final List<List<String>>? rows;
 
-  /// Was der Kopierknopf kopiert: Text bzw. Tabelle als Tab-getrennte Zeilen.
+  /// Exakter Kopierwert des Kerns (`ToolOutput.copy`, OUT-003). Fehlt er,
+  /// gilt der angezeigte Text.
+  final String? copy;
+
+  /// Was der Kopierknopf kopiert: der Kopierwert, sonst Text bzw. Tabelle als
+  /// Tab-getrennte Zeilen.
   String get copyText =>
-      text ?? [columns!, ...rows!].map((r) => r.join('\t')).join('\n');
+      copy ?? text ?? [columns!, ...rows!].map((r) => r.join('\t')).join('\n');
 }
 
 class GcwResult extends StatelessWidget {
@@ -94,7 +110,8 @@ class GcwResult extends StatelessWidget {
                     ),
                   ),
                   // Ein Abschnitt: Kopierknopf in der Kopfzeile (UI-Spec).
-                  if (single) _copyButton(context, sections.first),
+                  if (single && sections.first.copyable)
+                    _copyButton(context, sections.first),
                 ],
               ),
             for (final section in sections) ...[
@@ -108,10 +125,12 @@ class GcwResult extends StatelessWidget {
                         style: theme.textTheme.labelLarge,
                       ),
                     ),
-                    _copyButton(context, section),
+                    if (section.copyable) _copyButton(context, section),
                   ],
                 ),
-              if (section.text case final text?)
+              if (section.image case final image?)
+                _image(image, section.text ?? section.label)
+              else if (section.text case final text?)
                 _text(context, text)
               else
                 GcwTable(
@@ -126,6 +145,28 @@ class GcwResult extends StatelessWidget {
       ),
     );
   }
+
+  /// Bild mit Beschreibung. Pixelgrafiken bleiben scharf (`none`); kann das
+  /// Bild nicht dekodiert werden, steht die Beschreibung da (kein Absturz).
+  Widget _image(Uint8List bytes, String description) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      ConstrainedBox(
+        constraints: const BoxConstraints(maxHeight: 320),
+        child: Image.memory(
+          bytes,
+          key: const ValueKey('result.image'),
+          fit: BoxFit.contain,
+          filterQuality: FilterQuality.none,
+          gaplessPlayback: true,
+          semanticLabel: description,
+          errorBuilder: (_, _, _) => Text(description),
+        ),
+      ),
+      const SizedBox(height: GcwMetrics.space4),
+      Text(description, key: const ValueKey('result')),
+    ],
+  );
 
   Widget _text(BuildContext context, String text) {
     final style = monospace
@@ -166,12 +207,23 @@ class GcwResult extends StatelessWidget {
         key: const ValueKey('gcw_copy'),
         tooltip: tr(locale, 'copy'),
         icon: const Icon(Icons.copy),
-        onPressed: () async {
-          await Clipboard.setData(ClipboardData(text: section.copyText));
-          await clipboard.add(section.copyText); // App-Zwischenablage
-          if (!context.mounted) return;
-          ScaffoldMessenger.maybeOf(context)
-              ?.showSnackBar(SnackBar(content: Text(tr(locale, 'copied'))));
-        },
+        onPressed: () =>
+            copyResultText(context, locale, clipboard, section.copyText),
       );
+}
+
+/// Kopiert in die Systemzwischenablage **und** die App-Zwischenablage und
+/// meldet es kurz. Auch für eigene Ausgabe-Views (ADR-0047), damit „Kopieren“
+/// überall gleich wirkt (OUT-003).
+Future<void> copyResultText(
+  BuildContext context,
+  String locale,
+  ClipboardService clipboard,
+  String text,
+) async {
+  await Clipboard.setData(ClipboardData(text: text));
+  await clipboard.add(text); // App-Zwischenablage
+  if (!context.mounted) return;
+  ScaffoldMessenger.maybeOf(context)
+      ?.showSnackBar(SnackBar(content: Text(tr(locale, 'copied'))));
 }

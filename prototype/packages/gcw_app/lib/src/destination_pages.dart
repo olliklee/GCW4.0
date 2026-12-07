@@ -1,8 +1,9 @@
-/// Die Ziele „Tools“, „Favoriten“ und „Tabs“ (APP-1, UI-Spec 05 §5 und §7).
+/// Die Ziele „Tools“ und „Favoriten“ (APP-1, UI-Spec 05 §5 und §7).
 ///
-/// Alle drei sind reine Listen über Daten, die anderswo gehalten werden
-/// (Definitionen, `FavoritesStore`, `TabsController`). Sie entscheiden nichts
-/// selbst und melden nur „öffne“, „wechsle“ oder „schließe“ zurück.
+/// Beides sind reine Listen über Daten, die anderswo gehalten werden
+/// (Definitionen, `FavoritesStore`). Sie entscheiden nichts selbst und melden
+/// nur „öffne“ zurück. „Tabs“ ist seit ADR-0049 ein Bottom-Sheet
+/// (`tabs_sheet.dart`), keine Seite.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -12,23 +13,39 @@ import 'tokens.dart';
 
 import 'app_scope.dart';
 import 'l10n.dart';
-import 'tabs_controller.dart';
 import 'tool_tile.dart';
+
+ToolTileInfo _noInfo(ToolDefinition _) => ToolTileInfo.none;
 
 /// Tools-Wurzel: erst die Auswahlgruppen in fester Reihenfolge (T3), dann alle.
 ///
 /// Die Reihenfolge kommt aus `toolGroups` (Definition: `groups` + `order`),
 /// nie aus der Reihenfolge, in der der Generator die Ordner findet.
 class ToolsPage extends StatelessWidget {
-  const ToolsPage({super.key, required this.tools, required this.onOpen});
+  const ToolsPage({
+    super.key,
+    required this.tools,
+    required this.onOpen,
+    this.infoOf = _noInfo,
+    this.showGroups = true,
+  });
 
   final List<ToolDefinition> tools;
   final void Function(ToolDefinition tool) onOpen;
 
+  /// `false` = nur die vollständige Liste „Alle Tools“ (Auswahlmodus für
+  /// „Neuer Tab“, ADR-0049 Nr. 2).
+  final bool showGroups;
+
+  /// Fortsetzen-Pille und Zeilenmenü je Tool (vom Rahmen).
+  final ToolTileInfoOf infoOf;
+
   @override
   Widget build(BuildContext context) {
     final locale = AppScope.of(context).locale;
-    final groups = toolGroups(tools);
+    final groups = showGroups
+        ? toolGroups(tools)
+        : const <String, List<ToolDefinition>>{};
     final all = [
       ...tools,
     ]..sort((a, b) => tr(locale, a.titleKey).compareTo(tr(locale, b.titleKey)));
@@ -39,13 +56,23 @@ class ToolsPage extends StatelessWidget {
           // Die Gruppen-ID ist selbst der statische Textschlüssel (L10N-002).
           _SectionTitle(tr(locale, group)),
           for (final tool in members) ...[
-            ToolTile(tool: tool, locale: locale, onTap: () => onOpen(tool)),
+            ToolTile(
+              tool: tool,
+              locale: locale,
+              onTap: () => onOpen(tool),
+              info: infoOf(tool),
+            ),
             const SizedBox(height: GcwMetrics.space8),
           ],
         ],
         _SectionTitle(tr(locale, 'tools_all')),
         for (final tool in all) ...[
-          ToolTile(tool: tool, locale: locale, onTap: () => onOpen(tool)),
+          ToolTile(
+            tool: tool,
+            locale: locale,
+            onTap: () => onOpen(tool),
+            info: infoOf(tool),
+          ),
           const SizedBox(height: GcwMetrics.space8),
         ],
       ],
@@ -60,11 +87,13 @@ class FavoritesPage extends StatelessWidget {
     required this.tools,
     required this.favoriteIds,
     required this.onOpen,
+    this.infoOf = _noInfo,
   });
 
   final List<ToolDefinition> tools;
   final List<String> favoriteIds;
   final void Function(ToolDefinition tool) onOpen;
+  final ToolTileInfoOf infoOf;
 
   @override
   Widget build(BuildContext context) {
@@ -90,49 +119,8 @@ class FavoritesPage extends StatelessWidget {
         tool: favorites[i],
         locale: locale,
         onTap: () => onOpen(favorites[i]),
+        info: infoOf(favorites[i]),
       ),
-    );
-  }
-}
-
-/// Tabs-Seite: alle offenen Tools, wechseln oder schließen (U3, APP-5).
-class TabsPage extends StatelessWidget {
-  const TabsPage({super.key, required this.tabs});
-
-  final TabsController tabs;
-
-  @override
-  Widget build(BuildContext context) {
-    final locale = AppScope.of(context).locale;
-    if (tabs.tabs.isEmpty) {
-      return _Empty(
-        text: tr(locale, 'no_open_tools'),
-        icon: Icons.tab_outlined,
-      );
-    }
-    return ListView.separated(
-      padding: const EdgeInsets.all(GcwMetrics.space16),
-      itemCount: tabs.tabs.length,
-      separatorBuilder: (_, _) => const SizedBox(height: GcwMetrics.space8),
-      itemBuilder: (_, i) {
-        final tab = tabs.tabs[i];
-        return Card(
-          margin: EdgeInsets.zero,
-          child: ListTile(
-            key: ValueKey('tabs.${tab.id}'),
-            leading: CircleAvatar(
-              child: Icon(ToolTile.iconFor(tab.entry.definition.category)),
-            ),
-            title: Text(tr(locale, tab.entry.definition.titleKey)),
-            onTap: () => tabs.selectId(tabs.tabs[i].id),
-            trailing: IconButton(
-              tooltip: tr(locale, 'close'),
-              icon: const Icon(Icons.close),
-              onPressed: () => tabs.closeTab(tab.id),
-            ),
-          ),
-        );
-      },
     );
   }
 }

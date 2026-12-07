@@ -13,6 +13,7 @@ library;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gcw_app/main.dart';
+import 'package:gcw_app/src/history.dart';
 import 'package:gcw_core/gcw_core.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -77,7 +78,7 @@ void main() {
     await pumpApp(tester);
     await _open(tester, 'ROT-13');
     await enter(tester, 'input', 'Hello');
-    await tester.tap(find.byIcon(Icons.content_copy));
+    await tester.tap(find.byTooltip('Copy to new tab'));
     await tester.pumpAndSettle();
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
@@ -89,17 +90,23 @@ void main() {
     );
   });
 
-  testWidgets('Tabs-Seite: wechseln und schließen', (tester) async {
+  testWidgets('Tabs-Sheet: wechseln und schließen', (tester) async {
     await pumpApp(tester);
     await _open(tester, 'ROT-13');
-    await tester.tap(find.byIcon(Icons.content_copy));
+    await tester.tap(find.byTooltip('Copy to new tab'));
     await tester.pumpAndSettle();
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Tabs').last);
     await tester.pumpAndSettle();
-    expect(find.text('ROT-13'), findsOneWidget);
-    await tester.tap(find.byTooltip('Close'));
+    final sheet = find.byKey(const ValueKey('tabs.sheet'));
+    expect(
+      find.descendant(of: sheet, matching: find.text('ROT-13')),
+      findsOneWidget,
+    );
+    await tester.tap(
+      find.descendant(of: sheet, matching: find.byTooltip('Close')),
+    );
     await tester.pumpAndSettle();
     expect(find.text('No tools open.'), findsOneWidget);
   });
@@ -108,7 +115,7 @@ void main() {
     final services = await pumpApp(tester);
     await _open(tester, 'ROT-13');
     await enter(tester, 'input', 'Hello');
-    await tester.tap(find.byIcon(Icons.content_copy));
+    await tester.tap(find.byTooltip('Copy to new tab'));
     await tester.pumpAndSettle();
     await tester.pump(
       const Duration(milliseconds: 500),
@@ -126,9 +133,21 @@ void main() {
     );
     await tester.tap(find.text('Tabs').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('ROT-13'));
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const ValueKey('tabs.sheet')),
+        matching: find.text('ROT-13'),
+      ),
+    );
     await tester.pumpAndSettle();
-    expect(find.text('Hello'), findsOneWidget);
+    // Eingabefeld; das Ergebnis (Rotation 0) enthält den Text ebenfalls.
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('field:input')),
+        matching: find.text('Hello'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('Tab kopieren: Kopie hinter dem Original, Seite bleibt', (
@@ -137,10 +156,12 @@ void main() {
     final services = await pumpApp(tester);
     await _open(tester, 'ROT-13');
     await enter(tester, 'input', 'A');
-    await tester.tap(find.byIcon(Icons.content_copy)); // Vorschau → Tab 1
+    await tester.tap(find.byTooltip('Copy to new tab')); // Vorschau → Tab 1
     await tester.pumpAndSettle();
     await enter(tester, 'input', 'B');
-    await tester.tap(find.byIcon(Icons.content_copy)); // Tab 1 → Kopie dahinter
+    await tester.tap(
+      find.byTooltip('Copy to new tab'),
+    ); // Tab 1 → Kopie dahinter
     await tester.pumpAndSettle();
     await tester.pump(const Duration(milliseconds: 500));
     final ids = await services.storage.readStringList('v1/tabs/index');
@@ -148,26 +169,6 @@ void main() {
     // Angezeigt bleibt das Original (APP-139).
     final active = await services.storage.readString('v1/tabs/active');
     expect(active, ids!.first);
-  });
-
-  testWidgets('Demo-Token geht in den SecretStore, nicht in den Speicher', (
-    tester,
-  ) async {
-    final services = await pumpApp(tester, size: const Size(500, 2000));
-    await tester.tap(find.byTooltip('Menu'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Settings'));
-    await tester.pumpAndSettle();
-    await tester.enterText(
-      find.byKey(const ValueKey('settings.token')),
-      's3cret',
-    );
-    await tester.tap(find.byKey(const ValueKey('settings.token.save')));
-    await tester.pumpAndSettle();
-    expect(await services.secrets.read('demo_token'), 's3cret');
-    for (final key in await services.storage.keys()) {
-      expect(await services.storage.readString(key), isNot(contains('s3cret')));
-    }
   });
 
   testWidgets('Favorit setzen erscheint unter Favoriten', (tester) async {
@@ -213,7 +214,14 @@ void main() {
     );
     await tester.tap(item);
     await tester.pumpAndSettle();
-    expect(find.text('Hello'), findsOneWidget);
+    // Eingabefeld; das Ergebnis (Rotation 0) enthält den Text ebenfalls.
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('field:input')),
+        matching: find.text('Hello'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('Startliste: A–Z mit Buchstabentrennern, „Zuletzt“ ohne', (
@@ -240,7 +248,7 @@ void main() {
 
   testWidgets('Sprache, Theme und Schriftgröße wirken sofort', (tester) async {
     await pumpApp(tester);
-    await tester.tap(find.byTooltip('Menu'));
+    await tester.tap(find.byKey(const ValueKey('nav.menu.bar')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
@@ -260,6 +268,43 @@ void main() {
     expect(MediaQuery.textScalerOf(context).scale(10), greaterThan(11));
   });
 
+  testWidgets(
+    'Einstellungen „Aufräumen“: Wert wird gespeichert und angewendet',
+    (tester) async {
+      final services = inMemoryServices(now: () => DateTime(2026, 3, 31));
+      HistoryEntry entry(String id, int daysAgo) => HistoryEntry(
+        id: id,
+        toolId: 'rotation_rot13',
+        at: DateTime(2026, 3, 31).subtract(Duration(days: daysAgo)),
+        summary: id,
+        values: const {},
+      );
+      await services.history.add(entry('alt', 20));
+      await services.history.add(entry('neu', 2));
+      await pumpApp(tester, services: services);
+      // Standard 30 Tage: beim Start bleibt alles.
+      expect((await services.history.load()), hasLength(2));
+
+      await tester.tap(find.byKey(const ValueKey('nav.menu.bar')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Settings'));
+      await tester.pumpAndSettle();
+      expect(find.text('Clean-up'), findsOneWidget);
+      expect(find.text('0 = never clean up'), findsOneWidget);
+
+      final field = find.byKey(const ValueKey('settings.history_days'));
+      await tester.ensureVisible(field);
+      await tester.enterText(field, '10');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+
+      expect(
+        await services.storage.readString('v1/settings/history.keep_days'),
+        '10',
+      );
+      expect((await services.history.load()).map((e) => e.id), ['neu']);
+    },
+  );
   testWidgets('expanded: Seitenleiste bleibt im Tool sichtbar (APP-18)', (
     tester,
   ) async {

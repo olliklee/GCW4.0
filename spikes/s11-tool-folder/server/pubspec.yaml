@@ -1,0 +1,7 @@
+﻿name: server
+publish_to: none
+resolution: workspace
+environment:
+  sdk: ^3.14.0
+dependencies:
+  core: any

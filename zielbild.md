@@ -20,7 +20,7 @@ flowchart TD
 %% caption: Schichten und Pakete: Abhängigkeiten zeigen nur nach innen.
   subgraph APP[gcw_app - Flutter]
     A1[app: Bootstrap, Router, Rahmen, Tabs]
-    A2[ui_kit: Gcw-Widgets]
+    A2[Ordner ui_kit/: Gcw-Widgets]
     A3[platform: Adapter]
     A4[tools: nur CustomBody-Views]
   end
@@ -38,7 +38,7 @@ flowchart TD
   SRV --> CORE
 ```
 
-Abhängigkeitsregel: `app → core`, `server → core`, `ui_kit → core`, `platform → core`. Kein Pfeil
+Abhängigkeitsregel: `app → core`, `server → core`, `ui_kit → core`, `platform → core` (`ui_kit`, `app`, `platform` sind Ordner in `gcw_app`, **keine** eigenen Dart-Pakete; `ui_kit` = `gcw_app/lib/src/ui_kit/` im Prototyp, `lib/ui_kit/<kategorie>/` im Zielbild). Kein Pfeil
 zeigt von `core` nach `app`/`server`; `core` importiert kein Flutter, kein `dart:ui`, kein `dart:io`
 (ADR-0002).
 
@@ -64,7 +64,7 @@ sequenceDiagram
 Ein Tool öffnet **ohne** Tab (D16); „Fortsetzen" lädt den letzten Stand. Tabs entstehen nur auf
 Wunsch. Zwei Tabs desselben Tools sind unabhängig; Werte werden einmalig kopiert, nie synchronisiert
 (Q-05). Der Verlauf ist der gemeinsame Punkt. Die Ausführung ist
-`ToolEntry.run(model, ctx)` bzw. `runJob(model, ctx) → Stream<JobEvent>` (ADR-0024/0034); der Host
+`ToolEntry.run(model, ctx)` (ADR-0024; ein Lauf-Vertrag für jedes Tool nach ADR-0044, Fortschritt über `ctx`); der Host
 rendert die Ausgabe (ADR-0020, Runner ADR-0028).
 
 ## 4. Registrierung und Build
@@ -166,22 +166,21 @@ sequenceDiagram
 
 Schemafähige Tools sind erreichbar; der Server führt einen **kuratierten Katalog** (ADR-0030):
 Symboltabellen, Karte, Painter und Dateien sind `omitted` und tauchen nicht auf (404, kein 501).
-Kein Auth, kein Betrieb (A-05); Timeout 10 s für kurze Tools. Die Ausführung ist
+Kein Auth, kein Betrieb (A-05); Zeitlimit je Lauf 30 s (RUN-019). Die Ausführung ist
 `ToolEntry.run(model, ctx)`, das Ergebnis `ToolOutput`; das REST-Schema entsteht aus
 `describe()` und `ToolOutput` (ADR-0020/0024).
 
-**Lang laufende Tools (ADR-0034):** Sie laufen nicht im Request, sondern als Job im Isolate:
-
+**Lange Läufe (ADR-0044, ADR-0053):** Es gibt keine eigene Tool-Art. Jeder Lauf läuft im Server im eigenen Isolate; überschreitet er `GCW_RUN_SYNC_MS` (Standard 500), antwortet `POST /tools/{id}` mit `202` und der Lauf wird zum Job:
 ```mermaid
 sequenceDiagram
 %% caption: Lange Läufe: Job im Isolate mit Fortschritt und Abbruch.
   participant C as Client
   participant S as gcw_server
   participant J as JobRegistry
-  participant R as runJob (Isolate)
-  C->>S: POST /tools/{id}/jobs
+  participant R as Tool-Lauf (Isolate)
+  C->>S: POST /tools/{id}
   S->>J: create(input)
-  J->>R: spawn(runJob)
+  J->>R: spawn(run)
   S-->>C: 202 {id, statusUrl}
   C->>S: GET /jobs/{id}
   S->>J: status()
@@ -303,7 +302,7 @@ Alle Spikes S-1 bis S-10 sind abgeschlossen. Ergebnisse:
 | S-4b | 1.056 Definitionen in 1,6 s, 0 Datenimporte | ADR-0021/0026 bestätigt |
 | S-1b | 6,6-MB-Server aus `dart compile exe`, 1.056 Tools | ADR-0002/0010 bestätigt |
 | S-6b | Async, Fortschritt, Abbruch, Timeout ohne Flutter | ADR-0024 bestätigt |
-| S-7 | 20 Tabs + 1.000 Verlaufsschlüssel = 335 KiB, Quota ~4,7 MB | Verlauf gedeckelt (STATE-010) |
+| S-7 | 20 Tabs + 1.000 Verlaufsschlüssel = 335 KiB, Quota ~4,7 MB | Quota ist ein technischer Fehler, kein eigenes Limit (STATE-040, ADR-0043) |
 | S-8 | Drei Flavors, ID/Name/Icon je Variante | ADR-0022 bestätigt |
 | S-9 | 122 ms je Tool-Smoke | PR eine Konfiguration, Nacht volle Matrix |
 | S-10 | Job-Stream, Abbruch in 2–4 ms, Server-Jobs responsiv | **ADR-0034** |
@@ -330,6 +329,45 @@ Router, zentrale Listen oder `pubspec`.** Die UI darf nicht über Schlüssel `sw
 
 ## 16. Nachtrag R4 (ADR-0042)
 
-Feldmodell `FieldSpec` + sealed `FieldKind` mit zentraler Prüfung im Kern; Tool-Arten `CalcTool`/`CodecTool`/`JobTool`;
+Feldmodell `FieldSpec` + sealed `FieldKind` mit zentraler Prüfung im Kern; Tool-Arten `CalcTool`/`CodecTool` (`JobTool` **ersetzt durch ADR-0044**);
 Einheiten, Konstanten, Alphabete als Daten-Erweiterungspunkte (Szenarien 15–17); Rahmen mit vier Zielen (APP-1).
 Regeln: [`spec/02-tool.md`](spec/02-tool.md), [`spec/17-erweiterungen.md`](spec/17-erweiterungen.md) (EXT-038–041), [`spec/05-ui.md`](spec/05-ui.md) (UI-023–026).
+
+## 17. Änderungen R6 Schritt 3 (ADR-0044 bis ADR-0050) [R6-S3]
+
+Hinweis: KI-unterstützter Entwurf, nicht reviewt · Status: Vorschlag · Datum: 2026-12-07 · Betrifft: U3, Q1, Q2, P2, P3, T1.
+
+Kurz: ein `run`-Vertrag für jedes Tool ([ADR-0044](adr/ADR-0044-einheitlicher-lauf-vertrag.md)); Regelfall Ordner im Kern, V5 nur für Eigen-View ([ADR-0045](adr/ADR-0045-ordner-pro-tool-paketschnitt.md));
+Ausgabe mit `copy`/`display` ([ADR-0046](adr/ADR-0046-ausgabe-anzeige-und-kopierwert.md)); `CustomBody.kind` und `SymbolTableBody` ([ADR-0047](adr/ADR-0047-body-varianten-komplexe-ein-ausgabe.md));
+Navigationsstapel je Tab ([ADR-0048](adr/ADR-0048-navigation-von-tool-zu-tool.md)); Tabs als Bottom-Sheet ([ADR-0049](adr/ADR-0049-tabs-bottom-sheet-vorschau-neustart.md));
+einheitlich `shared_preferences` ([ADR-0050](adr/ADR-0050-persistenz-einheitlich-shared-preferences.md)). Der Lauf gehört dem Tab; ein Tab-Wechsel bricht ihn nicht ab.
+
+Einheitlicher Lauf (Quelle: ADR-0044, Regeln RUN-011–024, RUN-028):
+
+```mermaid
+flowchart TD
+  IN["Eingabe geaendert"] --> MODE{"runMode der Sitzung"}
+  MODE -->|auto| DEB["250 ms Entprellung"]
+  MODE -->|manual| STALE["Ergebnis veraltet, Button"]
+  STALE -->|Button| START
+  DEB --> START["RunController startet run"]
+  START --> QUICK{"fertig unter 500 ms"}
+  QUICK -->|ja| DONE["Ergebnis anzeigen"]
+  QUICK -->|nein| VIS["Fortschritt und Abbrechen sichtbar"]
+  VIS -->|checkpoint| DONE
+  VIS -->|Abbrechen oder Tab schliessen| CANC["abgebrochen"]
+  DONE --> SW{"2 langsame Laeufe oder einer ab 2 s"}
+  SW -->|ja| MAN["Sitzung wechselt auf manual"]
+```
+
+Navigationsstapel eines Tabs (Quelle: ADR-0048, Regeln NAV-023–030):
+
+```mermaid
+flowchart TD
+  TAB["Tab"] --> F1["Frame 1: Bild-Viewer"]
+  F1 -->|OpenToolAction| F2["Frame 2: EXIF-Tool"]
+  F2 -->|Zurueck| F1
+  F2 -->|In neuem Tab oeffnen| NT["Neuer Tab nur mit Kind"]
+  F1 --> LINK["Link und Teilen tragen nur das oberste Tool"]
+  TAB --> SAVE["Neustart: Record v2 mit frames"]
+```

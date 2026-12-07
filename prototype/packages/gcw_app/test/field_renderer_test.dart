@@ -167,15 +167,20 @@ void main() {
       );
     });
 
-    testWidgets('Job: Fortschritt und Abbruch', (tester) async {
+    testWidgets('Langsames Tool (manual): Knopf, schneller Lauf ohne Balken', (
+      tester,
+    ) async {
       await pumpTool(tester, 'slow_counter');
-      await enter(tester, 'limit', '20000000');
-      await tester.tap(find.byKey(const ValueKey('run')));
-      await tester.pump(const Duration(milliseconds: 50));
-      expect(find.byType(LinearProgressIndicator), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('cancel')));
-      await tester.pumpAndSettle();
+      // `manual` von Anfang an: Knopf da, nichts gerechnet (RUN-022).
+      expect(find.byKey(const ValueKey('run')), findsOneWidget);
+      await enter(tester, 'limit', '1000');
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('No result yet.'), findsOneWidget);
+      await run(tester);
+      // Ein Lauf unter 500 ms zeigt nie Fortschritt (RUN-013).
       expect(find.byType(LinearProgressIndicator), findsNothing);
+      expect(find.text('No result yet.'), findsNothing);
     });
+    // Fortschritt, Abbrechen und Zeitverhalten: `run_area_test.dart` (Fake).
   });
 }

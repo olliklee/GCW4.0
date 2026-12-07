@@ -9,7 +9,7 @@ import 'package:gcw_core/all_tools.dart';
 import 'package:test/test.dart';
 
 /// Führt das Tool aus und liefert das letzte Ereignis.
-Future<JobEvent> runTool(String id, Map<String, Object?> values) async {
+Future<RunEvent> runTool(String id, Map<String, Object?> values) async {
   final entry = toolEntries.firstWhere((e) => e.id == id);
   final events = await entry
       .runValues(values, RunContext(catalogs: catalogs))
@@ -20,13 +20,13 @@ Future<JobEvent> runTool(String id, Map<String, Object?> values) async {
 /// Erwartet Erfolg und liefert die Ausgabe.
 Future<ToolOutput> runOk(String id, Map<String, Object?> values) async {
   final event = await runTool(id, values);
-  expect(event, isA<JobDone>(), reason: '$event');
-  return (event as JobDone).output;
+  expect(event, isA<RunDone>(), reason: '$event');
+  return (event as RunDone).output;
 }
 
 /// Erwartet einen erwarteten Fehler und liefert ihn.
 Future<AppException> runErr(String id, Map<String, Object?> values) async {
   final event = await runTool(id, values);
-  expect(event, isA<JobFailed>(), reason: '$event');
-  return (event as JobFailed).error;
+  expect(event, isA<RunError>(), reason: '$event');
+  return (event as RunError).error;
 }

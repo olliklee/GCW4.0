@@ -1,0 +1,149 @@
+S-11 checks 2026-12-07T13:25:53
+
+### [.] dart analyze core  -> exit 3
+    
+      error - lib\generated\tools.g.dart:1:8 - Target of URI doesn't exist: '../../../tools/rot13/logic.dart'. Try creating the file referenced by the URI, or try using a URI for a file that does exist. - uri_does_not_exist
+      error - lib\generated\tools.g.dart:2:8 - Target of URI doesn't exist: '../../../tools/echo/logic.dart'. Try creating the file referenced by the URI, or try using a URI for a file that does exist. - uri_does_not_exist
+      error - lib\generated\tools.g.dart:3:8 - Target of URI doesn't exist: '../../../tools/hanoi/logic.dart'. Try creating the file referenced by the URI, or try using a URI for a file that does exist. - uri_does_not_exist
+    
+    3 issues found.
+
+### [.] dart analyze server  -> exit 3
+    
+      error - bin\server.dart:3:43 - The function 'rot13' isn't defined. Try importing the library that defines 'rot13', correcting the name to the name of an existing function, or defining a function named 'rot13'. - undefined_function
+      error - bin\server.dart:3:67 - The function 'echo' isn't defined. Try importing the library that defines 'echo', correcting the name to the name of an existing function, or defining a function named 'echo'. - undefined_function
+      error - bin\server.dart:3:87 - The function 'hanoiMoves' isn't defined. Try importing the library that defines 'hanoiMoves', correcting the name to the name of an existing function, or defining a function named 'hanoiMoves'. - undefined_function
+    
+    3 issues found.
+
+### [.] dart analyze tools  -> exit 2
+    Analyzing tools...
+    
+    warning - echo\view.dart:1:1 - 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement. - deprecated_member_use
+    warning - hanoi\view.dart:1:1 - 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement. - deprecated_member_use
+    
+    2 issues found.
+
+### [.] dart run server/bin/server.dart  -> exit 254
+    server/bin/server.dart:3:67: Error: Method not found: 'echo'.
+    void main() => print(jsonEncode({'rot13': rot13('Hello'), 'echo': echo('x'), 'hanoi': hanoiMoves(3)}));
+                                                                      ^^^^
+    server/bin/server.dart:3:87: Error: Method not found: 'hanoiMoves'.
+    void main() => print(jsonEncode({'rot13': rot13('Hello'), 'echo': echo('x'), 'hanoi': hanoiMoves(3)}));
+                                                                                          ^^^^^^^^^^
+
+### [.] dart compile exe server/bin/server.dart -o C:\Users\MARKLO~1\AppData\Local\Temp\s11_server.exe  -> exit 254
+                                                                                          ^^^^^^^^^^
+    Error: AOT compilation failed
+    Bad state: Generating AOT kernel dill failed!
+
+### [.] dart test tools/rot13/test/rot13_test.dart  -> exit 0
+    00:00 +0: loading tools/rot13/test/rot13_test.dart
+    00:00 +0: rot13
+    00:00 +1: All tests passed!
+
+### [app] flutter analyze  -> exit 1
+      error - The function 'HanoiView' isn't defined. Try importing the library that defines 'HanoiView', correcting the name to the name of an existing function, or defining a function named 'HanoiView' - lib\main.dart:5:62 - undefined_function
+    warning - 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement - test\hanoi_test.dart:4:1 - deprecated_member_use
+      error - Invalid constant value - test\hanoi_test.dart:7:48 - invalid_constant
+      error - The function 'HanoiView' isn't defined. Try importing the library that defines 'HanoiView', correcting the name to the name of an existing function, or defining a function named 'HanoiView' - test\hanoi_test.dart:7:48 - undefined_function
+    
+    8 issues found. (ran in 29.2s)
+
+### [app] flutter test  -> exit 1
+      test/hanoi_test.dart:7:48: Error: Method not found: 'HanoiView'.
+          await t.pumpWidget(const MaterialApp(home: HanoiView(n: 4)));
+                                                     ^^^^^^^^^
+      .
+    00:00 +0 -1: Some tests failed.
+    
+    Failing tests:
+      C:/workspace/GCWizard/refactoring/arc/spikes/s11-tool-folder/app/test/hanoi_test.dart: loading C:/workspace/GCWizard/refactoring/arc/spikes/s11-tool-folder/app/test/hanoi_test.dart
+
+### [.] dart format --output=none --set-exit-if-changed tools core  -> exit 1
+    Failed to resolve package URI "package:flutter_lints/flutter.yaml" in include at "C:\workspace\GCWizard\analysis_options.yaml".
+    Changed core\lib\generated\tools.g.dart
+    Formatted 8 files (6 changed) in 0.02 seconds.
+
+### [.] dart run arch_test.dart  -> exit 0
+    ARCH OK
+
+### [v3] dart pub get  -> exit 0
+    Got dependencies!
+    1 package has newer versions incompatible with dependency constraints.
+    Try `dart pub outdated` for more information.
+
+### [v3] dart analyze tools  -> exit 2
+    
+    warning - lib\hanoi\view.dart:1:1 - 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement. - deprecated_member_use
+    
+    1 issue found.
+
+### [v3] dart run server/bin/server.dart  -> exit 0
+    ABC
+
+### [v3] dart compile exe server/bin/server.dart -o C:\Users\MARKLO~1\AppData\Local\Temp\s11_server.exe  -> exit 0
+    Generated: c:\users\marklo~1\appdata\local\temp\s11_server.exe
+
+### [v3] dart analyze app  -> exit 3
+      error - lib\main.dart:2:8 - Unused import: 'package:tools/hanoi/view.dart'. Try removing the import directive. - unused_import
+    warning - lib\main.dart:1:1 - 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement. - deprecated_member_use
+    
+    2 issues found.
+
+### [v6] dart pub get  -> exit 0
+    Got dependencies!
+    1 package has newer versions incompatible with dependency constraints.
+    Try `dart pub outdated` for more information.
+
+### [v6] dart analyze tools  -> exit 2
+    
+    warning - lib\hanoi\view.dart:1:1 - 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement. - deprecated_member_use
+    
+    1 issue found.
+
+### [v6] dart run server/bin/server.dart  -> exit 0
+    ABC
+
+### [v6] dart compile exe server/bin/server.dart -o C:\Users\MARKLO~1\AppData\Local\Temp\s11_server.exe  -> exit 0
+    Generated: c:\users\marklo~1\appdata\local\temp\s11_server.exe
+
+### [v6] dart analyze app  -> exit 3
+      error - lib\main.dart:2:8 - Unused import: 'package:tools/hanoi/view.dart'. Try removing the import directive. - unused_import
+    warning - lib\main.dart:1:1 - 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement. - deprecated_member_use
+    
+    2 issues found.
+
+### [v5] dart pub get  -> exit 0
+    Changed 25 dependencies!
+    2 packages have newer versions incompatible with dependency constraints.
+    Try `dart pub outdated` for more information.
+
+### [v5] dart analyze tools  -> exit 2
+    
+    warning - hanoi\ui\lib\view.dart:1:1 - 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement. - deprecated_member_use
+    
+    1 issue found.
+
+### [v5] dart run server/bin/server.dart  -> exit 0
+    {"hanoi":7}
+
+### [v5] dart compile exe server/bin/server.dart -o C:\Users\MARKLO~1\AppData\Local\Temp\s11_server.exe  -> exit 0
+    Generated: c:\users\marklo~1\appdata\local\temp\s11_server.exe
+
+### [v5] dart analyze app  -> exit 2
+    warning - lib\main.dart:1:1 - 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement. - deprecated_member_use
+    warning - test\hanoi_test.dart:1:1 - 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement. - deprecated_member_use
+    
+    2 issues found.
+
+### [v5/app] flutter test  -> exit 1
+      The test description was: asset
+      
+    00:00 +1 -1: Some tests failed.
+    
+    Failing tests:
+      C:/workspace/GCWizard/refactoring/arc/spikes/s11-tool-folder/v5/app/test/hanoi_test.dart: asset
+
+### [v5] dart run ../arch_test.dart .  -> exit 0
+    ARCH OK

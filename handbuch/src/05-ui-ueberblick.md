@@ -1,7 +1,7 @@
 # 05 · UI/UX im Überblick: Quellen, Rahmen, Fensterklassen
 Hinweis: KI-unterstützter Entwurf, nicht reviewt
 Status: Entwurf (Neubau nach Review R4) · Datum: 2026-12-02 · Betrifft: [U1](../../anforderungen.md), [U3](../../anforderungen.md), [U6](../../anforderungen.md), [T5](../../anforderungen.md)
-Verbindlich: [`spec/05-ui.md`](../../spec/05-ui.md) (UI-001 bis UI-010), [`spec/ui/22-rahmen.md`](../../spec/ui/22-rahmen.md) (UIX-APP-001 bis 008), [`spec/13-ui-delta.md`](../../spec/13-ui-delta.md) (DELTA-013, DELTA-014, DELTA-033), [ADR-0006](../../adr/ADR-0006-ui-rahmen-komponenten.md), [UI-Spezifikation Kapitel 05](../../../ui/doc/spec/05-app-rahmen.md)
+Verbindlich: [`spec/05-ui.md`](../../spec/05-ui.md) (UI-001 bis UI-010), [`spec/ui/22-rahmen.md`](../../spec/ui/22-rahmen.md) (UIX-APP-001 bis 008), [`spec/13-ui-delta.md`](../../spec/13-ui-delta.md) (DELTA-013, DELTA-014, DELTA-033), [ADR-0006](../../adr/ADR-0006-ui-rahmen-komponenten.md), [UI-Spezifikation Kapitel 05](../../../ui/doc/spec/02-framework.md)
 
 **Worum es geht und was du danach kannst.** Dieses Kapitel ist der Einstieg in alles, was Nutzerinnen und Nutzer von GC Wizard 4.0 sehen und bedienen. Du lernst, welche Quelle bei Fragen zum Aussehen das letzte Wort hat, aus welchen Teilen der App-Rahmen besteht, wie er sich an die Fensterbreite anpasst und warum ein Tool-Ordner davon nichts wissen muss. Danach kannst du ein Bild aus der UI-Spezifikation in die Bausteine des Prototyps übersetzen und weißt, welches der folgenden UI-Kapitel du für eine konkrete Frage aufschlägst.
 
@@ -11,7 +11,7 @@ Zu GC Wizard 4.0 gibt es mehrere Dokumente, die sich teilweise überschneiden. D
 
 | Rang | Quelle | Zuständig für | Bei Widerspruch |
 |---|---|---|---|
-| 1 | [UI-Spezifikation](../../../ui/doc/spec/05-app-rahmen.md) und der klickbare HTML-Prototyp `gcw-paper-prototype.html` | Screens, Bausteine, Navigation, Verhalten, Optik | gilt für alles Sichtbare |
+| 1 | [UI-Spezifikation](../../../ui/doc/spec/02-framework.md) und der klickbare HTML-Prototyp `gcw-paper-prototype.html` | Screens, Bausteine, Navigation, Verhalten, Optik | gilt für alles Sichtbare |
 | 2 | Architektur-Spezifikation Teil A (`spec/01` bis `spec/18`) | Schichten, Tool-Modell, Zustand, Fehler, Tests | gilt für die Technik |
 | 3 | Architektur-Spezifikation Teil B ([`spec/ui/`](../../spec/ui/22-rahmen.md), Regeln `UIX-*`) | übersetzt die UI-Regeln in prüfbare Technikregeln | verweist auf die UI-Spezifikation |
 | 4 | [`spec/13-ui-delta.md`](../../spec/13-ui-delta.md) | alle bewussten Abweichungen der Technik von der UI-Spezifikation | hier steht jede Abweichung mit einer Zeile |
@@ -35,7 +35,7 @@ flowchart TB
 
 ## 2. Die vier Ziele der App (APP-1)
 
-Die App hat **genau vier Ziele**, immer in dieser Reihenfolge: **Start, Tools, Favoriten, Tabs** ([APP-1](../../../ui/doc/spec/05-app-rahmen.md)). „Ziel“ meint einen Hauptbereich, zu dem man jederzeit mit einem Tipp wechseln kann. Alles andere (ein einzelnes Tool, Einstellungen, Über-Seite) ist kein Ziel, sondern liegt innerhalb des Rahmens.
+Die App hat **genau vier Ziele**, immer in dieser Reihenfolge: **Start, Tools, Favoriten, Tabs** ([APP-1](../../../ui/doc/spec/02-framework.md)). „Ziel“ meint einen Hauptbereich, zu dem man jederzeit mit einem Tipp wechseln kann. Alles andere (ein einzelnes Tool, Einstellungen, Über-Seite) ist kein Ziel, sondern liegt innerhalb des Rahmens.
 
 | Ziel | Was die Nutzerin dort tut | Kapitel |
 |---|---|---|
@@ -44,17 +44,17 @@ Die App hat **genau vier Ziele**, immer in dieser Reihenfolge: **Start, Tools, F
 | Favoriten | Die eigene Auswahl als normale Werkzeugliste | [Kapitel 06](06-ui-start-listen.md) |
 | Tabs | Mehrere Tools parallel offen halten | [Kapitel 08](08-ui-tabs-menue.md) |
 
-Die Zahl am Ziel „Tabs“ stammt immer aus **einer** Quelle, dem `TabsController` ([APP-5](../../../ui/doc/spec/05-app-rahmen.md)). Navigationsleiste, Seitenleiste, Aktionsleiste und Tabs-Seite lesen dieselbe Zahl und können sich daher nie widersprechen.
+Die Zahl am Ziel „Tabs“ stammt immer aus **einer** Quelle, dem `TabsController` ([APP-5](../../../ui/doc/spec/02-framework.md)). Navigationsleiste, Seitenleiste, Aktionsleiste und Tabs-Seite lesen dieselbe Zahl und können sich daher nie widersprechen.
 
 !shots[ui](nav-handy-leiste "Zielbild Handy: untere Leiste mit den vier Zielen, Tabs zeigt einen Zählerkasten"; nav-web-seitenleiste "Zielbild Web: Seitenleiste mit Logo, vier Zielen, Zähler, offenen Tools und Menü")
 
-!shots[proto](proto-start-compact "Prototyp auf dem Handy: Startseite mit den vier Zielen unten"; proto-nav-tools "Prototyp: das Ziel Tools mit Gruppen")
+!shots[proto](proto-start-compact "Prototyp auf dem Handy: Startseite mit den fünf Zielen unten"; proto-nav-tools "Prototyp: das Ziel Tools mit Gruppen")
 
-**Im Prototyp** sind die vier Ziele eine einfache Aufzählung. Jede Seite, die ein Ziel zeigt, ist ein eigenes Widget; der Rahmen wählt nur aus:
+**Im Prototyp** sind die Ziele (vier laut APP-1, dazu im Experiment „Menü“ als fünftes) eine einfache Aufzählung. Jede Seite, die ein Ziel zeigt, ist ein eigenes Widget; der Rahmen wählt nur aus:
 
 ```dart
 // packages/gcw_app/lib/tab_host.dart
-/// Die vier Ziele des Rahmens, in dieser Reihenfolge (APP-1).
+/// Die Ziele des Rahmens, in dieser Reihenfolge (APP-1; `menu` ist das fünfte, NAV-033).
 enum AppDestination { start, tools, favorites, tabs }
 
 /// Die Seite des gewählten Ziels (wenn kein Tool gezeigt wird).
@@ -63,13 +63,13 @@ Widget _destinationPage() => switch (_destination) {
   AppDestination.tools => ToolsPage(tools: _services.tools, onOpen: _open),
   AppDestination.favorites => FavoritesPage(
     tools: _services.tools, favoriteIds: _services.favorites.ids, onOpen: _open),
-  AppDestination.tabs => TabsPage(tabs: _tabs),
+  AppDestination.tabs => TabsSheetLauncher(tabs: _tabs), // Tabs: Bottom-Sheet (R6)
 };
 ```
 
 Ein `enum` ist eine Liste benannter, fester Werte. Das `switch` darüber ist ein **Ausdruck**, der einen Wert liefert, und der Dart-Compiler prüft, dass jeder Wert des `enum` behandelt wird. Käme ein fünftes Ziel hinzu, würde der Build abbrechen, bis dieses `switch` angepasst ist. So bleibt die Vorgabe „genau vier“ nicht nur Papier. Eine Erklärung von `enum` und `switch`-Ausdrücken steht in der [Dart-Referenz](96-dart-flutter-referenz.md).
 
-Die Pfeil-Regel dazu ist [APP-10](../../../ui/doc/spec/05-app-rahmen.md): Ein Tipp auf ein Ziel öffnet **immer dessen Wurzel**, auch wenn es schon aktiv ist. Suchtext und Filter der verlassenen Seite verfallen. Der Prototyp setzt das in `_go` um (`_tabs.leaveTool()`, dann `_destination` setzen).
+Die Pfeil-Regel dazu ist [APP-10](../../../ui/doc/spec/02-framework.md): Ein Tipp auf ein Ziel öffnet **immer dessen Wurzel**, auch wenn es schon aktiv ist. Suchtext und Filter der verlassenen Seite verfallen. Der Prototyp setzt das in `_go` um (`_tabs.leaveTool()`, dann `_destination` setzen).
 
 > **Prototyp und Zielbild bei den Zielen.** Das Zielbild kennt außerdem eigene Seiten für Kategorie, Gruppe und Suche. Im Prototyp liegt die Suche auf der Startseite, und Gruppen sind Abschnitte der Tools-Seite ([DELTA-033](../../spec/13-ui-delta.md)). Die Details stehen in [Kapitel 06](06-ui-start-listen.md).
 
@@ -83,7 +83,7 @@ Eine App läuft auf einem schmalen Handy, auf einem Tablet und in einem breiten 
 | `medium` | 600 bis unter 1100 dp | Seitenleiste links | im Kopf | Dialog | Verlauf als Dialog |
 | `expanded` | ab 1100 dp | Seitenleiste links | im Kopf | Dialog | zusätzlich Spalte „Offene Tools“ und Detailpanel, Verlauf als Seitenpanel |
 
-(Quelle: Tabelle in [UI-Spezifikation 05 §1.1](../../../ui/doc/spec/05-app-rahmen.md), Schwellen als [UI-002](../../spec/05-ui.md): `compact` unter 600, `medium` unter 1100, sonst `expanded`.)
+(Quelle: Tabelle in [UI-Spezifikation 05 §1.1](../../../ui/doc/spec/02-framework.md), Schwellen als [UI-002](../../spec/05-ui.md): `compact` unter 600, `medium` unter 1100, sonst `expanded`.)
 
 **dp** steht für „density-independent pixel“. Ein dp ist auf jedem Gerät etwa gleich groß, unabhängig von der Pixeldichte des Displays. Deshalb sind 600 dp auf einem Handy und auf einem Monitor dieselbe grobe Breite.
 
@@ -112,7 +112,7 @@ final compact = width < 600;
 final expanded = width >= 1100;
 ```
 
-`MediaQuery.sizeOf(context)` liefert die Größe des Fensters und meldet das Widget zum Neuzeichnen an, sobald sie sich ändert (zum Beispiel beim Drehen des Geräts). **Zielbild:** [UI-002](../../spec/05-ui.md) verlangt eine Auswahlfunktion `WindowClass` mit genau diesen Schwellen, damit die Zahlen 600 und 1100 nur an einer Stelle stehen. Der Prototyp unterscheidet `medium` und `expanded` nur für die Spalte „Offene Tools“; die Breite der Spalte beträgt dort 320 dp, die UI-Spezifikation nennt 352 dp ([APP-53](../../../ui/doc/spec/05-app-rahmen.md)).
+`MediaQuery.sizeOf(context)` liefert die Größe des Fensters und meldet das Widget zum Neuzeichnen an, sobald sie sich ändert (zum Beispiel beim Drehen des Geräts). **Zielbild:** [UI-002](../../spec/05-ui.md) verlangt eine Auswahlfunktion `WindowClass` mit genau diesen Schwellen, damit die Zahlen 600 und 1100 nur an einer Stelle stehen. Der Prototyp unterscheidet `medium` und `expanded` nur für die Spalte „Offene Tools“; die Breite der Spalte beträgt dort 320 dp, die UI-Spezifikation nennt 352 dp ([APP-53](../../../ui/doc/spec/02-framework.md)).
 
 !wide[proto](proto-start-expanded "Prototyp expanded: Seitenleiste, Startseite und rechts die Spalte Offene Tools mit zwei Tabs")
 
@@ -122,20 +122,20 @@ Das Bild zeigt eine Feinheit: Die Tool-Seite entscheidet **selbst**, ob sie ein-
 
 ## 4. Seitenleiste oder untere Leiste
 
-Der Rahmen hat zwei Formen ([APP-2](../../../ui/doc/spec/05-app-rahmen.md)): die **untere Navigationsleiste** auf `compact` und die **Seitenleiste** auf `medium` und `expanded`. Die wichtigsten Unterschiede:
+Der Rahmen hat zwei Formen ([APP-2](../../../ui/doc/spec/02-framework.md)): die **untere Navigationsleiste** auf `compact` und die **Seitenleiste** auf `medium` und `expanded`. Die wichtigsten Unterschiede:
 
 | Merkmal | Untere Leiste (compact) | Seitenleiste (medium, expanded) |
 |---|---|---|
-| Regel | [APP-6 bis APP-10](../../../ui/doc/spec/05-app-rahmen.md) | [APP-11 bis APP-18](../../../ui/doc/spec/05-app-rahmen.md) |
+| Regel | [APP-6 bis APP-10](../../../ui/doc/spec/02-framework.md) | [APP-11 bis APP-18](../../../ui/doc/spec/02-framework.md) |
 | Ziele | vier, Symbol über Beschriftung, aktives Ziel mit Akzentpille | vier Zeilen, mindestens 48 dp hoch, aktives Ziel in Akzentfarbe und fett |
 | Tab-Zahl | Zählerkasten statt Symbol (26 dp, 2-dp-Rahmen) | Zahl rechts in der Zeile „Tabs“ |
-| Im Tool sichtbar? | nein, das Tool belegt den Bildschirm | ja, sie bleibt stehen ([APP-18](../../../ui/doc/spec/05-app-rahmen.md), D24) |
+| Im Tool sichtbar? | nein, das Tool belegt den Bildschirm | ja, sie bleibt stehen ([APP-18](../../../ui/doc/spec/02-framework.md), D24) |
 | Offene Tools | nur über das Ziel „Tabs“ | Abschnitt „OFFENE TOOLS“ in der Leiste |
-| Menü | Symbol im Kopf von Start und Suche | „Menü“ am unteren Rand verankert ([APP-14](../../../ui/doc/spec/05-app-rahmen.md)) |
+| Menü | Symbol im Kopf von Start und Suche | „Menü“ am unteren Rand verankert ([APP-14](../../../ui/doc/spec/02-framework.md)) |
 
-Dass die Seitenleiste im Tool sichtbar bleibt, ist eine Architekturfrage und nicht nur Optik: Der Rahmen ist eine **umhüllende Route**, und Tool-Seiten liegen *in* ihm, nicht auf dem Wurzel-Navigator ([APP-3](../../../ui/doc/spec/05-app-rahmen.md), [UI-003](../../spec/05-ui.md)). Würde ein Tool eine Vollbildseite über den Rahmen legen, verschwänden die Leiste und die offenen Tabs.
+Dass die Seitenleiste im Tool sichtbar bleibt, ist eine Architekturfrage und nicht nur Optik: Der Rahmen ist eine **umhüllende Route**, und Tool-Seiten liegen *in* ihm, nicht auf dem Wurzel-Navigator ([APP-3](../../../ui/doc/spec/02-framework.md), [UI-003](../../spec/05-ui.md)). Würde ein Tool eine Vollbildseite über den Rahmen legen, verschwänden die Leiste und die offenen Tabs.
 
-**Im Prototyp** wählt `build` zwischen den beiden Formen. Auffällig ist der Umgang mit dem Tool: Auf `compact` verschwindet die untere Leiste im Tool (und ein Zurück-Pfeil erscheint), auf den breiten Klassen bleibt die Seitenleiste stehen, hebt aber kein Ziel hervor (`destination: inTool ? null : _destination`, [APP-16](../../../ui/doc/spec/05-app-rahmen.md)):
+**Im Prototyp** wählt `build` zwischen den beiden Formen. Auffällig ist der Umgang mit dem Tool: Auf `compact` verschwindet die untere Leiste im Tool (und ein Zurück-Pfeil erscheint), auf den breiten Klassen bleibt die Seitenleiste stehen, hebt aber kein Ziel hervor (`destination: inTool ? null : _destination`, [APP-16](../../../ui/doc/spec/02-framework.md)):
 
 ```dart
 // packages/gcw_app/lib/tab_host.dart (Ausschnitt aus build)
@@ -156,12 +156,12 @@ body: compact
             SizedBox(width: 320, child: _OpenTools(locale: locale, tabs: _tabs)),
         ],
       ),
-bottomNavigationBar: compact && !inTool ? NavigationBar(/* vier Ziele */) : null,
+bottomNavigationBar: compact && !inTool ? NavigationBar(/* fünf Ziele */) : null,
 ```
 
 Beachte zwei Dinge. Erstens sind `pages` für beide Formen **dasselbe Widget**: Nur die Hülle ändert sich. Zweitens zeigt `IndexedStack` (im Code darüber) immer genau ein Kind, hält aber alle anderen am Leben. Darum behält jeder offene Tab seine Eingaben, auch wenn man zu einem anderen wechselt; [Kapitel 08](08-ui-tabs-menue.md) geht darauf ein.
 
-> **Prototyp und Zielbild bei der Seitenleiste.** Die Spalte „Offene Tools“ erscheint im Prototyp nur auf der Startseite (so auch in der UI-Spezifikation, [APP-53](../../../ui/doc/spec/05-app-rahmen.md)), das Logo ist ein Platzhalter-Symbol, und die Aktionsleiste im Tool fehlt noch. Der Rahmen ist damit nach dem Muster der Spezifikation gebaut, aber nicht in allen Details.
+> **Prototyp und Zielbild bei der Seitenleiste.** Die Spalte „Offene Tools“ erscheint im Prototyp nur auf der Startseite (so auch in der UI-Spezifikation, [APP-53](../../../ui/doc/spec/02-framework.md)), das Logo ist ein Platzhalter-Symbol, und die Aktionsleiste im Tool fehlt noch. Der Rahmen ist damit nach dem Muster der Spezifikation gebaut, aber nicht in allen Details.
 
 ## 5. Anatomie der Tool-Seite
 
@@ -177,8 +177,8 @@ Eine Tool-Seite besteht in jeder Fensterklasse aus denselben Bereichen. Das Ziel
 | Modus-Umschalter | Encode / Decode | Rahmen, weil `codec: true` ([UI-004](../../spec/05-ui.md), [UI-024](../../spec/05-ui.md)) | nur die Deklaration |
 | Eingabefelder | ein Widget je Feldart | Renderer `buildField` ([UI-023](../../spec/05-ui.md)) | nur `FieldSpec` |
 | Ergebnis | Text oder Zahl, Fehler | Rahmen rendert `ToolOutput` ([UI-018](../../spec/05-ui.md)) | nur der Rückgabewert |
-| Aktionsleiste | Teilen, Verlauf, Tabs (n), Mehr | Rahmen ([APP-114](../../../ui/doc/spec/05-app-rahmen.md)) | nichts |
-| Tipp-Karte | Hilfe im Profil „Neu hier“ | Rahmen, solange alle Eingaben auf Standardwerten stehen ([APP-143](../../../ui/doc/spec/05-app-rahmen.md)) | nichts |
+| Aktionsleiste | Teilen, Verlauf, Tabs (n), Mehr | Rahmen ([APP-114](../../../ui/doc/spec/02-framework.md)) | nichts |
+| Tipp-Karte | Hilfe im Profil „Neu hier“ | Rahmen, solange alle Eingaben auf Standardwerten stehen ([APP-143](../../../ui/doc/spec/02-framework.md)) | nichts |
 
 Daraus folgt die wichtigste Regel für Tool-Autoren: **Ein Tool beschreibt, der Rahmen zeichnet.** Die Details jedes Bereichs stehen in [Kapitel 07](07-ui-tool-seite.md).
 
@@ -278,14 +278,14 @@ Farben, Abstände, Radien und Schriftstufen sind Tokens im Theme ([U6](../../anf
 
 | Du willst wissen … | Kapitel | UI-Spezifikation | Architektur-Spezifikation |
 |---|---|---|---|
-| wie die Quellen zusammenhängen, Rahmen, Fensterklassen | dieses Kapitel | [05 §1](../../../ui/doc/spec/05-app-rahmen.md) | [UI-001 bis 010](../../spec/05-ui.md), [UIX-APP-001 bis 008](../../spec/ui/22-rahmen.md) |
-| Willkommen, Startseite, Suche, Listen, Favoriten | [Kapitel 06](06-ui-start-listen.md) | [05 §2 bis §5](../../../ui/doc/spec/05-app-rahmen.md) | [UIX-APP-005 bis 010](../../spec/ui/22-rahmen.md), [TOOL-012](../../spec/02-tool.md), [STATE-034](../../spec/03-zustand.md) |
-| Eingabe, Ergebnis, Aktionsleiste, Verlauf, Teilen | [Kapitel 07](07-ui-tool-seite.md) | [05 §6](../../../ui/doc/spec/05-app-rahmen.md) | [UI-018 bis 026](../../spec/05-ui.md), [STATE-015](../../spec/03-zustand.md) |
-| Tabs, Menü, Einstellungen, Capabilities | [Kapitel 08](08-ui-tabs-menue.md) | [05 §7 bis §8](../../../ui/doc/spec/05-app-rahmen.md) | [STATE-032, 033, 035](../../spec/03-zustand.md), [NAV-008 bis 011](../../spec/04-navigation.md) |
-| Farben, Abstände, Schrift, Schriftstufen | [Kapitel 09](09-ui-design.md) | [Kapitel 02](../../../ui/doc/spec/02-theme-schrift-sprache.md) | [UI-011 bis 016](../../spec/05-ui.md), [UIX-THM](../../spec/ui/20-theme.md) |
-| Renderer, Theme und Fensterklassen im Code | [Kapitel 55](55-ui.md) | [Kapitel 03, 04](../../../ui/doc/spec/04-ui-kit.md) | [UIX-KIT](../../spec/ui/21-ui-kit.md), [UIX-THM](../../spec/ui/20-theme.md) |
-| Zwischenablage und eigenes Kontextmenü | [Kapitel 31](31-zwischenablage.md) | [06 §ST-131 bis 137](../../../ui/doc/spec/06-zustand.md) | [STATE-039](../../spec/03-zustand.md), [UI-027](../../spec/05-ui.md) |
-| Katalog der Bausteine | [Kapitel 56](56-objektkatalog.md) | [Kapitel 04](../../../ui/doc/spec/04-ui-kit.md) | [UIX-KIT](../../spec/ui/21-ui-kit.md) |
+| wie die Quellen zusammenhängen, Rahmen, Fensterklassen | dieses Kapitel | [05 §1](../../../ui/doc/spec/02-framework.md) | [UI-001 bis 010](../../spec/05-ui.md), [UIX-APP-001 bis 008](../../spec/ui/22-rahmen.md) |
+| Willkommen, Startseite, Suche, Listen, Favoriten | [Kapitel 06](06-ui-start-listen.md) | [05 §2 bis §5](../../../ui/doc/spec/02-framework.md) | [UIX-APP-005 bis 010](../../spec/ui/22-rahmen.md), [TOOL-012](../../spec/02-tool.md), [STATE-034](../../spec/03-zustand.md) |
+| Eingabe, Ergebnis, Aktionsleiste, Verlauf, Teilen | [Kapitel 07](07-ui-tool-seite.md) | [05 §6](../../../ui/doc/spec/02-framework.md) | [UI-018 bis 026](../../spec/05-ui.md), [STATE-015](../../spec/03-zustand.md) |
+| Tabs, Menü, Einstellungen, Capabilities | [Kapitel 08](08-ui-tabs-menue.md) | [05 §7 bis §8](../../../ui/doc/spec/02-framework.md) | [STATE-032, 033, 035](../../spec/03-zustand.md), [NAV-008 bis 011](../../spec/04-navigation.md) |
+| Farben, Abstände, Schrift, Schriftstufen | [Kapitel 09](09-ui-design.md) | [Kapitel 02](../../../ui/doc/spec/01-grundlagen.md) | [UI-011 bis 016](../../spec/05-ui.md), [UIX-THM](../../spec/ui/20-theme.md) |
+| Renderer, Theme und Fensterklassen im Code | [Kapitel 55](55-ui.md) | [Kapitel 03, 04](../../../ui/doc/spec/03-objektkatalog.md) | [UIX-KIT](../../spec/ui/21-ui-kit.md), [UIX-THM](../../spec/ui/20-theme.md) |
+| Zwischenablage und eigenes Kontextmenü | [Kapitel 31](31-zwischenablage.md) | [06 §ST-131 bis 137](../../../ui/doc/spec/05-zustand-und-verlauf.md) | [STATE-039](../../spec/03-zustand.md), [UI-027](../../spec/05-ui.md) |
+| Katalog der Bausteine | [Kapitel 56](56-objektkatalog.md) | [Kapitel 04](../../../ui/doc/spec/03-objektkatalog.md) | [UIX-KIT](../../spec/ui/21-ui-kit.md) |
 | wer was regelt: UI-Handbuch oder Architektur | [Kapitel 57](57-ui-und-architektur.md) | – | [DELTA](../../spec/13-ui-delta.md) |
 | UI-Tests | [Kapitel 60](60-tests.md) | – | [`spec/ui/24-tests.md`](../../spec/ui/24-tests.md) |
 

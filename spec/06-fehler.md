@@ -8,7 +8,7 @@ Status: Entwurf (Runde 4) · Datum: 2026-12-01 · Betrifft: Q1, P2
 |---|---|---|---|
 | ERR-001 | Die Logik MUSS an Tool-Grenzen `Result<T>` (`Ok`/`Err`) mit `AppException` (`final class` mit `code`, `ErrorKind`, `fields`) verwenden; reine Berechnungen dürfen einen Wert liefern. | Q1, ADR-0007 | `fields_test.dart`, Compiler (sealed `Result`) |
 | ERR-002 | Erwartete Fehler (Eingabe, fehlende Fähigkeit, Datei/Netz, Timeout) MÜSSEN `Err` liefern; Programmierfehler werfen. | Q1 | Review, `error_test.dart` |
-| ERR-003 | `AppException` MUSS `code` (stabiler i18n-Schlüssel), optionale `fields` und eine Fehlerart (`input`, `capability`, `io`, `limit`, `internal`) tragen; `limit` hat `kind` (`time`/`size`). | Q1, ADR-0034 | `error_test.dart` |
+| ERR-003 | `AppException` MUSS `code` (stabiler i18n-Schlüssel), optionale `fields` und eine Fehlerart (`input`, `capability`, `io`, `limit`, `internal`) tragen; `limit` hat `kind` (`time`; Größenlimits gibt es nicht, ADR-0043). | Q1, ADR-0034 | `error_test.dart` |
 | ERR-004 | Die Logik DARF NICHT `null`, `''` oder einen Default liefern, um einen Fehler zu verbergen. | Q1 | Review |
 | ERR-005 | Ein leeres `catch` ist unzulässig; Fangen MUSS zu `Err` führen oder neu werfen. | Q1 | Lint |
 

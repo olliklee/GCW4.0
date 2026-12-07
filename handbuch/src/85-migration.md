@@ -66,7 +66,7 @@ Tabellenausgabe `GCWColumnedMultilineOutput`, 137 das `GCWDropDown`. Logik ist n
 rein, und die Tests sind tabellengetrieben und brauchen nur den Import-Tausch.
 
 Was sich dem Schema entzieht, sind klar benannte Ausbrüche: asynchrone Berechnungen (233 Einträge mit
-`GCWAsyncExecuter`, jetzt `JobTool`, [Kapitel 45](45-jobs.md)), Karten als Ausgabe (33 Tools, davon 30 Koordinaten),
+`GCWAsyncExecuter`, jetzt `run` mit `ctx.checkpoint()`, [Kapitel 45](45-jobs.md)), Karten als Ausgabe (33 Tools, davon 30 Koordinaten),
 Zeichner (36 Ausnahmen mit Painter), Dateien und Bilder (die ganze Kategorie `images_and_files`) und Cross-Tool-Kopplung.
 Karte, Painter und Formelrechner sind Sonderfälle, die nicht automatisch migriert, sondern einzeln behandelt werden
 ([Kapitel 80](80-spezial.md)).

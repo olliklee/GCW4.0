@@ -22,6 +22,7 @@ library;
 
 import 'alphabets.dart';
 import 'coords_types.dart';
+import 'files.dart';
 import 'result.dart';
 import 'units.dart';
 
@@ -70,7 +71,7 @@ final class Choice {
 /// `GcwNumberInput`, `FlagFieldKind` → `GcwSwitch`, `ChoiceFieldKind` →
 /// `GcwChoice`, `MultiFieldKind` → Mehrfachauswahl, `CoordinateFieldKind` →
 /// `GcwCoordinateInput`, `UnitFieldKind` → `GcwUnitInput`,
-/// `AlphabetFieldKind` → `GcwAlphabetChoice`.
+/// `AlphabetFieldKind` → `GcwAlphabetChoice`, `FileFieldKind` → `GcwFileField`.
 sealed class FieldKind {
   const FieldKind();
 }
@@ -132,6 +133,39 @@ final class AlphabetFieldKind extends FieldKind {
   const AlphabetFieldKind();
 }
 
+/// Eine Datei (`FileValue`: Name, Bytes, optional MIME; ADR-0052, TOOL-054).
+///
+/// Filter wie das HTML-Attribut `accept`: Die Datei ist zulässig, wenn **kein**
+/// Filter gesetzt ist oder ihre Endung in [extensions] steht **oder** ihr MIME
+/// zu [mimeTypes] passt (exakt oder `typ/*`). Endungen klein, ohne Punkt
+/// (`png`). Der Filter ist eine Hilfe für Auswahldialog und Eingabeprüfung,
+/// **kein** Inhaltstest: Das Tool prüft das Format selbst (TOOL-057).
+/// [maxBytes] ist eine harte Grenze (`error_file_too_large`, Server 413).
+final class FileFieldKind extends FieldKind {
+  final List<String> extensions;
+  final List<String> mimeTypes;
+  final int? maxBytes;
+  const FileFieldKind({
+    this.extensions = const [],
+    this.mimeTypes = const [],
+    this.maxBytes,
+  });
+
+  /// Passt die Datei zum Filter? (Ohne Filter immer.)
+  bool accepts(FileValue file) {
+    if (extensions.isEmpty && mimeTypes.isEmpty) return true;
+    if (extensions.contains(file.extension)) return true;
+    final mime = file.mime?.toLowerCase();
+    if (mime == null) return false;
+    return mimeTypes.any(
+      (pattern) =>
+          pattern == mime ||
+          (pattern.endsWith('/*') &&
+              mime.startsWith(pattern.substring(0, pattern.length - 1))),
+    );
+  }
+}
+
 /// Beschreibung eines Eingabefeldes.
 ///
 /// `id` ist die stabile Feld-ID: Sie steht in Tabs, Verlauf, Links und REST
@@ -173,6 +207,7 @@ final class FieldValues {
   List<String> choices(String id) => (_values[id]! as List).cast<String>();
   String unit(String id) => _values[id]! as String;
   String alphabet(String id) => _values[id]! as String;
+  FileValue file(String id) => _values[id]! as FileValue;
 
   /// Gewähltes Familienmitglied (nur bei `FamilyBody`).
   String get member => _values[memberKey]! as String;
@@ -319,6 +354,31 @@ Result<Object> _check(
       return catalogs.alphabets.any((a) => a.key == value)
           ? Ok(value)
           : _error('error_choice_unknown', id, value: value);
+    case FileFieldKind(:final maxBytes) && final kind:
+      // Ein Verweis, der bis hierher unaufgelöst blieb, ist weg (Neustart,
+      // Tab geschlossen): eigener, ruhiger Fehler (NAV-037).
+      if (value is AssetRef || (value is Map && value['asset'] != null)) {
+        return _error('error_file_gone', id);
+      }
+      final file = switch (value) {
+        FileValue() => value,
+        Map() => fileFromJson(value),
+        _ => null,
+      };
+      if (file == null) return _error('error_field_type', id);
+      if (maxBytes != null && file.size > maxBytes) {
+        return Err(
+          AppException(
+            'error_file_too_large',
+            kind: ErrorKind.limit,
+            limitKind: LimitKind.size,
+            fields: {'field': id, 'max': maxBytes},
+          ),
+        );
+      }
+      return kind.accepts(file)
+          ? Ok(file)
+          : _error('error_file_type', id, value: file.name);
   }
 }
 

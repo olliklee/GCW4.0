@@ -75,10 +75,20 @@ Status: Entwurf (Runde 4) · Datum: 2026-12-01 · Betrifft: T1–T6, U1–U7, Q1
 | ID | Prüfung | Prüfweg |
 |---|---|---|
 | CHK-034 | Geteilte Logik ist vor der Migration nach `_common`/`core/domain` extrahiert; keine Cross-Tool-Importe. | `imports_test.dart` |
-| CHK-035 | Lange Tools liefern `Stream<JobEvent>` und brechen per `cancel()` ab; sync-Tools bleiben unverändert. | `job_test.dart` |
+| CHK-035 | ENTFALLEN (siehe CHK-043): kein `Stream<JobEvent>`-Pflichtweg. | – |
 | CHK-036 | Unterseiten sind als `subRoutes` deklariert und über `/tool/<id>/<subpath>` erreichbar. | `router_test.dart` |
-| CHK-037 | Der Body ist eine der sechs Datenvarianten; `CustomBody` steht in der Ausnahmenliste (≤ 15). | `body_test.dart` |
-| CHK-038 | Jeder neue Fachbegriff (z. B. Wasm, Isolate, `deferred`, ARB, TTL) hat einen Eintrag in [`handbuch/src/90-glossar.md`](../handbuch/src/90-glossar.md). | Review |
+| CHK-037 | ENTFALLEN (siehe CHK-042): keine Ausnahmenliste „≤ 15“. | – |
+| CHK-038 | Jeder neue Fachbegriff (z. B. Wasm, Isolate, `deferred`, ARB, TTL) hat einen Eintrag in [`handbuch/src/95-glossar.md`](../handbuch/src/95-glossar.md). | Review |
 | CHK-039 | Jedes Mermaid-Diagramm hat ein eingechecktes SVG, dessen Hash-Marker zur Quelle passt (`handbuch/tool/check.dart`). | `--check` |
 | CHK-040 | Neue `ToolOutput`-/`ToolBody`-Variante: UI, Server-JSON, Tests und Handbuch angepasst; `switch` ohne `default`. | Review, `contract_test.dart` |
 | CHK-041 | Handbuch: jede Quelldatei hat eine gerade Zahl von Code-Fences, kein HTML enthält `@@BLOCK`, jedes Diagramm ist als SVG eingebunden. | `handbuch/tool/check.py` |
+
+## 9. R6 Schritt 3 (ADR-0044 bis ADR-0049)
+
+| ID | Regel | Prüfweg |
+|---|---|---|
+| CHK-042 | `CustomBody`: `kind` gesetzt, `values` tragen den ganzen Zustand, Snapshot- und Vorschau-Test vorhanden (BODY-001–006); die Zahl ist ein Richtwert, keine Grenze (BODY-007). | `custom_snapshot_test.dart`, Review |
+| CHK-043 | Lauf: Tool kann `ctx.checkpoint()` rufen, wenn es ≥ 100 ms dauern kann; Sync-Blockade ≥ 500 ms ist `async` (RUN-008/009); `runMode: manual` nur als Hinweis für bekannte langsame Tools. | Review |
+| CHK-044 | Tool-zu-Tool: Ziele stehen in `opensTools`, keine Importe zwischen Tools, Binärdaten als `AssetRef` (NAV-023/029). | `gen.dart --check`, Review |
+| CHK-045 | Ausgabe: `copy` ist exakt; `display` nur wo gerundet/formatiert; `CustomOutput.data` ist JSON-serialisierbar (OUT-001–008). | `output_copy_property_test.dart`, Review |
+| CHK-046 | Datei/Bild: Eingabe als `FileFieldKind` mit `maxBytes` (und Filter nur als Hilfe), Ausgabe ohne Textform als `BinaryOutput`; Weitergabe nur über `OpenToolAction.values` mit `FileValue`; keine Bytes in Definition, Modell-JSON oder Link; Teilergebnisse nur über `ctx.partial`, in vernünftiger Häufigkeit (TOOL-054–057, OUT-010–012, NAV-035–038, RUN-031). | `files_test.dart`, Review |

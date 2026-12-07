@@ -15,17 +15,19 @@ werden, steht in [Kapitel 30](30-zustand.md).
 > Zielen, einen Parser für Links und einen Web-Build mit Teildateien. `go_router`, `_tab`, `_resume`, App Links
 > und Universal Links sind **Zielbild** (Spezifikation und ADR), aber nicht im Prototyp. Wo das gilt, steht es im Text
 > ausdrücklich so. Die Tabelle „Bekannte Abweichungen vom Zielbild“ in der
-> [`README.md`](../../prototype/README.md) des Prototyps nennt es ebenfalls.
+> [`README.md`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/README.md) des Prototyps nennt es ebenfalls.
 
 ## 1. Die vier Ziele des Rahmens
 Die App hat genau vier Ziele, in dieser Reihenfolge: **Start, Tools, Favoriten, Tabs** (UI-Spezifikation
-[APP-1](../../../ui/doc/spec/05-app-rahmen.md)). Im Code ist das ein `enum`:
+[APP-1](../../../ui/doc/spec/02-framework.md)). Im Code ist das ein `enum`:
 
 ```dart
 // packages/gcw_app/lib/tab_host.dart
-/// Die vier Ziele des Rahmens, in dieser Reihenfolge (APP-1).
-enum AppDestination { start, tools, favorites, tabs }
+/// Die Ziele des Rahmens, in dieser Reihenfolge (APP-1; `menu` seit R6).
+enum AppDestination { start, tools, favorites, tabs, menu }
 ```
+
+> **Änderung (Review R6, Schritt 5b):** Der Prototyp hat ein **fünftes** Ziel `menu` am Ende der unteren Leiste (Experiment, [NAV-033](../../spec/04-navigation.md), A-38; Schalter `menuInNavigationBar`). Es hat keine eigene Seite: Es öffnet das Menü-Sheet und ändert die Auswahl nicht. „Tabs“ öffnet ebenfalls ein **Bottom-Sheet** statt einer Seite ([NAV-020](../../spec/04-navigation.md)). Beides steht ausführlich in [Kapitel 08](08-ui-tabs-menue.md), Abschnitt 4. Die Überschrift „vier Ziele“ und der Text darunter beschreiben das ältere Zielbild ([APP-1](../../../ui/doc/spec/02-framework.md)).
 
 Ein `enum` ist eine feste Liste benannter Werte. Die Reihenfolge ist wichtig, weil `AppDestination.values[i]`
 die Position `i` in der Navigationsleiste in das Ziel umwandelt.
@@ -43,13 +45,13 @@ final expanded = width >= 1100;
 final inTool = _tabs.showsTool;
 ```
 
-- **`compact`** (Handy): Eine `NavigationBar` unten mit den vier Zielen. Die Zahl offener Tabs steht als Zähler
+- **`compact`** (Handy): Eine `NavigationBar` unten mit den fünf Zielen (Start, Tools, Favoriten, Tabs, Menü). Die Zahl offener Tabs steht als Zähler
   am Ziel „Tabs“. Im Tool ist die Leiste ausgeblendet (APP-8).
 - **`medium` und `expanded`**: Eine Seitenleiste links (248 dp breit, APP-11) mit den Zielen, der Gruppe „Offene
   Tools“ und dem Menü. Sie bleibt auch im Tool sichtbar (APP-18). Nur auf `expanded` und nur auf der Startseite
   steht rechts zusätzlich eine Spalte „Offene Tools“.
 
-!shots[proto](proto-start-compact "Startseite auf dem Handy mit der Navigationsleiste und den vier Zielen"; proto-tabs-expanded "Breite Ansicht: Seitenleiste mit OPEN TOOLS, der aktive Tab ist markiert")
+!shots[proto](proto-start-compact "Startseite auf dem Handy mit der Navigationsleiste und den fünf Zielen"; proto-tabs-expanded "Breite Ansicht: Seitenleiste mit OPEN TOOLS, der aktive Tab ist markiert")
 
 !wide[proto](proto-start-expanded "Breite Ansicht: Seitenleiste, Toolliste und rechts die Spalte Offene Tools mit zwei Tabs")
 
@@ -98,7 +100,7 @@ Widget _destinationPage() => switch (_destination) {
     favoriteIds: _services.favorites.ids,
     onOpen: _open,
   ),
-  AppDestination.tabs => TabsPage(tabs: _tabs),
+  AppDestination.tabs => TabsSheetLauncher(tabs: _tabs), // Tabs: Bottom-Sheet (R6)
 };
 ```
 
@@ -109,8 +111,7 @@ auch hier ein Zweig steht.
 Warum ein `IndexedStack` statt eines `Navigator`, der Seiten austauscht? Ein Navigator zerstört die verlassene
 Seite, damit auch ihre Eingaben. Beim `IndexedStack` bleibt jeder Tab erhalten, solange er in der Liste steht
 (Anforderung [U3](../../anforderungen.md): aktuelle Ansicht behalten und ein anderes Tool öffnen). Der Preis ist
-Speicher: Alle offenen Tool-Seiten existieren gleichzeitig. Deshalb ist die Zahl der Tabs begrenzt (20,
-[STATE-009](../../spec/03-zustand.md)).
+Speicher: Alle offenen Tool-Seiten existieren gleichzeitig. Eine feste Obergrenze für die Zahl der Tabs gibt es nicht ([ADR-0043](../../adr/ADR-0043-vereinfachungen-ohne-limits-und-geheimnisse.md); Review R6).
 
 ```mermaid
 %% caption: Was der IndexedStack zeigt. Index 0 ist Vorschau oder Zielseite, die Indizes 1 bis n sind die Tabs.
@@ -147,13 +148,13 @@ gibt den gewählten Eintrag per `pop` zurück.
 
 Zwei Dinge, die der Prototyp **nicht** tut: Er behandelt die System-Zurück-Taste von Android nicht eigens (im Code
 gibt es kein `PopScope`), und er merkt sich nicht, von welcher Seite aus ein Tool geöffnet wurde. Die UI-Spezifikation
-verlangt in [APP-19](../../../ui/doc/spec/05-app-rahmen.md) beides: Zurück führt dorthin, woher man kam, auch per
+verlangt in [APP-19](../../../ui/doc/spec/02-framework.md) beides: Zurück führt dorthin, woher man kam, auch per
 System-Taste. Im Prototyp führt „Zurück“ zum zuletzt gewählten Ziel. Das ist im Zielbild mit dem Router
 gelöst (Abschnitt 4).
 
 ## 2. Das Linkformat
 Ein Link soll ein Tool mit ausgefüllten Eingaben öffnen. Das Format ist ([NAV-003](../../spec/04-navigation.md),
-UI-Spezifikation [WEB-1](../../../ui/doc/spec/08-web-und-plattform.md)):
+UI-Spezifikation [WEB-1](../../../ui/doc/spec/01-grundlagen.md)):
 
 ```text
 https://gcwizard.net/tool/<id>[/<member>]?<feld>=<wert>&<feld>=<wert>
@@ -167,7 +168,7 @@ https://gcwizard.net/tool/<id>[/<member>]?<feld>=<wert>&<feld>=<wert>
 | `?feld=wert` | Eingabewerte, Schlüssel sind Feld-IDs | `index=10` |
 
 Zwei gleichwertige Schreibweisen für ein Familienmitglied kennt der Prototyp (Test in
-[`deeplink_test.dart`](../../prototype/packages/gcw_app/test/deeplink_test.dart)):
+[`deeplink_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/test/deeplink_test.dart)):
 
 ```text
 https://gcwizard.net/tool/number_sequences/fibonacci?index=10
@@ -227,7 +228,7 @@ Die Prüfung gehört in den Kern (Abschnitt 3).
 
 > Nicht umgesetzt im Prototyp: Link-Erzeugung und Filter. Der Prototyp liest Links nur, er erzeugt keine („Teilen“ gibt es noch nicht, im Code
 > kommt `gcwizard.net` nirgends vor). Das Zielbild: nur Felder, die teilbar und nicht auf dem Standardwert
-> sind, und `_tab`/`_resume` nie in einem geteilten Link ([WEB-3, WEB-4](../../../ui/doc/spec/08-web-und-plattform.md)).
+> sind, und `_tab`/`_resume` nie in einem geteilten Link ([WEB-3, WEB-4](../../../ui/doc/spec/01-grundlagen.md)).
 
 ## 3. Von Texten in der Adresse zu geprüften Werten
 Der Weg eines Links bis zum Ergebnis führt durch drei Stationen, jede mit einer klaren Aufgabe:
@@ -259,7 +260,7 @@ die Startseite bleibt. Dieser Pfad ist absichtlich still, denn Links stammen von
 Zielbild verlangt hier eine 404-Seite mit Suche ([NAV-005](../../spec/04-navigation.md)).
 
 `openById` lädt das Tool-Modul (im Web ein Nachladen, Abschnitt 6) und öffnet es als **Vorschau**, nicht als Tab. Das
-entspricht der UI-Spezifikation ([WEB-10](../../../ui/doc/spec/08-web-und-plattform.md): bei einem Link entsteht kein
+entspricht der UI-Spezifikation ([WEB-10](../../../ui/doc/spec/01-grundlagen.md): bei einem Link entsteht kein
 Tab). Die Werte des Links werden in `ToolForm` verteilt:
 
 ```dart
@@ -283,7 +284,7 @@ Bei Zahlenfeldern landet der Text `'10'` im Textfeld. Erst `values()` macht dara
 beim Ausführen den Fehler `error_field_type` oder `error_field_integer` für genau dieses Feld
 ([Kapitel 40](40-fehler.md)). Query-Parameter, die zu keinem Feld gehören, bleiben ohne Wirkung, weil `ToolForm` nur
 die Felder der Definition durchläuft. Die UI-Spezifikation beschreibt das genauso: ein unbekannter Parameter ändert
-nichts ([WEB-3](../../../ui/doc/spec/08-web-und-plattform.md)). Sie sagt außerdem, dass ungültige Werte beim Öffnen auf
+nichts ([WEB-3](../../../ui/doc/spec/01-grundlagen.md)). Sie sagt außerdem, dass ungültige Werte beim Öffnen auf
 den Standardwert fallen; die Architektur weicht bewusst ab ([DELTA-034](../../spec/13-ui-delta.md), kein stiller
 Default, [Q1](../../anforderungen.md)): Der Wert bleibt sichtbar im Feld, und der Kern meldet den Feldfehler, damit die
 Nutzerin ihn sieht. Der Prototyp tut genau das.
@@ -301,7 +302,7 @@ flowchart TB
   V -->|"ungueltig"| ER["Fehler am Feld"]
 ```
 
-Der Test [`tabs_controller_test.dart`](../../prototype/packages/gcw_app/test/tabs_controller_test.dart) prüft, dass
+Der Test [`tabs_controller_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/test/tabs_controller_test.dart) prüft, dass
 `open` nur eine Vorschau erzeugt; `deeplink_test.dart` prüft die Zerlegung. Ein Test, der den ganzen Weg von der
 Adresse bis zum gefüllten Feld abdeckt, existiert im Prototyp nicht (die Prüfmatrix in
 [`spec/04-navigation.md`](../../spec/04-navigation.md) nennt ihn als Ziel).
@@ -379,7 +380,7 @@ Dazu liegt auf der Domain eine Datei, die die App bestätigt, und die App trägt
 | iOS (Universal Links) | `https://gcwizard.net/.well-known/apple-app-site-association` (ohne Endung) | Entitlement `com.apple.developer.associated-domains` mit `applinks:gcwizard.net` |
 
 So steht es in [NAV-017](../../spec/04-navigation.md); die vollständigen Dateien mit Platzhaltern stehen in der
-UI-Spezifikation ([WEB-12 bis WEB-20](../../../ui/doc/spec/08-web-und-plattform.md)). Der Android-Eintrag lautet dort:
+UI-Spezifikation ([WEB-12 bis WEB-20](../../../ui/doc/spec/01-grundlagen.md)). Der Android-Eintrag lautet dort:
 
 ```xml
 <!-- android/app/src/main/AndroidManifest.xml, in der Haupt-Activity (Zielbild, UI-Spezifikation WEB-12) -->
@@ -391,7 +392,7 @@ UI-Spezifikation ([WEB-12 bis WEB-20](../../../ui/doc/spec/08-web-und-plattform.
 </intent-filter>
 ```
 
-Die Zuständigkeit ist nur auf `/tool/*` beschränkt ([WEB-8](../../../ui/doc/spec/08-web-und-plattform.md)). Alte Hash-Links
+Die Zuständigkeit ist nur auf `/tool/*` beschränkt ([WEB-8](../../../ui/doc/spec/01-grundlagen.md)). Alte Hash-Links
 (`/#/rot13`) erreichen die App nie, weil der Teil nach `#` nicht an das System geht; sie öffnen immer die Web-Version,
 die sie umschreibt. Fehlt die Verifikation auf dem Host, muss der Web-Fallback funktionieren, die App darf den Link
 nicht verschlucken ([NAV-018](../../spec/04-navigation.md)).
@@ -411,7 +412,7 @@ flowchart TB
 Beide Wege münden in dieselbe Verarbeitung: Adresse zerlegen, Tool laden, Werte verteilen (Abschnitt 3). Deshalb
 reicht ein Linkformat für alles. Zu testen ist das Verhalten auf einem Gerät mit der echten Domain; die UI-Spezifikation
 nennt die Befehle (`adb shell am start -a android.intent.action.VIEW -d "<url>"` und
-`xcrun simctl openurl booted "<url>"`, [WEB-21, WEB-22](../../../ui/doc/spec/08-web-und-plattform.md)). Die
+`xcrun simctl openurl booted "<url>"`, [WEB-21, WEB-22](../../../ui/doc/spec/01-grundlagen.md)). Die
 Betriebsaufgabe (die beiden Dateien hosten, Fingerabdruck und Team-ID eintragen) liegt bei den Maintainern und nicht
 im Repository ([ADR-0005](../../adr/ADR-0005-navigation-tabs-links-web.md)).
 
@@ -429,7 +430,7 @@ geladen; erst `await name.loadLibrary()` lädt sie. Im Web-Build (JavaScript) le
 Erklärung und den Vergleich mit normalen Importen in [Kapitel 96](96-dart-flutter-referenz.md).
 
 Von Hand schreibt das niemand. Der Generator ([Kapitel 15](15-generator.md)) erzeugt die Datei
-[`tool_summaries.g.dart`](../../prototype/packages/gcw_core/lib/tool_summaries.g.dart) aus den Tool-Ordnern. Die
+[`tool_summaries.g.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tool_summaries.g.dart) aus den Tool-Ordnern. Die
 Definition jedes Tools wird normal importiert (sie ist klein und für Liste und Suche beim Start nötig), das
 Tool-Modul `run.dart` dagegen `deferred`:
 
@@ -465,7 +466,7 @@ Das ist der Grund, warum eine `ToolDefinition` **keine Logik** enthalten darf
 Importe stehen ausschließlich in der generierten Datei; keine andere Datei darf alle Tools importieren
 ([TOOL-031](../../spec/02-tool.md), [NAV-015](../../spec/04-navigation.md)). Für den Server und Tests gibt es
 daneben `tool_entries.g.dart` mit allen Tools sofort geladen; die App darf sie in `lib/` nie importieren. Deshalb
-liegt der Testaufbau [`test_services.dart`](../../prototype/packages/gcw_app/test/support/test_services.dart) unter
+liegt der Testaufbau [`test_services.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/test/support/test_services.dart) unter
 `test/` und nicht unter `lib/`. Server und Tests importieren die Liste über `package:gcw_core/all_tools.dart`;
 `architecture_test.dart` prüft, dass `lib/` der App diese Datei nie importiert ([ARC-031](../../spec/01-architektur.md)).
 
@@ -481,7 +482,7 @@ folgen daraus: Die Aufteilung **funktioniert**, jedes Tool-Modul ist ein eigener
 ist so klein, dass die Teile zusammen nur ein Hundertstel des Hauptteils ausmachen; der große Startteil ist das
 Flutter-Framework. Der Nutzen wächst mit der Größe der Tool-Module (Symboltabellen, große Datenlisten). Wie groß er bei 800
 Tools wird, ist nicht gemessen. Der geplante Bundle-Report ([BUILD-018](../../spec/09-build-server.md)) und die
-Messung der Granularität (UI-Spezifikation [WEB-44, WEB-45](../../../ui/doc/spec/08-web-und-plattform.md)) sind im
+Messung der Granularität (UI-Spezifikation [WEB-44, WEB-45](../../../ui/doc/spec/01-grundlagen.md)) sind im
 Prototyp nicht vorhanden.
 
 ```mermaid
@@ -500,15 +501,15 @@ flowchart TB
 
 Fehlt eine Teildatei auf dem Server, liefert der SPA-Rewrite (Abschnitt 6.4) statt JavaScript die Datei `index.html`.
 Das darf nach der Spezifikation kein Absturz sein, sondern muss als Ladefehler erscheinen
-([WEB-43](../../../ui/doc/spec/08-web-und-plattform.md)). Darum gehört das **ganze** Verzeichnis `build/web` auf den
-Server, nicht nur `main.dart.js` ([WEB-32](../../../ui/doc/spec/08-web-und-plattform.md)).
+([WEB-43](../../../ui/doc/spec/01-grundlagen.md)). Darum gehört das **ganze** Verzeichnis `build/web` auf den
+Server, nicht nur `main.dart.js` ([WEB-32](../../../ui/doc/spec/01-grundlagen.md)).
 
 ### 6.4 Rewrite auf `index.html` und Basis-Pfad
 Ein Link wie `/tool/rotation_rot13` ist für den Webserver zunächst eine Datei, die es nicht gibt. Ohne Gegenmaßnahme
 antwortet er mit 404, und Neuladen im Browser würde nie funktionieren. Die Lösung heißt **Rewrite**: Für jede Adresse,
 die keine Datei ist, liefert der Server `index.html`; die App startet und liest die Adresse selbst
 ([NAV-013](../../spec/04-navigation.md), [BUILD-019](../../spec/09-build-server.md)). Ein Beispiel für nginx aus der
-UI-Spezifikation ([WEB-25](../../../ui/doc/spec/08-web-und-plattform.md)):
+UI-Spezifikation ([WEB-25](../../../ui/doc/spec/01-grundlagen.md)):
 
 ```text
 location / { try_files $uri $uri/ /index.html; }
@@ -524,22 +525,22 @@ Läuft die App nicht unter der Wurzel, sondern in einem Unterpfad, braucht der B
 <base href="$FLUTTER_BASE_HREF">
 ```
 
-Gebaut wird mit `flutter build web --base-href /unterpfad/` ([WEB-26](../../../ui/doc/spec/08-web-und-plattform.md));
+Gebaut wird mit `flutter build web --base-href /unterpfad/` ([WEB-26](../../../ui/doc/spec/01-grundlagen.md));
 der Wert muss mit `/` beginnen und enden. `parseToolLink` sucht aus diesem Grund `tool` im Pfad, statt am Pfadanfang zu
 beginnen (Abschnitt 2).
 
 ### 6.5 JS, Wasm und die URL-Strategie
 Der Web-Build ist ein **JS-Build** (`flutter build web`, der Befehl in
-[`.woodpecker.yml`](../../prototype/.woodpecker.yml)). Das ist Entscheidung [BUILD-016](../../spec/09-build-server.md):
+[`.woodpecker.yml`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/.woodpecker.yml)). Das ist Entscheidung [BUILD-016](../../spec/09-build-server.md):
 Nur dort entstehen echte Teildateien (`deferred`). Ein Wasm-Build darf zusätzlich erzeugt werden, bündelt aber alle
 `deferred`-Module in einer Datei und zählt nicht als Beleg für Lazy Loading.
 
 Zur URL-Strategie: Flutter-Web nutzt standardmäßig Adressen mit `#` (`/#/seite`). Für saubere Pfade (`/tool/…`) ruft
-die App `usePathUrlStrategy()` aus `flutter_web_plugins` auf ([WEB-24](../../../ui/doc/spec/08-web-und-plattform.md),
+die App `usePathUrlStrategy()` aus `flutter_web_plugins` auf ([WEB-24](../../../ui/doc/spec/01-grundlagen.md),
 [NAV-013](../../spec/04-navigation.md)). Der Prototyp ruft das **nicht** auf (im Code nicht zu finden). Er braucht es auch
 nicht, weil er keinen Router hat und `Uri.base` nur beim Start liest; welche Adresse im Browser stehen bleibt, ist dann
 ohne Bedeutung. Dass ein Direktaufruf einer Tool-Adresse im Browser den Prototyp vollständig öffnet, ist im Handbuch
-nicht im Browser geprüft; die [`HOWTO.md`](../../prototype/HOWTO.md) des Prototyps beschreibt den Aufruf
+nicht im Browser geprüft; die [`HOWTO.md`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/HOWTO.md) des Prototyps beschreibt den Aufruf
 `http://localhost:<port>/tool/number_sequences/fibonacci?index=10` als Funktion. Mit dem Router des Zielbilds ist
 `usePathUrlStrategy()` Pflicht.
 
@@ -598,13 +599,13 @@ stehen in [Kapitel 90](90-build-pipeline.md).
 ## 9. Wo steht was
 | Thema | Spezifikation | Prototyp | Test |
 |---|---|---|---|
-| Ziele, Rahmen, `IndexedStack` | [STATE-032](../../spec/03-zustand.md), UI-Spezifikation [05-app-rahmen.md](../../../ui/doc/spec/05-app-rahmen.md) | `tab_host.dart` | `app_test.dart` (vier Ziele, Seitenleiste) |
+| Ziele, Rahmen, `IndexedStack` | [STATE-032](../../spec/03-zustand.md), UI-Spezifikation [05-app-rahmen.md](../../../ui/doc/spec/02-framework.md) | `tab_host.dart` | `app_test.dart` (vier Ziele, Seitenleiste) |
 | Linkformat, Parser | [NAV-003](../../spec/04-navigation.md), [NAV-005](../../spec/04-navigation.md), [NAV-006](../../spec/04-navigation.md) | `deeplink.dart` | `deeplink_test.dart` |
 | Router, Routen, `_tab`, `_resume` | [NAV-001/002](../../spec/04-navigation.md), [NAV-004](../../spec/04-navigation.md), [NAV-007–010](../../spec/04-navigation.md) | nicht im Prototyp | – |
-| App Links, Universal Links | [NAV-017/018](../../spec/04-navigation.md), UI [WEB-12 bis WEB-23](../../../ui/doc/spec/08-web-und-plattform.md) | nicht im Prototyp | Gerätetest (Zielbild) |
+| App Links, Universal Links | [NAV-017/018](../../spec/04-navigation.md), UI [WEB-12 bis WEB-23](../../../ui/doc/spec/01-grundlagen.md) | nicht im Prototyp | Gerätetest (Zielbild) |
 | `deferred`, Chunks | [NAV-015](../../spec/04-navigation.md), [BUILD-016/017](../../spec/09-build-server.md), [TOOL-031](../../spec/02-tool.md) | `tool_summaries.g.dart`, `services.dart` | `registry_coverage_test.dart` (Definitionsliste vollständig) |
 | Rewrite, Basis-Pfad | [NAV-013](../../spec/04-navigation.md), [BUILD-019](../../spec/09-build-server.md) | `web/index.html` | Betrieb |
-| Web-Anforderungen der UI | [08-web-und-plattform.md](../../../ui/doc/spec/08-web-und-plattform.md) | – | – |
+| Web-Anforderungen der UI | [08-web-und-plattform.md](../../../ui/doc/spec/01-grundlagen.md) | – | – |
 
 Anforderungen: [U3, P3, P4](../../anforderungen.md). Das UI-Handbuch erklärt den Rahmen aus Sicht der Oberfläche:
 [UI-Handbuch: Bildschirme](ui/50-bildschirme.html). Weiter mit [Kapitel 40](40-fehler.md): Was geschieht, wenn
@@ -615,6 +616,44 @@ ein Link oder ein Wert fehlerhaft ist?
   `tool_summaries.g.dart`.
 - [NAV-002](../../spec/04-navigation.md) (`/tool/<id>/<subpath>`) und [NAV-019](../../spec/04-navigation.md)
   (Unterseite) beanspruchen dasselbe dritte Segment wie [EXT-033](../../spec/17-erweiterungen.md) (`<member>`).
-- [APP-19](../../../ui/doc/spec/05-app-rahmen.md) (Zurück führt dorthin, woher man kam; System-Taste gleich) ist im
+- [APP-19](../../../ui/doc/spec/02-framework.md) (Zurück führt dorthin, woher man kam; System-Taste gleich) ist im
   Prototyp nicht umgesetzt.
 - Ob ein Direktaufruf einer Tool-Adresse im Browser den Prototyp ohne Router vollständig öffnet, ist nicht geprüft.
+
+## 11. Tool zu Tool, Stapel je Tab und Tab-Record v2 (Review R6)
+> **Änderung (Review R6, Schritt 4b/5b):** Neuer Abschnitt. Verbindlich: [NAV-023](../../spec/04-navigation.md) bis [NAV-039](../../spec/04-navigation.md), [TOOL-051](../../spec/02-tool.md) bis [TOOL-053](../../spec/02-tool.md), [STATE-043](../../spec/03-zustand.md), [ADR-0048](../../adr/ADR-0048-navigation-von-tool-zu-tool.md), [ADR-0049](../../adr/ADR-0049-tabs-bottom-sheet-vorschau-neustart.md).
+
+Ein Ergebnis kann ein anderes Tool öffnen: ROT-13 gibt den Text an „Alphabetwerte“ weiter, ein Bildtool an den Hex-Dump. Das geht **ohne** Import eines Tools in ein anderes:
+
+| Baustein | Aufgabe | Datei |
+|---|---|---|
+| `ToolDefinition.opensTools` | erlaubte Ziele als Tool-IDs (Daten); der Generator weist unbekannte IDs ab ([TOOL-051](../../spec/02-tool.md)) | Definition |
+| `Tool.openActions(model, output)` | liefert `OpenToolAction(toolId, values, …)` für ein Ergebnis; Ziele außerhalb von `opensTools` verwirft `ToolEntry.openActionsFor` ([TOOL-053](../../spec/02-tool.md)) | `run.dart` |
+| `ToolFrame` | ein Eintrag im **Stapel** des Tabs (`frameId`, `toolId`, `values`); der oberste wird gezeigt ([NAV-024](../../spec/04-navigation.md)) | `navigation.dart` im Kern |
+| `TabsController.push/pop/duplicateTop` | Stapel verändern; „Zurück“ (Rahmen und Systemzurück per `PopScope`) entfernt den obersten Frame und stellt den Eltern-Frame samt Lauf wieder her ([NAV-025](../../spec/04-navigation.md)) | App |
+| `TabPreview` | Vorschau eines Tabs im Sheet; reiner Text, aus dem Snapshot berechnet, startet **nie** einen Lauf ([NAV-031](../../spec/04-navigation.md)) | Kern |
+
+```mermaid
+%% caption: Tool zu Tool. Der Kind-Frame liegt auf dem Stapel desselben Tabs, der Lauf des Eltern-Frames läuft weiter.
+sequenceDiagram
+  participant U as Nutzer
+  participant P as ToolPage (Eltern-Frame)
+  participant E as ToolEntry
+  participant T as TabsController
+  U->>P: tippt Aktionsknopf (z. B. In Alphabetwerte öffnen)
+  P->>E: openActionsFor(values, output)
+  E-->>P: OpenToolAction (Ziel in opensTools)
+  P->>T: push(toolId, values)
+  T-->>U: Kind-Frame wird gezeigt
+  U->>T: Zurück
+  T-->>U: Eltern-Frame, Werte und Lauf wie zuvor
+```
+*Eine Aussage: Tool zu Tool ist ein Stapel im Tab, kein neuer Tab und kein Import.*
+
+**Tab-Record `v:2`.** Gespeichert wird `{"v":2,"data":{"frames":[{"toolId","values"}…],"resultPreview"?}}`; `v:1`-Sätze werden als Stapel mit einem Frame gelesen, geschrieben wird nur `v:2` ([STATE-043](../../spec/03-zustand.md), [Kapitel 30](30-zustand.md), Abschnitt 15). Ein Link oder Deeplink trägt nur das **oberste** Tool ([NAV-027](../../spec/04-navigation.md)). „In neuem Tab öffnen“ im Kind kopiert nur das Kind ([NAV-026](../../spec/04-navigation.md)). Dateien wandern als `AssetRef` im Speicher des Tabs, nie in den Record ([Kapitel 26](26-dateien-bilder-teilergebnisse.md)).
+
+**Teilen und QR.** Der Link trägt nur das oberste Tool (NAV-027). Der Teilen-Dialog bietet „QR-Code“ nur an, wenn die UTF-8-Länge des Links höchstens `qrMaxBytes` (1.000, A-42) beträgt ([NAV-032](../../spec/04-navigation.md), `fitsQr`); sonst fehlt die Option ganz. Details und Tests: [Kapitel 08](08-ui-tabs-menue.md), Abschnitt 4.4. Der Teilen-Dialog zeigt nie Dateien ([NAV-038](../../spec/04-navigation.md)).
+
+**Wo der Lauf bleibt.** Der Kind-Frame hat eine **eigene** Sitzung; die des Eltern-Frames läuft weiter und wird beim Zurück wieder angezeigt. Nur das Entfernen des Frames (`pop`) oder das Schließen des Tabs entsorgt die Sitzung ([RUN-017](../../spec/19-lauf.md), [Kapitel 45](45-jobs.md), Abschnitt 7). Die Lauf-Fläche beschreibt [Kapitel 07](07-ui-tool-seite.md), Abschnitt 7.2.
+
+**Abweichungen im Prototyp:** `OpenToolAction.values` statt eines Feldes `assets` ([ADR-0052](../../adr/ADR-0052-dateien-assetref-teilergebnisse.md)); die Tiefe zeigt das Sheet nur als Text; „Neu“ nutzt `ToolsPage(showGroups: false)` ohne Suche; Beispiel `alphabet_values` → `rotation_rot13`.

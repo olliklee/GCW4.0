@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="de" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ADR-0046-ausgabe-anzeige-und-kopierwert – GC Wizard 4.0</title>
+<meta name="color-scheme" content="light dark">
+<script>(function(){var t='dark';try{if(localStorage.getItem('gcw-handbuch-theme')==='light'){t='light';}}catch(e){}document.documentElement.setAttribute('data-theme',t);})();</script>
+<link rel="stylesheet" href="../assets/handbuch.css">
+<link rel="stylesheet" href="../assets/extra.css">
+</head>
+<body>
+<a class="skip" href="#inhalt">Zum Inhalt</a>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menu-btn" aria-controls="sidebar" aria-expanded="false">Menü</button>
+  <a class="brand" href="../index.html">GC Wizard 4.0 – Handbuch</a>
+  <div class="theme" role="group" aria-label="Darstellung">
+    <button type="button" data-theme-choice="light" aria-pressed="false">Hell</button>
+    <button type="button" data-theme-choice="dark" aria-pressed="false">Dunkel</button>
+  </div>
+</header>
+<div class="layout">
+  <nav class="sidebar" id="sidebar" aria-label="Handbuch">
+    <p class="nav-title">Handbuch</p>
+    <ul class="pages"><li class="nav-group">Einstieg</li><li><a href="../00-aenderungen-r6.html">00 · Änderungen aus Review R6</a></li><li><a href="../00-einstieg.html">00 · Einstieg: Wie dieses Handbuch funktioniert</a></li><li><a href="../01-rundgang.html">01 · Rundgang durch den Prototyp</a></li><li><a href="../02-prototyp.html">02 · Der Prototyp von innen: Dateien, Datenfluss, Start</a></li><li><a href="../03-konzepte.html">03 · Alle Konzepte auf einen Blick</a></li><li class="nav-group">UI/UX: was man sieht</li><li><a href="../05-ui-ueberblick.html">05 · UI/UX im Überblick: Quellen, Rahmen, Fensterklassen</a></li><li><a href="../06-ui-start-listen.html">06 · Willkommen, Startseite, Suche, Werkzeuglisten, Favoriten</a></li><li><a href="../07-ui-tool-seite.html">07 · Die Tool-Seite: Eingabe, Ergebnis, Aktionsleiste, Verlauf, Zwischenablage, Teilen</a></li><li><a href="../08-ui-tabs-menue.html">08 · Tabs, Menü, Einstellungen, Capabilities</a></li><li><a href="../09-ui-design.html">09 · Design: Tokens, Farben, Typografie, Schriftstufen, Abstände</a></li><li class="nav-group">Architektur-Grundlagen</li><li><a href="../10-architektur.html">10 · Architektur: Pakete, Schichten, Abhängigkeitsregel</a></li><li><a href="../12-tool-modell.html">12 · Das Tool-Modell: Definition, Tool-Arten, Eintrag</a></li><li><a href="../13-feldmodell.html">13 · Das Feldmodell: FieldSpec, Feldarten, zentrale Prüfung</a></li><li><a href="../15-generator.html">15 · Der Generator: aus Ordnern wird die Registrierung</a></li><li><a href="../16-architektur-qualitaet.html">16 · Architekturanalyse: Clean Architecture und SOLID am Prototyp</a></li><li class="nav-group">HowTos und Erweiterungen</li><li><a href="../20-neues-tool.html">20 · HowTo: ein neues Tool bauen, Schritt für Schritt</a></li><li><a href="../21-familien.html">21 · HowTo: Familien und Zahlenfolgen</a></li><li><a href="../22-symboltabellen.html">22 · HowTo: Symboltabellen und Assets</a></li><li><a href="../23-coord-multitool.html">23 · HowTo: Koordinatenformat und Multitool-Decoder</a></li><li><a href="../24-daten-erweiterungen.html">24 · HowTo: Einheiten, Konstanten, Alphabete</a></li><li><a href="../25-views-und-maler.html">25 · HowTo: Eigene Views und Symbol-Maler (generiert, lazy geladen)</a></li><li><a href="../26-dateien-bilder-teilergebnisse.html">26 · HowTo: Dateien, Bilder und Teilergebnisse</a></li><li class="nav-group">Querschnittskonzepte</li><li><a href="../30-zustand.html">30 · Zustand: Eingaben, Tabs, Verlauf, Favoriten, Persistenz</a></li><li><a href="../31-zwischenablage.html">31 · Zwischenablage und Kontextmenü</a></li><li><a href="../35-navigation.html">35 · Navigation, Deeplinks und Web-Auslieferung</a></li><li><a href="../40-fehler.html">40 · Fehler: melden, zeigen, abfangen</a></li><li><a href="../45-jobs.html">45 · Lauf-Vertrag: ein `run` für jedes Tool</a></li><li><a href="../50-i18n.html">50 · Texte, Übersetzungen und Suche</a></li><li class="nav-group">UI-Technik: wie es gebaut ist</li><li><a href="../55-ui.html">55 · UI-Technik: Objektkatalog, Renderer, Bausteine</a></li><li><a href="../56-objektkatalog.html">56 · Objektkatalog: alle Bausteine und ihre Abbildung</a></li><li><a href="../57-ui-und-architektur.html">57 · UI-Handbuch und Architektur: wer regelt was</a></li><li><a href="../58-erweiterungen.html">58 · Erweiterungspunkte im Überblick</a></li><li class="nav-group">Qualität und Betrieb</li><li><a href="../60-tests.html">60 · Tests: Logik, UI, Architektur</a></li><li><a href="../65-server.html">65 · Server: derselbe Kern als REST-API</a></li><li><a href="../66-server-laeufe-beenden.html">66 · Wie der Server Läufe beendet</a></li><li class="nav-group">Varianten, Abhängigkeiten, Spezialfälle</li><li><a href="../70-varianten.html">70 · Build-Varianten: Normal, Gold, Nightly</a></li><li><a href="../75-abhaengigkeiten.html">75 · Abhängigkeiten und Wrapper</a></li><li><a href="../80-spezial.html">80 · Spezialkomponenten</a></li><li><a href="../85-migration.html">85 · Migration: vom Bestand zum Neubau</a></li><li><a href="../88-ai.html">88 · Arbeiten mit AI-Agents</a></li><li class="nav-group">Referenz</li><li><a href="../90-build-pipeline.html">90 · Build-Pipeline und Setup</a></li><li><a href="../95-glossar.html">95 · Glossar</a></li><li><a href="../96-dart-flutter-referenz.html">96 · Dart- und Flutter-Referenz für Einsteiger</a></li></ul>
+    <p class="nav-title">Quellen</p>
+    <ul class="pages">
+      <li><a href="../spec/README.html">Spezifikation</a></li>
+      <li><a href="../adr/README.html">ADR-Überblick</a></li>
+      <li><a href="../adr/index.html">Alle ADRs</a></li>
+      <li><a href="../zielbild.html">Zielbild</a></li>
+      <li><a href="../anforderungen.html">Anforderungen</a></li>
+      <li><a href="../ui-abgleich.html">UI-Abgleich</a></li>
+      <li><a href="../spikes/index.html">Spikes</a></li>
+      <li><a href="../prototype/HOWTO.html">Prototyp-HOWTO</a></li>
+      <li><a href="../ui/00-start.html">UI-/UX-Handbuch</a></li>
+    </ul>
+  </nav>
+  <main id="inhalt" class="content">
+<h1 id="adr-0046-ausgabe-anzeigewert-und-kopierwert-komplexe-ausgaben"><a id="adr-0046-ausgabe--anzeigewert-und-kopierwert-komplexe-ausgaben"></a>ADR-0046: Ausgabe – Anzeigewert und Kopierwert, komplexe Ausgaben</h1>
+<p>Hinweis: KI-unterstützter Entwurf, nicht reviewt</p>
+<p>Status: Vorschlag   Klasse: B   Datum: 2026-12-07   [R6-S3] Betrifft: U1, U2, Q1, Q2, P2, T5 Verfeinert: ADR-0020 (<code>ToolOutput</code>), ADR-0030 (Server-JSON). Review R6 Punkte 11 und 12.</p>
+<h2 id="entscheidung">Entscheidung</h2>
+<ol><li><strong><code>ToolOutput</code> trägt Anzeige und Kopie getrennt:</strong> <code>String? copy</code> ist der <strong>exakte, ungerundete, unformatierte</strong> Wert; <code>String display</code> darf gerundet/formatiert sein (Standard: <code>display == copy</code>). <code>copy</code> ist <strong>nie verlustbehaftet</strong> (Zahl: Wert, der zurückgelesen denselben Wert ergibt; keine Tausender-, keine Dezimalkomma-Formatierung).</li><li><strong>Folgeoperationen nutzen <code>copy</code>:</strong> Kopieren, „Als Eingabe verwenden“, App-Zwischenablage (STATE-039), Teilen-Text. <code>display</code> ist nur für Bildschirm, Verlaufszeile und Tab-Vorschau. Sprachabhängige Zahlenformatierung (Dezimalkomma) ist App-Sache aus <code>display</code>; der Kern kennt keine Locale.</li><li><strong>Mehrere Ergebnisse:</strong> <code>SectionsOutput</code> mit je Abschnitt eigenem <code>copy</code>/<code>display</code>; „Alles kopieren“ = Abschnitts-<code>copy</code> getrennt durch eine Leerzeile, ohne Beschriftung (ANNAHME A-32).</li><li><strong>Komplexe Ausgabe</strong> (Türme von Hanoi: Visualisierung + Zugliste): neue Variante <code>CustomOutput(kind, data, copy, display)</code>. <code>data</code> ist <strong>JSON-serialisierbar</strong> (Server, Tab, Verlauf); die Darstellung zeichnet eine registrierte Ausgabe-View (<code>ToolViewBuilder.buildOutput</code>, ADR-0047). Der Vertrag Anzeige/Kopie/Teilen bleibt gleich.</li><li><strong>Was bei einer Grafik kopiert wird:</strong> ein <strong>Text</strong> (Hanoi: die Zugliste, Tabellen: TSV mit Kopfzeile, Koordinate: Standardformat). Rein bildhafte Ausgaben (<code>Bytes</code>, <code>PainterScene</code> ohne Text) haben <code>copy == null</code>: der Kopieren-Knopf entfällt, es bleiben Speichern/Teilen über Bytes (ANNAHME A-33).</li><li><strong>Server-JSON:</strong> <code>value</code> ist <strong>immer der exakte <code>copy</code>-Wert</strong>; <code>display</code> wird <strong>nur geliefert, wenn er abweicht</strong>. Tabellen liefern exakte Zellen, kein <code>display</code>. <code>CustomOutput</code>: <code>{"type":"custom","kind":"…","value":"&lt;copy&gt;","data":{…},"display":"…"?}</code>. Bestehende Form <code>{"type":"text","value":"…"}</code> bleibt gültig.</li><li><strong>Verlauf:</strong> der Eintrag speichert <code>values</code> und <code>summary</code> (= <code>display</code>, gekürzt nur für die Anzeige); der Kopierwert wird bei Bedarf neu berechnet, nicht gespeichert. <strong>Tab-Vorschau</strong> nutzt <code>display</code> (ADR-0049).</li></ol>
+<h2 id="kontext">Kontext</h2>
+<p>Prototyp heute (<code>gcw_core/lib/src/job.dart</code>): <code>TextOutput(value)</code>, <code>NumberOutput(num)</code>, <code>TableOutput</code>, <code>SectionsOutput</code>; die App formatiert mit <code>formatToolOutput</code> und kopiert den angezeigten Text. Dadurch kann eine gerundete Anzeige in die Zwischenablage gelangen (Datenverlust). Die UI-Spec kennt Ergebnis-Bausteine mit Kopieren und Teilen, aber nicht die Trennung.</p>
+<h2 id="optionen">Optionen</h2>
+<div class="table-wrap"><table><thead><tr><th>Option</th><th>Deckt IDs ab</th><th>Wartbarkeit</th><th>Abhängigkeiten</th><th>Migration</th><th>Web/Performance</th></tr></thead><tbody><tr><td>A. nur ein Wert (Status quo)</td><td>Q1 teils</td><td>einfach, aber Verlust möglich</td><td>keine</td><td>–</td><td>–</td></tr><tr><td>B. <strong><code>copy</code> + <code>display</code></strong></td><td>Q1, U1, P2</td><td>zwei Felder, Standard identisch</td><td>keine</td><td>gering (Standard <code>display == copy</code>)</td><td>klein</td></tr><tr><td>C. UI formatiert nur beim Zeichnen, Kern liefert Rohwert</td><td>P2</td><td>Locale/Rundung verteilt über Tools</td><td>keine</td><td>mittel</td><td>–</td></tr></tbody></table></div>
+<h2 id="begruendung"><a id="begründung"></a>Begründung</h2>
+<p>B macht den Kopierwert zur Einzelquelle und bleibt für 95 % der Tools unsichtbar (Standard identisch). C verteilt Rundungsregeln auf die App und lässt den Server ohne Anzeige.</p>
+<h2 id="konsequenzen-und-risiken">Konsequenzen und Risiken</h2>
+<ul><li>Prototyp (Schritt 4): <code>ToolOutput</code> bekommt <code>copy</code>/<code>display</code>; <code>GcwResult</code> kopiert <code>copy</code>; <code>CustomOutput</code> und Server-Mapper ergänzen.</li><li>Test (Property): <code>copy</code> einer <code>NumberOutput</code> liest sich als derselbe Wert zurück; Kopieren liefert <code>copy</code>, nicht <code>display</code>.</li><li>Risiko: Tools liefern zwei leicht verschiedene Texte; Review-Prüfung nötig. <code>CustomOutput.data</code> darf nicht beliebig groß sein? Keine Grenze (ADR-0043); Schreibfehler typisiert.</li></ul>
+<h2 id="umkehrbarkeit-ueberpruefen-wenn"><a id="umkehrbarkeit--überprüfen-wenn"></a>Umkehrbarkeit / Überprüfen, wenn</h2>
+<p>Hoch (additiv). Überprüfen, wenn ein Tool ein Ausgabe-Bild braucht, das zugleich Text sein soll.</p>
+<h2 id="annahmen-offene-fragen-md-offene-fragen-md"><a id="annahmen--offene-fragenmdoffene-fragenmd"></a>Annahmen (→ <a href="../offene-fragen.html"><code>offene-fragen.md</code></a>)</h2>
+<p>A-32 Alles-kopieren-Format; A-33 Grafik ohne Text hat <code>copy == null</code>; A-39 Tabelle kopiert als TSV mit Kopfzeile, Koordinate im Standardformat.</p>
+
+  </main>
+</div>
+<dialog id="lightbox" aria-label="Bild groß"><button type="button" id="lightbox-close">Schließen</button><img alt=""><p></p></dialog>
+<script src="../assets/handbuch.js"></script>
+<script src="../assets/extra.js"></script>
+</body>
+</html>

@@ -169,6 +169,8 @@ ThemeData buildTheme(Brightness brightness) {
     dialogTheme: DialogThemeData(
       backgroundColor: sheet,
       elevation: 0,
+      // Dialogtitel im Titelstil (M3 nähme sonst headlineSmall = Festbreite).
+      titleTextStyle: _textTheme(text, text2).titleLarge,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(GcwMetrics.dialogRadius),
       ),

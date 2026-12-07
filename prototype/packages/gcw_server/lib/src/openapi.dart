@@ -20,21 +20,6 @@ Map<String, Object?> openApi(Iterable<ToolDefinition> tools) {
         'application/json': {'schema': inputSchema(tool)},
       },
     };
-    if (tool.longRunning) {
-      paths['/tools/${tool.id}/jobs'] = {
-        'post': {
-          'summary': tool.titleKey,
-          'requestBody': request,
-          'responses': {
-            '202': {'description': 'Job accepted', 'content': _jobContent},
-            '400': _problem('Body is not a JSON object'),
-            '422': _problem('Invalid input'),
-            '429': _problem('Too many running jobs'),
-          },
-        },
-      };
-      continue;
-    }
     paths['/tools/${tool.id}'] = {
       'post': {
         'summary': tool.titleKey,
@@ -48,8 +33,15 @@ Map<String, Object?> openApi(Iterable<ToolDefinition> tools) {
               },
             },
           },
+          // Dauert der Lauf länger als GCW_RUN_SYNC_MS, läuft er als Job (RUN-028).
+          '202': {
+            'description': 'Run continues as job',
+            'content': _jobContent,
+          },
           '400': _problem('Body is not a JSON object'),
+          '413': _problem('Request body or file too large'),
           '422': _problem('Invalid input or tool error'),
+          '429': _problem('Too many running jobs'),
           '504': _problem('Time limit reached'),
         },
       },
@@ -156,6 +148,24 @@ Map<String, Object?> fieldSchema(FieldSpec field) => {
           for (final unit in c.units) unit.key,
     ]),
     AlphabetFieldKind() => _enum([for (final a in alphabets) a.key]),
+    // Datei als JSON-Objekt mit Base64 (BUILD-029). Grenzen stehen im Text,
+    // weil OpenAPI dafür kein eigenes Feld hat.
+    FileFieldKind(:final extensions, :final mimeTypes, :final maxBytes) => {
+      'type': 'object',
+      'required': ['name', 'data'],
+      'properties': {
+        'name': {'type': 'string', 'minLength': 1},
+        'mime': {'type': 'string'},
+        'data': {'type': 'string', 'format': 'byte'},
+      },
+      'additionalProperties': false,
+      'description': [
+        'File as Base64.',
+        if (extensions.isNotEmpty) 'Extensions: ${extensions.join(', ')}.',
+        if (mimeTypes.isNotEmpty) 'MIME types: ${mimeTypes.join(', ')}.',
+        if (maxBytes != null) 'At most $maxBytes bytes (else 413).',
+      ].join(' '),
+    },
   },
   'default': ?field.defaultValue,
 };
@@ -177,6 +187,10 @@ const Map<String, Object?> _jobContent = {
         },
         'done': {'type': 'integer'},
         'total': {'type': 'integer', 'nullable': true},
+        // Letztes Teilergebnis (RUN-033); `output` nur bei `done`.
+        'partial': {r'$ref': '#/components/schemas/ToolOutput'},
+        'output': {r'$ref': '#/components/schemas/ToolOutput'},
+        'problem': {r'$ref': '#/components/schemas/Problem'},
       },
     },
   },

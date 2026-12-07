@@ -27,7 +27,7 @@ liest alle Dateien dieses Namens unter `tools/**/contrib/` und baut eine Liste:
 | Konstanten | `contrib/constants.dart` | `constantsContributions` | `constants` | `ConstantInfo` | [EXT-039](../../spec/17-erweiterungen.md) |
 | Alphabete | `contrib/alphabets.dart` | `alphabetsContributions` | `alphabets` | `AlphabetInfo` | [EXT-040](../../spec/17-erweiterungen.md) |
 
-Die Namensregel ist ein Vertrag mit dem Generator ([`tool/gen.dart`](../../prototype/packages/gcw_core/tool/gen.dart)):
+Die Namensregel ist ein Vertrag mit dem Generator ([`tool/gen.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/tool/gen.dart)):
 Aus `unit_categories` wird `unitCategories` und mit angehängtem `Contributions` der Name der Liste. Fehlt die Liste, bricht
 der Generator mit `<datei>: Liste unitCategoriesContributions fehlt` ab.
 
@@ -66,7 +66,7 @@ beschreibt nur, wie man **in die Basiseinheit** umrechnet:
 
 Zwischen zwei Einheiten der Kategorie wird immer **über die Basis** gerechnet. Das spart Paarvergleiche: Bei 5 Einheiten
 braucht man 5 Beschreibungen statt 20 Umrechnungsformeln. Der Code ist die Funktion `convertUnit`
-([`src/units.dart`](../../prototype/packages/gcw_core/lib/src/units.dart)):
+([`src/units.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/units.dart)):
 
 ```dart
 // packages/gcw_core/lib/src/units.dart
@@ -90,7 +90,7 @@ flowchart TB
 **Lineare Einheiten** haben nur `factor` und `offset: 0` (Standard). Meter sind `factor: 1`, Kilometer `factor: 1000`,
 die Meile `factor: 1609.344` („1 Meile sind 1609,344 Meter“). Bei **verschobenen Skalen**, die ihren Nullpunkt anderswo haben,
 kommt der `offset` ins Spiel. Hier die Temperaturen aus
-[`unit_categories.dart`](../../prototype/packages/gcw_core/lib/tools/science/unit_converter/contrib/unit_categories.dart):
+[`unit_categories.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/science/unit_converter/contrib/unit_categories.dart):
 
 | Einheit | `factor` | `offset` | Herleitung |
 |---|---|---|---|
@@ -474,7 +474,7 @@ Antwort: `{"type":"number","value":50}` (oder eine Zahl mit Rundungsrest wie `50
 
 ### 2.4 Das Enum im OpenAPI
 
-Der Server kennt die Feldart und baut daraus das Schema ([`openapi.dart`](../../prototype/packages/gcw_server/lib/src/openapi.dart), `fieldSchema`).
+Der Server kennt die Feldart und baut daraus das Schema ([`openapi.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_server/lib/src/openapi.dart), `fieldSchema`).
 Jede Einheit wird so zu einem erlaubten Wert eines Enums. Du schreibst dafür **nichts**:
 
 ```powershell
@@ -504,7 +504,7 @@ Kategorie?) macht der Kern und antwortet sonst mit HTTP 422 und `error_choice_un
 
 ## 3. Konstanten
 
-Eine **Konstante** ist ein Datensatz `ConstantInfo` ([`src/constants.dart`](../../prototype/packages/gcw_core/lib/src/constants.dart)):
+Eine **Konstante** ist ein Datensatz `ConstantInfo` ([`src/constants.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/constants.dart)):
 
 | Feld | Bedeutung |
 |---|---|
@@ -606,7 +606,7 @@ Stellen) ist ein Dart-Literal falsch: Daten über 100 KB gehören als Asset gela
 
 ## 4. Alphabete
 
-Ein **Alphabet** ist ein `AlphabetInfo(key, labelKey, values, {caseSensitive})` ([`src/alphabets.dart`](../../prototype/packages/gcw_core/lib/src/alphabets.dart)):
+Ein **Alphabet** ist ein `AlphabetInfo(key, labelKey, values, {caseSensitive})` ([`src/alphabets.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/alphabets.dart)):
 eine Abbildung von Zeichen auf Zahlenwerte. Das Tool „Buchstabenwerte“ nutzt ein Feld `AlphabetFieldKind()`, die App zeigt dafür eine
 Auswahl, und der Kern prüft, dass die gewählte ID existiert.
 

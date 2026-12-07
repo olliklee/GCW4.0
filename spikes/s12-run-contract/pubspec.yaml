@@ -1,0 +1,8 @@
+name: s12_run_contract
+description: Wegwerf-Spike S-12 (Lauf-Vertrag). Nicht Teil der App.
+publish_to: none
+environment:
+  sdk: ^3.14.0
+dev_dependencies:
+  test: ^1.25.0
+  fake_async: ^1.3.0

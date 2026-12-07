@@ -2,7 +2,7 @@
 
 Status: Arbeitsdokument · Datum: 2026-12-01 · Betrifft: alle
 
-Die 41 ADRs sind ausführlich; dieser Index verdichtet sie auf die **tragenden Entscheidungen** und
+Die 43 ADRs sind ausführlich; dieser Index verdichtet sie auf die **tragenden Entscheidungen** und
 zeigt, welche ADRs nur Korrekturen oder Zwischenstände sind. IDs bleiben stabil; nichts wird
 gelöscht, höchstens als „ersetzt“ markiert (AGENTS 12.1).
 
@@ -22,22 +22,34 @@ gelöscht, höchstens als „ersetzt“ markiert (AGENTS 12.1).
 | Tests | vier Ebenen, Harnisch, Falltabellen, Architekturtests | 0009 |
 | Server | derselbe Kern, REST/Jobs, problem+json, keine Auth im Auftrag | 0010, 0030, 0034 |
 | Abhängigkeiten | Bordmittel zuerst, Wrapper für Plugins, Lock/Pins | 0011, 0027 |
-| Spezialkomponenten | Daten im Kern, Renderer im `ui_kit`, Adapter in `platform/` | 0012–0018 |
+| Spezialkomponenten | Daten im Kern, Renderer im Ordner `ui_kit/` (kein Paket), Adapter in `platform/` | 0012–0018 |
 | Varianten/Pipeline | Flavors, `appFlavor`, CI-Stages | 0022, 0023 |
 | Erweiterungspunkte | Beiträge A–D im Tool-Ordner, Generator sammelt | 0036 |
-| Secrets | öffentliche Tokens restringiert, private im Keystore | 0037 |
+| Vereinfachungen | keine Limits, keine vertraulichen Daten, Mapbox-Token öffentlich, Systemzwischenablage wird gespeichert | 0043 (ersetzt 0037) |
 
 ## 2. Korrektur- und Zwischenstände
 
 | ADR | Verhältnis | Warum im Index |
 |---|---|---|
-| 0024 | teilweise ersetzt durch 0034 | Job-Stream hat den älteren Sink-Vertrag abgelöst |
+| 0024 | ersetzt durch 0044 (R6) | Sink/Token-Vertrag; seit R6 ein einheitlicher Lauf-Vertrag |
 | 0031 | ersetzt durch 0032 | „eine Sprache“ betraf die Logik, nicht die UI |
 | 0039 | Phase 2 in 0039 selbst | Typ-Zusammenführung ersetzt die Fabrik, nicht die Regel |
 | 0040 | ergänzt 0021 | generierte Dateien werden nicht mehr eingecheckt |
 | 0038 | ergänzt 0004/0005 | Tabs-Vorschau + Persistenz konkretisiert |
 | 0041 | ergänzt 0011/0036/0038/0039/0040 | Korrekturen aus Review R3: Tab-IDs, `members_data.dart`, strenge Eingaben, OpenAPI, `material_ui` |
-| 0042 | ersetzt teilweise 0003/0028/0036/0037 | Korrekturen aus Review R4: Feldmodell `FieldSpec`/`FieldKind`, Tool-Arten `CalcTool`/`CodecTool`/`JobTool`, Einheiten/Konstanten/Alphabete |
+| 0043 | ersetzt 0037; ändert 0004/0005/0014/0020/0030 | Maintainer-Review 2026-12-02: keine Limits, keine vertraulichen Daten, Systemzwischenablage wird gespeichert, Capabilities nur reale Unterschiede, Mapbox-Token öffentlich |
+| 0042 | ersetzt teilweise 0003/0028/0036/0037 | Korrekturen aus Review R4: Feldmodell `FieldSpec`/`FieldKind`, Tool-Arten `CalcTool`/`CodecTool` (`JobTool` seit R6 durch 0044 ersetzt), Einheiten/Konstanten/Alphabete |
+| 0034 | ersetzt durch 0044 (R6) | `JobTool`/`Stream<JobEvent>` entfallen; Server-Job-Endpunkte bleiben als Abbildung (RUN-028/029) |
+| 0044 | ersetzt 0024, 0034, `JobTool` aus 0042 | R6 Schritt 3: ein Lauf-Vertrag `run` für jedes Tool, `RunController` je Tab, `checkpoint()`, `runMode`, Server `200`/`202` |
+| 0045 | verfeinert 0002/0003/0026/0033 | Regelfall Ordner im Kern + GUI als Daten; V5 (`logic`/`ui`-Pakete) nur für Eigen-View, Spike S-14 offen |
+| 0046 | verfeinert 0020/0030 | `ToolOutput`: exakter Kopierwert, getrennter Anzeigewert, `CustomOutput`, Server-JSON |
+| 0047 | erweitert 0033, 0025 | `CustomBody.kind` (`input`/`output`/`full`), `ToolViewBuilder`, `SymbolTableBody`; „≤ 15“ nur Richtwert |
+| 0048 | verfeinert 0005/0038/0004 | Navigationsstapel je Tab, `OpenToolAction`, Record `v2` |
+| 0049 | verfeinert 0038/0005 | Tabs als Bottom-Sheet, Textvorschau, Menü-Experiment, QR nur wenn passend |
+| 0050 | verfeinert 0004 | einheitlich `shared_preferences` (`WithCache`), Index im Speicher, `RecordStore` nur bei `QuotaExceededError` |
+| 0051 | verfeinert 0045/0047/0021 | R6 Schritt 6b: `view.dart`/`painter.dart` im gespiegelten App-Ordner, generierte deferred `custom_views.g.dart`, Lazy Loading mit Platzhalter; Symboltabellen: Kern liefert Daten (`SymbolEntry.image`), Maler in der UI |
+| 0052 | verfeinert 0042/0044/0046/0048 | R6 Schritt 6b-B: `FileFieldKind`, `FileValue`/`AssetRef`/`AssetStore` (RAM je Tab, nie serialisiert), `BinaryOutput`, `FilePickerPort`, Datei als Base64 im Server, `ctx.partial` (Abbruch verwirft das Teilergebnis), `flag_lookup` ist `omitted` |
+| 0053 | verfeinert 0044/0034/0010 | R6 Schritt 6b-C: Server führt jeden Tool-Lauf in einem eigenen Isolate aus (`GCW_ISOLATE`, Standard an); Zeitlimit und `DELETE` beenden den Isolate hart (auch synchrone Tools); Web bleibt kooperativ; `dart:isolate` nur im Server (ARCH-019) |
 
 ## 3. Lesereihenfolge für Neueinsteiger
 
@@ -45,7 +57,7 @@ gelöscht, höchstens als „ersetzt“ markiert (AGENTS 12.1).
 2. `ADR-0039` (Tool-Vertrag) → `ADR-0038` (Tabs) → `ADR-0004` (Zustand).
 3. `ADR-0005` (Navigation) → `ADR-0006` (UI) → `ADR-0032` (Sprache/Theme).
 4. `ADR-0007` (Fehler) → `ADR-0009` (Tests) → `ADR-0010`/`0034` (Server/Jobs).
-5. `ADR-0036` (Erweiterungen) → `ADR-0037` (Secrets) → `ADR-0040` (Generator) → `ADR-0041` (Korrekturen R3) → `ADR-0042` (Korrekturen R4).
+5. `ADR-0036` (Erweiterungen) → `ADR-0043` (Vereinfachungen; ersetzt `ADR-0037`) → `ADR-0040` (Generator) → `ADR-0041` (Korrekturen R3) → `ADR-0042` (Korrekturen R4) → `ADR-0044` bis `ADR-0050` (R6 Schritt 3: Lauf, Ordner, Ausgabe, Body, Navigation, Tabs, Persistenz) → `ADR-0051` (generierte Views, Symbol-Maler) → `ADR-0052` (Dateien, Bilder, Teilergebnisse) → `ADR-0053` (Server-Isolate).
 
 ## 4. Warum nicht alles zusammengeschmolzen?
 

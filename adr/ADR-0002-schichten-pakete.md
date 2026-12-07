@@ -19,6 +19,9 @@ packages/gcw_app/             Flutter: app/, ui_kit/, platform/, nur CustomBody-
 packages/gcw_server/          reines Dart: REST-Einstieg, hängt nur von gcw_core ab
 ```
 
+Hinweis: Es gibt **kein** Dart-Paket `ui_kit`, sondern den **Ordner** `ui_kit/` in `gcw_app`
+(Prototyp: `gcw_app/lib/src/ui_kit/`; Zielbild: `lib/ui_kit/<kategorie>/`).
+
 `gcw_core` importiert **kein** `package:flutter/*`, kein `dart:ui`, kein `dart:io` (Web-Kompatibilität)
 und kein Paket der Klasse a (Definition in ADR-0011, Runde 2). `gcw_app` und `gcw_server` dürfen
 `gcw_core` importieren, nie umgekehrt. Die Verdrahtung (Composition Root) liegt ausschließlich in

@@ -1,692 +1,317 @@
-# 45 · Lang laufende Tools (Jobs)
+# 45 · Lauf-Vertrag: ein `run` für jedes Tool
 Hinweis: KI-unterstützter Entwurf, nicht reviewt
-Status: Entwurf (Neubau nach Review R4) · Datum: 2026-12-02 · Betrifft: U3, Q2, P2, T4
-Verbindlich: [`spec/15-jobs.md`](../../spec/15-jobs.md) (JOB-001 bis JOB-026), [`spec/06-fehler.md`](../../spec/06-fehler.md) (ERR-018), [`spec/09-build-server.md`](../../spec/09-build-server.md) (BUILD-012), [ADR-0034](../../adr/ADR-0034-job-stream.md), [ADR-0024](../../adr/ADR-0024-async-jobs.md), [ADR-0042](../../adr/ADR-0042-feldmodell-tool-arten.md)
+Status: Entwurf (Review R6, Schritt 7b-1) · Datum: 2026-12-11 · Betrifft: U3, P2, P4, Q1, Q2, T5
+Verbindlich: [`spec/19-lauf.md`](../../spec/19-lauf.md) (RUN-001 bis RUN-037), [`spec/20-ausgabe-body.md`](../../spec/20-ausgabe-body.md) (OUT-001 ff.), [`spec/08-tests.md`](../../spec/08-tests.md) (TEST-031 bis TEST-036), [ADR-0044](../../adr/ADR-0044-einheitlicher-lauf-vertrag.md), [ADR-0053](../../adr/ADR-0053-server-isolate.md), [Spike S-12](../../spikes/s12-run-contract/README.md)
+> **Änderung (Review R6):** Dieses Kapitel ist grundlegend neu gefasst. Der Dateiname `45-jobs.md` bleibt, damit alte Links gültig bleiben. Es gibt **keine** Tool-Art „Job“ mehr (`JobTool`, `longRunning`, `runJob`, `JobEvent`, `JobController` und `GcwJobArea` sind entfallen). Jedes Tool hat denselben Lauf-Vertrag; ob ein Lauf „lang“ ist, merkt der Rahmen zur Laufzeit.
 
-Manche Tools rechnen Sekunden oder Minuten: ein Brute-Force über alle Schlüssel, eine Suche in Millionen Kombinationen.
-Dieses Kapitel erklärt, wie solche Tools gebaut sind, damit die Oberfläche währenddessen nicht einfriert, ein
-Fortschrittsbalken läuft und die Nutzerin abbrechen kann. Du lernst den Typ `JobTool`, den Strom von
-Ereignissen (`Stream<JobEvent>` mit `JobProgress`, `JobPartial`, `JobDone`, `JobFailed`), den Zweck von
-`RunContext.pause`, warum Abbruch ohne eigenen Code funktioniert, die App-Seite mit `JobController` und `GcwJobArea`
-und die Server-Seite mit `JobRegistry` (Antwort 202, Status abfragen, `DELETE`, Antwort 429, Zeitlimit).
-Danach kannst du ein langes Tool schreiben und testen. Das Tool-Modell insgesamt steht in
-[Kapitel 12](12-tool-modell.md), Fehler in [Kapitel 40](40-fehler.md), den Server in [Kapitel 65](65-server.md).
+**Worum es geht und was du danach kannst.** Du weißt danach,
+- warum es keine eigene Tool-Art für langsame Tools mehr gibt und was stattdessen gilt,
+- was du als Tool-Autor tust, wenn dein Tool langsam sein kann (`async`, `ctx.checkpoint()`, `ctx.progress`, `ctx.partial`),
+- welche Ereignisse (`RunEvent`) ein Lauf melden kann und wie `RunController` und `ToolSession` daraus Zustand machen,
+- wann die App live rechnet (`auto`), wann sie einen Knopf zeigt (`manual`) und warum sie nie zurück auf live schaltet,
+- wie Tab-Wechsel, Tab-Schließen und das 30-Sekunden-Limit zusammenspielen,
+- warum Web und App-VM anders abbrechen als der Server,
+- wie der Server mit `200` und `202` antwortet und wie du Läufe testest.
 
-## 1. Kurz oder lang: zwei Formen eines Tools
-Die meisten Tools rechnen in Millisekunden. Sie sind eine Funktion: Modell hinein, Ergebnis hinaus
-(`CalcTool.run`, `CodecTool.encode` und `decode`). Ein **Job** ist ein Tool, das so lange rechnet, dass man dabei
-Rückmeldung braucht. Dafür gibt es eine dritte Tool-Art, `JobTool`:
+Pfade stehen relativ zu `refactoring/arc/prototype/packages/`. Wer Dateien und Teilergebnisse als Bild oder Bytes ausgeben will, liest zusätzlich [Kapitel 26](26-dateien-bilder-teilergebnisse.md); wer wissen will, wie der Server einen hängenden Lauf hart beendet, liest [Kapitel 66](66-server-laeufe-beenden.md).
 
-```dart
-// packages/gcw_core/lib/src/tool.dart
-/// Kurzes Tool: eine Berechnung, ein Ergebnis. Darf asynchron sein
-/// (`FutureOr`), z. B. um ein Asset zu laden.
-abstract class CalcTool<M> extends Tool<M> {
-  const CalcTool();
+## 1. Motivation: warum es kein `JobTool` mehr gibt
+Die erste Fassung des Prototyps kannte drei Tool-Arten: `CalcTool`, `CodecTool` und `JobTool`. Ein `JobTool` lieferte einen `Stream<JobEvent>`, hatte `longRunning: true` und bekam eine eigene Oberfläche. Das hatte drei Nachteile:
 
-  FutureOr<Result<ToolOutput>> run(M model, RunContext ctx);
-}
+| Problem | Folge |
+|---|---|
+| **Die Art ist eine Vorhersage.** Der Autor muss beim Schreiben wissen, ob sein Tool „lang“ ist. | Ein Tool, das mit einer anderen Eingabe plötzlich langsam wird, hat die falsche Art. Wird ein Algorithmus schneller, muss die Art geändert werden. |
+| **Zwei Wege durch den Rahmen.** Kurze und lange Tools liefen über verschiedene Pfade (`resultEvents` hier, `runJob` dort). | Mehr Code im Rahmen, mehr Tests, mehr Stellen, an denen sie auseinanderlaufen. |
+| **Der Lauf gehörte dem Widget.** Wer die Seite verließ, verlor den Lauf. | Tab-Wechsel und Tabs ([Kapitel 35](35-navigation.md)) passten nicht dazu. |
 
-/// Langes Tool: liefert einen Strom von Ereignissen (Fortschritt, Ergebnis).
-/// Abbruch = Abo kündigen; das Tool braucht dafür keinen Code (JOB-008).
-abstract class JobTool<M> extends Tool<M> {
-  const JobTool();
-
-  Stream<JobEvent> runJob(M model, RunContext ctx);
-}
-```
-
-Ein Tool hat **entweder** `run` **oder** `runJob`, nie beides ([JOB-001](../../spec/15-jobs.md)). Nach außen sehen
-beide Formen gleich aus: `ToolEntry.runValues` liefert immer einen `Stream<JobEvent>`. Bei einem kurzen Tool ist das
-ein Strom mit genau einem Ereignis (`JobDone` oder `JobFailed`, siehe `resultEvents` in
-[Kapitel 40](40-fehler.md)). Dadurch braucht die App nur **eine** Verarbeitung für alles
-([JOB-002](../../spec/15-jobs.md)). Die Verzweigung steht in einer Stelle:
-
-```dart
-// packages/gcw_core/lib/src/tool.dart (in ToolEntry.runValues)
-return switch (tool) {
-  CalcTool<Object?> t => resultEvents(t.run(model, ctx)),
-  CodecTool<Object?> t => resultEvents(
-    valid.mode == 'decode' ? t.decode(model) : t.encode(model),
-  ),
-  JobTool<Object?> t => t.runJob(model, ctx),
-};
-```
-
-In der Definition markiert `longRunning: true` ein Job-Tool. Das Flag wirkt vor allem im Server (Abschnitt 6): Dort
-darf ein langes Tool nicht innerhalb einer einzigen Anfrage laufen.
-
-## 2. Was ist ein `Stream`? Und warum ein Strom statt eines Rückgabewerts?
-Eine Funktion mit Rückgabewert liefert **einmal** etwas, am Ende. Ein Job soll zwischendurch Auskunft geben: „1.000
-von 20.000.000 geschafft“, „Teilergebnis gefunden“, „fertig“. Dafür gibt es in Dart den **`Stream<T>`**, eine Folge
-von Werten über die Zeit, wie ein Rohr, in das jemand nach und nach etwas wirft. Wer zuhört (`listen`), bekommt jedes Ereignis, sobald
-es entsteht.
-
-Einen Strom schreibt man mit `async*` und `yield`: Die Funktion läuft los, und jedes `yield` schickt ein Ereignis an
-den Zuhörer, ohne die Funktion zu beenden. Ein `await` darin pausiert, ohne zu blockieren. Vergleich mit `Future`,
-`Stream` und `Iterable` in [Kapitel 96](96-dart-flutter-referenz.md).
-
-Es gibt genau vier Arten von Ereignissen. Sie stehen in
-[`job.dart`](../../prototype/packages/gcw_core/lib/src/job.dart):
-
-```dart
-// packages/gcw_core/lib/src/job.dart
-/// Basis aller Job-Ereignisse. `sealed` = feste Variantenliste.
-sealed class JobEvent {
-  const JobEvent();
-}
-
-/// Fortschritt: `done` von `total`. Ist `total` null, ist der Fortschritt
-/// unbestimmt (z. B. „läuft, 5.432.000 Schritte“).
-final class JobProgress extends JobEvent {
-  final int done;
-  final int? total;
-
-  /// Optionaler Schlüssel für eine Phase („Suche läuft“); die UI übersetzt ihn.
-  final String? phaseKey;
-
-  const JobProgress(this.done, {this.total, this.phaseKey});
-}
-
-/// Teilergebnis, das schon vor dem Ende angezeigt werden darf.
-final class JobPartial extends JobEvent {
-  final ToolOutput output;
-  const JobPartial(this.output);
-}
-
-/// Normales Ende mit Ergebnis.
-final class JobDone extends JobEvent {
-  final ToolOutput output;
-  const JobDone(this.output);
-}
-
-/// Ende mit Fehler. Abbruch ist **kein** Fehler (ERR-018).
-final class JobFailed extends JobEvent {
-  final AppException error;
-  const JobFailed(this.error);
-}
-```
+Die Entscheidung ([ADR-0044](../../adr/ADR-0044-einheitlicher-lauf-vertrag.md), [RUN-001](../../spec/19-lauf.md), [RUN-002](../../spec/19-lauf.md)): **Es gibt einen Vertrag für alle.** Ein Tool rechnet mit `run(model, ctx)` (`CalcTool`) bzw. `encode`/`decode` (`CodecTool`). Ob das schnell oder langsam ist, entscheidet nicht die Art, sondern die **Zeit**, die der Rahmen misst.
 
 ```mermaid
-%% caption: Die vier Ereignisse eines Jobs (gcw_core/lib/src/job.dart) und der RunContext, den jedes Tool bekommt.
-classDiagram
-  class JobEvent
-  class JobProgress {
-    +int done
-    +int total
-    +String phaseKey
-  }
-  class JobPartial {
-    +ToolOutput output
-  }
-  class JobDone {
-    +ToolOutput output
-  }
-  class JobFailed {
-    +AppException error
-  }
-  class RunContext {
-    +pause()
-    +AssetSource assets
-  }
-  JobEvent <|-- JobProgress
-  JobEvent <|-- JobPartial
-  JobEvent <|-- JobDone
-  JobEvent <|-- JobFailed
+%% caption: Vorher und nachher. Früher bestimmte der Autor mit der Tool-Art den Weg, jetzt gibt es einen Weg und der Rahmen misst.
+flowchart LR
+  subgraph vorher["Vorher (entfallen)"]
+    A1["CalcTool"] --> P1["resultEvents"]
+    A2["JobTool"] --> P2["runJob"]
+    P1 --> C1["JobController im Widget"]
+    P2 --> C1
+  end
+  subgraph nachher["Jetzt"]
+    B1["CalcTool / CodecTool"] --> R1["run(model, ctx)"]
+    R1 --> RC["RunController je Tab"]
+    RC --> S["ToolSession: auto oder manual"]
+  end
 ```
+*Eine Aussage: Zwei Wege wurden zu einem; die Entscheidung „schnell oder langsam“ fällt zur Laufzeit.*
 
-Was bedeuten die Ereignisse?
+## 2. Die Tool-Autor-Sicht
+### 2.1 Ein schnelles Tool ändert sich nicht
+Ein Tool wie ROT-13 gibt sein Ergebnis direkt zurück. Es schreibt nichts von `ctx` und braucht nichts zu wissen. Der Rückgabetyp ist `FutureOr<Result<ToolOutput>>`: Das ist „entweder ein Wert oder ein `Future` mit dem Wert“. Ein Tool darf also synchron antworten und später `async` werden, ohne dass sich die Signatur ändert.
 
-- **`JobProgress(done, total)`**: Ein Zwischenstand. `total == null` heißt „unbestimmt“, etwa bei einer Suche ohne
-  bekannte Obergrenze; die Oberfläche zeigt dann einen laufenden statt eines gefüllten Balkens. Ein Prozentwert als
-  `double` ist unzulässig ([JOB-004](../../spec/15-jobs.md)): Prozent ist eine Darstellung, keine Logik. Der optionale
-  `phaseKey` ist ein Textschlüssel („Suche läuft“, „Verifiziere“), den die Oberfläche übersetzt.
-- **`JobPartial(output)`**: Ein Teilergebnis, das man schon zeigen darf („bisher beste Lösung“). Der Server hält nur das
-  letzte ([JOB-017](../../spec/15-jobs.md)).
-- **`JobDone(output)`** und **`JobFailed(error)`**: Das Ende. Genau eines von beiden, danach kommt nichts mehr
-  ([JOB-006](../../spec/15-jobs.md)). `JobFailed` trägt dieselbe `AppException` wie jeder andere Fehler.
-
-Die Klasse ist `sealed`. Das hat dieselbe Wirkung wie bei `Result`: Jeder `switch` über ein `JobEvent` muss alle vier
-Fälle behandeln, sonst kompiliert er nicht. Ein später hinzugefügtes fünftes Ereignis würde in der App und im Server
-sofort sichtbar, nicht erst im Betrieb ([JOB-003](../../spec/15-jobs.md)).
-
-## 3. Ein Job-Tool schreiben: der langsame Zähler
-Der Prototyp enthält ein Beispiel-Tool, `slow_counter`: Es zählt bis zu einer Grenze und braucht dafür absichtlich
-Zeit. Die Definition ([`definition.dart`](../../prototype/packages/gcw_core/lib/tools/jobs/slow_counter/definition.dart)):
+### 2.2 Ein langsames Tool: vier Zeilen mehr
+Der Beispiel-Zähler ([`tools/jobs/slow_counter/run.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/jobs/slow_counter/run.dart)) ist ein ganz normales `CalcTool`:
 
 ```dart
-// packages/gcw_core/lib/tools/jobs/slow_counter/definition.dart
-const slowCounterDefinition = ToolDefinition(
-  id: 'slow_counter',
-  titleKey: 'tool.slow_counter',
-  category: 'jobs',
-  longRunning: true,
-  body: FormBody([
-    // Ganzzahl mit Grenzen: 0 und negative Werte sind Eingabefehler.
-    FieldSpec('limit', 'slow_counter.limit', IntegerFieldKind(min: 1)),
-  ]),
-  keywords: ['slow_counter.keywords'],
-);
-```
-
-Das Tool selbst ([`run.dart`](../../prototype/packages/gcw_core/lib/tools/jobs/slow_counter/run.dart)):
-
-```dart
-// packages/gcw_core/lib/tools/jobs/slow_counter/run.dart
-final class SlowCounterTool extends JobTool<SlowCounterModel> {
+final class SlowCounterTool extends CalcTool<SlowCounterModel> {
   const SlowCounterTool();
-
   @override
-  ToolDefinition get definition => slowCounterDefinition;
-
-  @override
-  SlowCounterModel create(FieldValues values) =>
-      SlowCounterModel(values.integer('limit'));
-
-  @override
-  Stream<JobEvent> runJob(SlowCounterModel model, RunContext ctx) async* {
+  Future<Result<ToolOutput>> run(SlowCounterModel model, RunContext ctx) async {
     final total = model.limit;
     for (var i = 0; i < total; i++) {
       if (i % 1000 == 0) {
-        yield JobProgress(i, total: total); // Fortschritt melden
-        await ctx.pause();
+        ctx.progress(i, total);              // Fortschritt melden
+        ctx.partial(NumberOutput(i));        // Teilergebnis (optional)
+        await ctx.checkpoint();              // Luft holen, Abbruch prüfen
       }
-      // Etwas Rechenarbeit, damit der Job nicht sofort fertig ist.
-      var h = i;
-      for (var k = 0; k < 8; k++) {
-        h = (h * 31 + k) & 0x7fffffff;
-      }
+      // ... Rechenarbeit ...
     }
-    yield JobDone(NumberOutput(total)); // genau ein Abschluss
+    return Ok(NumberOutput(total));
   }
 }
-
-ToolEntry createEntry() => const ToolEntry(SlowCounterTool());
 ```
 
-Lies die Methode in drei Schritten. Die Schleife läuft von 0 bis `total`. Alle 1.000 Schritte meldet sie mit `yield` den
-Fortschritt und wartet mit `await ctx.pause()` kurz (Abschnitt 4). Am Ende folgt genau ein `JobDone`. Die
-Faustregel „etwa alle 1.000 Arbeitsschritte“ steht in [JOB-005](../../spec/15-jobs.md): Seltener macht den Balken
-ruckelig und das Abbrechen träge, häufiger kostet Zeit.
-
-Das Tool enthält **keinen Code für Abbruch**, keine Prüfung „wurde ich abgebrochen“, kein Token. Das ist der zentrale
-Gedanke dieses Designs und Thema von Abschnitt 5.
-
-Das Ergebnis ist ein `NumberOutput`. Ungültige Eingaben wie `limit < 1` erledigt die Feldprüfung des Kerns
-(`IntegerFieldKind(min: 1)`): Das Tool selbst braucht keine Prüfung.
-
-!shot[proto](proto-job-progress "Der langsame Zähler mit Fortschrittsbalken, Anzeige erledigt von gesamt und dem Knopf Cancel")
-
-## 4. `RunContext` und `pause`: dem Browser Luft geben
-Jedes Tool bekommt beim Ausführen einen `RunContext`:
-
-```dart
-// packages/gcw_core/lib/src/job.dart
-final class RunContext {
-  final Future<void> Function() pause;
-
-  /// Asset-Quelle (Symboltabellen, große Daten); `null` = keine Assets.
-  final AssetSource? assets;
-
-  const RunContext({Future<void> Function()? pause, this.assets})
-    : pause = pause ?? _noop;
-
-  static Future<void> _noop() async {}
-}
-```
-
-Der `RunContext` enthält **absichtlich nur zwei Dinge** ([JOB-007](../../spec/15-jobs.md)): `assets` (zum Beispiel Symboltabellen) und
-`pause`. Keine Sprache, keine Oberfläche, kein Isolate. Dadurch bleibt der Kern flutterfrei und im Server unverändert
-nutzbar. `Future<void> Function()` ist ein **Funktionstyp**: eine Funktion ohne Argumente, die ein `Future`
-liefert. So bekommt der Kern eine Pause-Funktion, ohne Flutter zu kennen.
-
-**Warum `pause`?** Ein Browser führt Dart-Code in **einem** Thread aus. Läuft eine Schleife zwei Sekunden ohne
-Unterbrechung, kann der Browser in dieser Zeit nichts zeichnen: Die Seite wirkt eingefroren, und ein Klick auf
-„Abbrechen“ wird nicht einmal gesehen. Mit `await ctx.pause()` gibt der Job die Kontrolle kurz ab. Der Browser zeichnet,
-verarbeitet Klicks, und danach läuft der Job weiter. Auf dem Server und in der VM gibt es echte Threads (Isolates),
-dort ist `pause` ein leerer Aufruf ([JOB-010](../../spec/15-jobs.md)): `RunContext()` ohne Argumente nutzt `_noop`.
-
-Wie die Hosts `pause` belegen, unterscheidet sich im Prototyp:
-
-| Host | `pause` | Datei |
+| Aufruf | Wirkung | Regel |
 |---|---|---|
-| App | feste Pause von 8 ms bei jedem Aufruf | `job_controller.dart` |
-| Server | `Future.delayed(Duration.zero)`: lässt andere Anfragen (zum Beispiel `/health`) zwischendurch laufen | `server.dart` |
-| Test | leer (`const RunContext()`) | `run_tool.dart` |
+| `async` | Das Tool darf warten, ohne den Thread zu blockieren. | [RUN-008](../../spec/19-lauf.md) |
+| `await ctx.checkpoint()` | Gibt dem Event-Loop alle ca. 8 ms Arbeit Luft (im Browser zeichnet dann die Seite) und wirft `RunCancelled`, wenn abgebrochen wurde. **Abbrechen kostet das Tool keinen weiteren Code.** | [RUN-007](../../spec/19-lauf.md) |
+| `ctx.progress(done, total)` | Bestimmter Fortschritt. | [RUN-004](../../spec/19-lauf.md) |
+| `ctx.progressIndeterminate([done])` | Unbestimmt („läuft“, `total == null`). | [RUN-004](../../spec/19-lauf.md) |
+| `ctx.partial(output)` | Teilergebnis. Nur das **letzte** zählt; nach Ende, Abbruch oder Fehler verwirft die Oberfläche es. | [RUN-031](../../spec/19-lauf.md), [RUN-032](../../spec/19-lauf.md) |
+
+Die Definition kennt dafür **kein** Langlauf-Feld. Es gibt nur zwei optionale Hinweise:
 
 ```dart
-// packages/gcw_app/lib/src/job_controller.dart
-// Mini-Vereinfachung: feste Pause je 1.000 Schritte; der Web-Adapter
-// würde zeitbasiert yielden (JOB-010).
-final ctx = RunContext(
-  pause: () => Future<void>.delayed(const Duration(milliseconds: 8)),
-  assets: services.assets,
+const slowCounterDefinition = ToolDefinition(
+  id: 'slow_counter',
+  runMode: RunMode.manual,          // „bekannt langsam“: gleich einen Knopf zeigen
+  timeLimit: Duration(minutes: 2),  // optional; Standard sind 30 s (RUN-019)
+  // ...
 );
 ```
 
-Die Spezifikation verlangt **zeitbasiert**: Der Web-Adapter soll nur dann wirklich pausieren, wenn seit der letzten
-Pause mindestens 8 ms Rechenzeit vergangen sind ([JOB-010](../../spec/15-jobs.md)). Der Prototyp pausiert bei jedem Aufruf
-8 ms; das ist einfacher, kostet aber bei sehr vielen Aufrufen Zeit (bei `limit` 20.000.000 sind es 20.000 Pausen). Der Zähler ist ein
-Anschauungsbeispiel, kein Maßstab für echte Tools.
+> **Wichtig.** `checkpoint()` ist ein **kooperativer** Haltepunkt. Code, der ohne `await` lange rechnet, kann **nirgends** unterbrochen werden ([RUN-009](../../spec/19-lauf.md), gemessen in Spike S-12: ein 2-s-Block verschob einen Timer um 2048 ms). Rechnet dein Tool möglicherweise länger als etwa 100 ms, dann `async` und `checkpoint()` in der äußeren Schleife.
 
-Zielbild: Die App führt `runJob` in einem **Isolate** aus, einem eigenen Dart-Thread mit eigenem Speicher, und
-spiegelt die Ereignisse als Strom zurück ([JOB-011](../../spec/15-jobs.md), [JOB-022](../../spec/15-jobs.md)). Das Tool
-startet nie selbst ein Isolate. Im Prototyp läuft der Job im Hauptthread; die Isolate-Lösung ist nicht gebaut.
+### 2.3 Strom statt Rückgabewert (Hinweis)
+Die Spezifikation erlaubt auch `Stream<RunEvent>` als Rückgabe (ein `Stream` ist eine Folge von Ereignissen über die Zeit, hier: Fortschritt, Teilergebnisse, Ende). Der Prototyp nutzt das **nicht**: `Tool.run` liefert dort nur `FutureOr<Result<ToolOutput>>`, Fortschritt und Teilergebnis gehen über `ctx` (ANNAHME [A-29](../../offene-fragen.md)). Der `RunController` kann beides ausführen, weil das die Spezifikation ([RUN-005](../../spec/19-lauf.md)) verlangt; wer einen Strom liefert, muss genau mit einem `RunDone` oder `RunError` enden.
 
-## 5. Abbrechen ohne Code im Tool
-Wie bricht man einen Job ab? Die klassische Antwort ist ein Abbruch-Token, das die Schleife regelmäßig prüft
-(`if (token.isCancelled) return;`). Das hat zwei Nachteile: Man kann die Prüfung vergessen, und jedes Tool braucht
-dafür Code. [ADR-0034](../../adr/ADR-0034-job-stream.md) wählt den umgekehrten Weg: Abbruch ist
-**`StreamSubscription.cancel()`**. Wer einen Strom abonniert (`listen`), bekommt ein Objekt `StreamSubscription`.
-Ruft er `cancel()` auf, beendet Dart den `async*`-Generator **am nächsten `yield`**. Danach laufen keine
-Ereignisse mehr ([JOB-008](../../spec/15-jobs.md), [JOB-009](../../spec/15-jobs.md)).
+## 3. `RunEvent`: was ein Lauf melden kann
+`RunEvent` ist eine `sealed class` (feste Variantenliste, der Compiler prüft jeden `switch` auf Vollständigkeit; [RUN-003](../../spec/19-lauf.md)). Datei: [`gcw_core/lib/src/run_contract.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/run_contract.dart).
 
-Das ist Struktur statt Disziplin: Ein Tool, das `yield` benutzt, kann gar nicht anders als abbrechbar sein. Es gibt eine
-Bedingung: Zwischen zwei `yield` muss die Arbeit kurz sein. Eine Schleife ohne `yield` kann nicht unterbrochen
-werden. Darum gilt die Faustregel von Abschnitt 3: alle etwa 1.000 Schritte ein `yield`.
+| Variante | Felder | Bedeutung |
+|---|---|---|
+| `RunProgress` | `done` (int), `total` (int?) | Fortschritt; `total == null` heißt unbestimmt. Kein Prozentwert, die UI rechnet `done / total`. |
+| `RunPartial` | `output` | Teilergebnis, das schon vor dem Ende angezeigt werden darf. |
+| `RunDone` | `output` | Normales Ende mit Ergebnis. |
+| `RunError` | `error` (`AppException`), `cause`, `stack` | Ende mit Fehler. `cause`/`stack` sind nur bei unerwarteten Fehlern gesetzt und gehen nie ins JSON. |
 
-Abbruch ist **kein Fehler** ([ERR-018](../../spec/06-fehler.md)): Der Strom endet einfach, ohne `JobFailed`. Die Oberfläche kehrt in den
-Ruhezustand zurück und zeigt keine Fehlermeldung.
+**Abbruch ist keine Variante.** Wer abbricht, bekommt den Zustand `cancelled`; `RunCancelled` ist nur die Ausnahme, mit der `checkpoint()` das Tool beendet, und der Rahmen macht daraus nie einen Fehler ([RUN-015](../../spec/19-lauf.md), [ERR-018](../../spec/06-fehler.md)).
 
-## 6. Die App-Seite: `JobController` und `GcwJobArea`
-Die Tool-Seite führt kein Tool selbst aus. Sie gibt `Run` an den **`JobController`**
-([`job_controller.dart`](../../prototype/packages/gcw_app/lib/src/job_controller.dart)), einen `ChangeNotifier`, der
-Abo, Fortschritt, Ergebnis und Fehler hält. Die Seite hört nur zu und zeichnet.
-
-```dart
-// packages/gcw_app/lib/src/job_controller.dart
-class JobController extends ChangeNotifier {
-  JobController(this.services);
-
-  final AppServices services;
-
-  StreamSubscription<JobEvent>? _subscription;
-  int _runId = 0;
-
-  bool running = false;
-  int done = 0;
-  int? total;
-  ToolOutput? output;
-  AppException? error;
-
-  Future<void> start(ToolEntry entry, Map<String, Object?> values) async {
-    final runId = ++_runId;
-    // Altes Abo beenden, ohne den neuen Lauf zu blockieren: Der runId-Waechter
-    // verwirft verspaetete Ereignisse des alten Laufs (JOB-014).
-    if (_subscription != null) unawaited(_subscription!.cancel());
-
-    running = true;
-    done = 0;
-    total = null;
-    output = null;
-    error = null;
-    notifyListeners();
-    // … RunContext bauen (Abschnitt 4)
-```
-
-Was hier passiert, Zeile für Zeile:
-
-- **`++_runId`** vergibt jedem Start eine Nummer. Drückt die Nutzerin zweimal schnell „Run“, laufen kurz zwei Jobs.
-  Ereignisse des alten Laufs, die noch unterwegs sind, tragen die alte Nummer und werden verworfen
-  (`if (runId != _runId) return;`). So gewinnt der **neueste** Lauf („latest wins“, [JOB-014](../../spec/15-jobs.md)).
-- **`unawaited(…cancel())`** beendet das alte Abo, ohne auf das Ende zu warten. Das alte Abo darf den neuen Lauf nicht
-  aufhalten.
-- Danach wird der Zustand zurückgesetzt und `notifyListeners()` ruft die Oberfläche.
-
-Das Abo selbst verarbeitet die vier Ereignisse mit einem `switch` (der Auszug steht in
-[Kapitel 40](40-fehler.md), Abschnitt 5). Endet der Strom, ohne dass `JobDone` oder `JobFailed` kam, setzt
-`onDone` den Fehler `error_internal`, damit die Oberfläche nicht ewig im Zustand „läuft“ steht
-([JOB-006](../../spec/15-jobs.md)). Abbrechen und Aufräumen:
-
-```dart
-// packages/gcw_app/lib/src/job_controller.dart
-Future<void> cancel() async {
-  await _subscription?.cancel();
-  _subscription = null;
-  running = false;
-  done = 0;
-  total = null;
-  notifyListeners();
-}
-
-@override
-void dispose() {
-  _subscription?.cancel();
-  super.dispose();
-}
-```
-
-`dispose` kündigt das Abo, wenn die Seite aus dem Baum verschwindet (`tool_page.dart` ruft dafür `_job.dispose()`). Verlässt die Nutzerin die Seite, bricht der Job ab. Die Spezifikation verlangt zusätzlich: Ein
-**Tab-Wechsel** bricht den Job ab, Eingaben bleiben ([NAV-011](../../spec/04-navigation.md),
-[JOB-015](../../spec/15-jobs.md)). Weil der Rahmen die Tabs in einem `IndexedStack` am Leben hält
-([Kapitel 35](35-navigation.md)), wird eine Tool-Seite beim bloßen Wechsel nicht entladen. Aus dem Code folgt, dass ein Job im
-Hintergrund-Tab weiterläuft, bis der Tab geschlossen wird. Das ist nicht getestet und weicht von JOB-015 ab.
-
-Der Fortschritt hat eine **eigene Anzeige**, damit alle Job-Tools gleich aussehen. `GcwJobArea`
-([`job_area.dart`](../../prototype/packages/gcw_app/lib/src/job_area.dart)) erscheint **inline im Ergebnisbereich**, nicht als
-Dialog ([JOB-012](../../spec/15-jobs.md)):
-
-```dart
-// packages/gcw_app/lib/src/job_area.dart
-@override
-Widget build(BuildContext context) {
-  // Kein Job → kein Platzverbrauch.
-  if (!running) return const SizedBox.shrink();
-
-  // `total == null` → unbestimmter Balken; sonst Anteil 0…1.
-  final value = total == null ? null : (done / total!).clamp(0.0, 1.0);
-  final percent = total == null ? '' : '${(value! * 100).round()} %';
-  // … Card mit LinearProgressIndicator(value: value, minHeight: 8),
-  // Text "done / total · percent" und TextButton "Abbrechen" (Key 'cancel')
-}
-```
-
-`LinearProgressIndicator(value: null)` zeichnet einen laufenden, unbestimmten Balken. Ein Wert zwischen 0 und 1 füllt
-ihn. `clamp(0.0, 1.0)` verhindert, dass ein `done` größer als `total` den Balken aus dem Rahmen laufen lässt. Das
-Abbrechen-Knopf gibt es **nur hier**: Ein früherer Stand des Prototyps zeigte „Cancel“ zweimal; die Tool-Seite verlässt sich
-jetzt darauf, dass es in der Job-Anzeige genau einmal steht.
+Das sind die Zustände des `RunController` (`RunPhase`):
 
 ```mermaid
-%% caption: Ein Job in der App. Die Tool-Seite startet über den JobController, der Strom liefert Ereignisse, GcwJobArea zeigt den Fortschritt, Cancel kündigt das Abo.
-sequenceDiagram
-  participant N as Nutzerin
-  participant P as ToolPage
-  participant J as JobController
-  participant E as ToolEntry
-  participant T as SlowCounterTool
-  N->>P: drückt Run
-  P->>J: start mit entry und values
-  J->>E: runValues mit RunContext
-  E->>T: runJob
-  loop alle 1000 Schritte
-    T-->>J: JobProgress done von total
-    J-->>P: notifyListeners
-    P-->>N: Balken wächst
-    T->>T: await ctx.pause
-  end
-  N->>P: drückt Cancel
-  P->>J: cancel
-  J->>T: subscription.cancel
-  Note over T: endet am nächsten yield
-  J-->>P: running ist false
-```
-
-Der Zustand, den die Oberfläche sieht, lässt sich in vier Phasen beschreiben ([JOB-013](../../spec/15-jobs.md)):
-
-```mermaid
-%% caption: Zustände der Job-Anzeige in der App (abgeleitet aus running, output und error im JobController). Abbrechen führt zurück auf idle.
+%% caption: Zustände eines Laufs im RunController. stale gehört nicht dazu, das führt die ToolSession.
 stateDiagram-v2
   [*] --> idle
-  idle --> running : start
-  running --> running : JobProgress oder JobPartial
-  running --> done : JobDone
-  running --> failed : JobFailed
-  running --> idle : cancel
-  done --> running : start
-  failed --> running : start
-  done --> idle : reset
-  failed --> idle : reset
+  idle --> running: start
+  running --> done: RunDone vor 500 ms (kein Zwischenzustand)
+  running --> runningVisible: 500 ms vergangen
+  runningVisible --> done: RunDone
+  running --> error: RunError oder 30-s-Limit
+  runningVisible --> error: RunError oder 30-s-Limit
+  running --> cancelled: cancel
+  runningVisible --> cancelled: cancel
+  done --> running: neuer Start
+  error --> running: neuer Start
+  cancelled --> running: neuer Start
+  done --> idle: reset
 ```
+*Eine Aussage: Ein Lauf ist erst nach 500 ms sichtbar; vorher gibt es für die Oberfläche keinen Zwischenzustand ([RUN-013](../../spec/19-lauf.md)).*
 
-Das Diagramm ist eine Lesehilfe: Der `JobController` hat kein Feld „Zustand“, die Phase ergibt sich aus `running`,
-`output` und `error`. `reset()` setzt die Anzeige zurück (zum Beispiel beim Mitgliederwechsel einer Familie).
+## 4. `RunController`: ein Lauf je Tab
+Der `RunController` führt **einen** Lauf aus, hält den Zustand als unveränderliches `RunState` (`phase`, `progress`, `partial`, `output`, `error`) und bietet `start`, `cancel`, `reset`, `dispose`, `state` und den Strom `states`.
 
-Der UI-Test „Job: Fortschritt und Abbruch“ in
-[`field_renderer_test.dart`](../../prototype/packages/gcw_app/test/field_renderer_test.dart) prüft den Ablauf mit
-echten Widgets: Grenze 20.000.000 eingeben, „Run“ drücken, 50 ms warten, dann muss ein `LinearProgressIndicator` da
-sein; „Cancel“ drücken, und er muss verschwinden.
-
-## 7. Die Server-Seite: Jobs über HTTP
-Im Server gibt es keine Oberfläche und keinen Strom, den jemand live beobachtet. Ein Aufruf, der Minuten dauert, würde
-die Verbindung blockieren (Zeitlimits von Proxys, offene Sockets). Darum laufen lange Tools als **Job**: Der Client
-startet ihn, bekommt sofort eine ID und fragt den Stand später ab. Die Regeln stehen in
-[JOB-016 bis JOB-026](../../spec/15-jobs.md).
-
-| Anfrage | Antwort | Bedeutung |
+| Regel | Verhalten | ID |
 |---|---|---|
-| `POST /tools/<id>/jobs` mit JSON-Body | `202 Accepted` mit `id`, `state`, `done`, `total`, `statusUrl` | Job gestartet |
-| `GET /jobs/<id>` | `200` mit Stand und, wenn vorhanden, `output` oder `problem` | Fortschritt abfragen |
-| `DELETE /jobs/<id>` | `200` mit Zustand `cancelled`, oder `409` | abbrechen |
-| `POST /tools/<id>` auf ein Job-Tool | `409` mit Code `use_job_endpoint` | falscher Endpunkt ([JOB-016](../../spec/15-jobs.md)) |
-| `POST /tools/<id>/jobs` auf ein kurzes Tool | `409` mit Code `not_a_job_tool` | kein Job-Tool |
-| `POST …/jobs`, wenn schon zwei laufen | `429` mit `Retry-After: 5` | Grenze erreicht ([JOB-024](../../spec/15-jobs.md)) |
-| `GET /jobs/<unbekannt>` | `404` mit `unknown_job` | abgelaufen oder nie vorhanden |
+| Neuester Lauf gewinnt | Ein Start bricht den laufenden Lauf ab; nur der neueste schreibt Zustand und Ergebnis. Verspätete Ereignisse des alten Laufs werden verworfen. | [RUN-014](../../spec/19-lauf.md) |
+| Gehört dem Tab | Der Controller liegt im Tab (genauer: im Rahmen `ToolFrame`), nicht im Widget. Das Widget hört nur zu. | [RUN-011](../../spec/19-lauf.md), [RUN-016](../../spec/19-lauf.md) |
+| Später anhängen | Wer sich anhängt, liest zuerst `state` und hört dann `states`. | [RUN-016](../../spec/19-lauf.md) |
+| Unerwarteter Fehler | Wird zu `RunError` mit `error_internal` und an `onInternalError` gemeldet (die App verbindet dort den `ErrorCenter`; im Prototyp noch **nicht** angeschlossen, [RUN-018](../../spec/19-lauf.md)). | [RUN-018](../../spec/19-lauf.md) |
+| Laufzeiten | `durations` hält die letzten zehn Laufzeiten, die Grundlage für die Umschaltung `auto` → `manual`. | [RUN-023](../../spec/19-lauf.md) |
 
-Der Ablauf sieht so aus:
+## 5. `ToolSession`: Betriebsart und Entprellung
+Die `ToolSession` hängt an einem Tab, besitzt den `RunController`, die aktuellen Werte, die Betriebsart (`RunMode`) und das Flag `stale`.
+
+| Betriebsart | Eingabe ändert sich | Knopf | ID |
+|---|---|---|---|
+| `auto` (Standard) | 250 ms warten (Entprellung), laufenden Lauf abbrechen, neu rechnen | keiner | [RUN-021](../../spec/19-lauf.md) |
+| `manual` | Ergebnis wird `stale` („veraltet“), es wird **nicht** gerechnet | „Berechnen“ von Anfang an | [RUN-022](../../spec/19-lauf.md) |
+
+Die Entprellung heißt: Wer „Hallo“ tippt, startet nicht fünf Läufe, sondern einen, 250 ms nach dem letzten Zeichen. Ein leeres Eingabefeld ruft `clear()` und bricht ab, damit nach dem Löschen kein Fehler wie „Feld fehlt“ erscheint.
+
+### 5.1 Wann schaltet die Sitzung auf `manual`?
+Unter `auto` entscheidet die reine Funktion `shouldSwitchToManual(lastDurations)` ([RUN-023](../../spec/19-lauf.md)):
+
+| Schwelle | Startwert | Bedeutung |
+|---|---|---|
+| `slowRunThreshold` | 500 ms | ein Lauf gilt als langsam |
+| `slowRunCount` | 2 | so viele langsame Läufe **in Folge** schalten um |
+| `slowRunHardLimit` | 2 s | ein einzelner Lauf so lange schaltet **sofort** um |
+
+Die Werte sind Startwerte, **nicht kalibriert** (ANNAHME [A-27](../../offene-fragen.md)). Ein einzelner Ausreißer unter 2 s (z. B. kalter JIT) schaltet nicht um.
 
 ```mermaid
-%% caption: Ein Job über REST. POST startet und liefert sofort 202, GET fragt den Stand ab, DELETE bricht ab und liefert beim zweiten Mal 409.
+%% caption: Entscheidung auto zu manual. Ein sichtbarer Lauf zählt schon vor dem Ende mit mindestens 500 ms.
+flowchart TD
+  A["Lauf endet oder wird sichtbar"] --> B{"letzter Lauf >= 2 s?"}
+  B -- ja --> M["Sitzung wechselt auf manual, Hinweis wird gezeigt"]
+  B -- nein --> C{"mindestens 2 Läufe und die letzten 2 je >= 500 ms?"}
+  C -- ja --> M
+  C -- nein --> K["bleibt auto"]
+  M --> N["kein Zurückschalten auf live in dieser Sitzung"]
+```
+*Eine Aussage: Die Umschaltung trifft die Sitzung, nicht die Definition und nicht dauerhaft.*
+
+**Kein Zurückschalten.** Ein Wechsel zurück auf live innerhalb der Sitzung ist **nicht** vorgesehen ([RUN-024](../../spec/19-lauf.md), Q-33 entschieden). Der Grund ist Verlässlichkeit: Ein Knopf, der mal da ist und mal nicht, verwirrt mehr, als er hilft. Wer ein Tool kennt, das immer langsam ist, setzt `runMode: manual` in der Definition und spart den Umweg.
+
+## 6. Darstellung: `GcwRunArea`
+Die App hat **eine** zentrale Fläche im Ergebnisbereich ([`gcw_app/lib/src/run_area.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/run_area.dart)), kein Dialog, kein eigener Balken im Tool ([RUN-025](../../spec/19-lauf.md)):
+
+| Zustand | Anzeige |
+|---|---|
+| `idle` | nichts (bei `manual`: Knopf „Berechnen“) |
+| `running` (< 500 ms) | nichts Neues, das alte Ergebnis bleibt (kein Flackern) |
+| `runningVisible` | Fortschrittsleiste (`LinearProgressIndicator`, bei `total == null` unbestimmt), „Abbrechen“ und das letzte Teilergebnis |
+| `done` | das Ergebnis |
+| `error` | Fehlermeldung nach dem Fehlerkonzept ([Kapitel 40](40-fehler.md)) |
+| `cancelled` | wie `idle`, Eingaben bleiben |
+| `stale` (`manual`) | Hinweis „veraltet“ am Ergebnis |
+
+Testschlüssel: `run`, `run.stale`, `run.switched`, `run.progress`, `cancel` ([RUN-026](../../spec/19-lauf.md), [RUN-027](../../spec/19-lauf.md)). Mehr zur Tool-Seite: [Kapitel 07](07-ui-tool-seite.md).
+
+## 7. Tab-Besitz und das 30-Sekunden-Limit
+| Ereignis | Wirkung auf den Lauf | ID |
+|---|---|---|
+| Tab-Wechsel | **Kein Abbruch.** Der Lauf rechnet weiter, das Ergebnis ist beim Zurückkommen da. | [RUN-016](../../spec/19-lauf.md) |
+| Tab schließen | Lauf abbrechen, Sitzung entsorgen (`dispose`). | [RUN-017](../../spec/19-lauf.md) |
+| Kind-Tool öffnen (Tool zu Tool) | Der Lauf des Eltern-Frames läuft weiter. | [RUN-017](../../spec/19-lauf.md), [Kapitel 35](35-navigation.md) |
+| Neue Eingabe (`auto`) | Lauf abbrechen, neu starten. | [RUN-021](../../spec/19-lauf.md) |
+| 30 s vergangen | Zustand sofort `error` mit `AppException.limit(kind: LimitKind.time)`; das Tool hält an der nächsten `checkpoint()`-Stelle. | [RUN-019](../../spec/19-lauf.md) |
+
+> **Änderung (Review R6):** Die frühere Aussage „Tab-Wechsel bricht laufende Jobs ab“ ist **zurückgenommen**. Der Tab besitzt den Lauf.
+
+Das Limit ist ein Zustand, kein Zwang: Rechnet das Tool ohne `checkpoint()`, läuft die CPU weiter, der Zustand sagt nur „Limit“ ([RUN-009](../../spec/19-lauf.md)). Die Definition kann es mit `timeLimit` anheben oder senken; der Server nimmt das kleinere von `entry.timeLimit` und `GCW_JOB_TIMEOUT_MS`.
+
+## 8. Der Weg vom Tippen zum Ergebnis
+```mermaid
+%% caption: Sequenz Tippen bis Ergebnis unter auto. Der Controller gehört dem Tab, das Widget hört nur zu.
 sequenceDiagram
-  participant C as Client
-  participant S as GcwApi
-  participant R as JobRegistry
-  participant T as SlowCounterTool
-  C->>S: POST /tools/slow_counter/jobs mit limit
-  S->>R: start mit entry und values
-  R->>T: runValues, abonniert den Strom
-  R-->>S: Started mit Job
-  S-->>C: 202 mit id und statusUrl
-  C->>S: GET /jobs/id
-  S-->>C: 200 state running, done, total
-  C->>S: DELETE /jobs/id
-  S->>R: cancel
-  R->>T: subscription.cancel
-  S-->>C: 200 state cancelled
-  C->>S: DELETE /jobs/id
-  S-->>C: 409 not_running
+  participant U as Nutzer
+  participant W as ToolPage und GcwRunArea
+  participant S as ToolSession
+  participant C as RunController
+  participant T as Tool.run
+  U->>W: tippt
+  W->>S: inputChanged(values)
+  S->>C: cancel (laufender Lauf)
+  S->>S: 250 ms warten
+  S->>C: start(run)
+  C->>T: run(model, ctx)
+  T-->>C: ctx.progress und ctx.partial (optional)
+  Note over C: nach 500 ms Zustand runningVisible
+  T-->>C: RunDone(output)
+  C-->>W: states: done
+  W->>U: zeigt Ergebnis
 ```
+*Eine Aussage: Zwischen Tippen und Ergebnis steht die Entprellung; die Oberfläche sieht nur Zustände.*
 
-Die Verwaltung liegt in `JobRegistry`
-([`jobs.dart`](../../prototype/packages/gcw_server/lib/src/jobs.dart)). Ein Job hat einen Zustand, einen Fortschritt und
-das letzte Ergebnis:
+## 9. Web gegen VM gegen Server
+| Umgebung | Wie wird abgebrochen? | Konsequenz für Tool-Autoren |
+|---|---|---|
+| **Web** | Nur kooperativ: Es gibt einen Thread, `Isolate` gibt es nicht. | `checkpoint()` ist Pflicht für alles, was lange rechnen kann; sonst friert die Seite ein. |
+| **App (VM)** | Kooperativ. Ein Isolate-Adapter ist optional und nicht Teil des Vertrags ([RUN-010](../../spec/19-lauf.md)). | wie Web |
+| **Server** | Jeder Lauf in einem **eigenen Isolate**; Zeitlimit und `DELETE` beenden ihn hart, auch ohne `checkpoint()` ([RUN-034](../../spec/19-lauf.md) bis [RUN-037](../../spec/19-lauf.md)). | Kein Zusatzcode; Details in [Kapitel 66](66-server-laeufe-beenden.md). |
+
+Für alle gilt: `gcw_core` kennt kein `dart:isolate` ([ARCH-017](../../spec/18-architekturqualitaet.md)). Der Kern ist reines Dart und läuft auf VM, Web und Server gleich.
+
+## 10. Server: `200` oder `202`
+`POST /tools/<id>` antwortet, wenn der Lauf innerhalb von `GCW_RUN_SYNC_MS` (Standard 500 ms) endet, mit `200` und dem Ergebnis. Dauert er länger, läuft er als Job weiter und die Antwort ist `202` mit `id` und `statusUrl` ([RUN-028](../../spec/19-lauf.md)). Es gibt keinen eigenen Endpunkt `/tools/<id>/jobs` mehr.
+
+| Aufruf | Antwort |
+|---|---|
+| `POST /tools/<id>` | `200` mit Ergebnis oder `202` mit `id` und `statusUrl` |
+| `GET /jobs/<id>` | Zustand, `done`, `total`, `partial` (letztes Teilergebnis, getrennt von `output`), bei Ende `output` ([RUN-029](../../spec/19-lauf.md), [RUN-033](../../spec/19-lauf.md)) |
+| `DELETE /jobs/<id>` | bricht einen laufenden Job ab (zweites `DELETE`: `409`) |
+
+Der Tool-Autor tut dafür **nichts**; es ist derselbe `run` wie in der App. Details zu Konfiguration, Fehlerabbildung und OpenAPI stehen in [Kapitel 65](65-server.md).
+
+## 11. Tests
+| Was | Wie | ID |
+|---|---|---|
+| `RunController` (500 ms, Abbruch, neuester Lauf) | `fake_async`, keine echten Wartezeiten über 50 ms | [TEST-031](../../spec/08-tests.md) |
+| Widget-Tests der Läufe | `FakeRunController` ([`test/support/fake_run_controller.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/test/support/fake_run_controller.dart)): Der Test sagt `emit(...)` oder `becomeVisible`, die Oberfläche zeigt den Zustand. Echte Isolates sind hier unzulässig. | [TEST-032](../../spec/08-tests.md) |
+| `GcwRunArea` alle Zustände, Abbruch | Widget-Test; Goldens nur für `runningVisible` | [TEST-033](../../spec/08-tests.md) |
+| Server `200`, `202`, `DELETE`, `409` | `api_test`, `isolate_test`, `jobs_timeout_test` | [TEST-034](../../spec/08-tests.md) |
+| Kooperativer Abbruch im Web | `dart test -p chrome` | [TEST-036](../../spec/08-tests.md), im Prototyp **nicht gelaufen** (kein passender Browser, siehe Übergabe 4c) |
+
+Ein Beispiel mit dem Fake:
 
 ```dart
-// packages/gcw_server/lib/src/jobs.dart
-/// `running` → `done` | `failed` | `cancelled` (JOB-018).
-enum JobState { running, done, failed, cancelled }
-
-final class Job {
-  Job(this.id, this.entry);
-
-  final String id;
-  final ToolEntry entry;
-  JobState state = JobState.running;
-  int done = 0;
-  int? total;
-  ToolOutput? output;
-  AppException? error;
-  DateTime touched = DateTime.now();
-  // …
-}
+final fake = FakeRunController();
+// ... Seite mit fake bauen, dann:
+fake.emit(RunProgress(30, total: 100));
+fake.becomeVisible();
+await tester.pump();
+expect(find.byKey(const ValueKey('run.progress')), findsOneWidget);
 ```
+> Ein bekanntes Testproblem: Unter `pump(Dauer)` laufen Zero-Delay-Timer in der gefälschten Zeit endlos; Tests mit echtem `checkpoint()` nutzen deshalb `pump()` ohne Dauer oder den Fake.
 
-```mermaid
-%% caption: Zustände eines Server-Jobs (JobState in gcw_server/lib/src/jobs.dart).
-stateDiagram-v2
-  [*] --> running : POST jobs
-  running --> done : JobDone
-  running --> failed : JobFailed oder Zeitlimit
-  running --> cancelled : DELETE
-  done --> [*] : nach jobTtl entfernt
-  failed --> [*] : nach jobTtl entfernt
-  cancelled --> [*] : nach jobTtl entfernt
-```
+## 12. So setzt du es um (Checkliste)
+1. Tool ganz normal als `CalcTool` oder `CodecTool` schreiben ([Kapitel 20](20-neues-tool.md)).
+2. Kann ein Lauf länger als ca. 100 ms dauern? Dann `run` `async` machen, in der äußeren Schleife `await ctx.checkpoint()` und `ctx.progress(...)`.
+3. Bekannt langsam? `runMode: RunMode.manual` in der Definition.
+4. Braucht das Tool mehr als 30 s? `timeLimit` setzen (und im Review begründen).
+5. Test mit einem kleinen Eingabewert im Logiktest, UI-Test mit dem `FakeRunController`.
 
-Das Starten ist der Kern der Verwaltung:
-
-```dart
-// packages/gcw_server/lib/src/jobs.dart
-StartResult start(
-  ToolEntry entry,
-  Map<String, Object?> values,
-  RunContext ctx,
-) {
-  _prune();
-  final running = _jobs.values.where((j) => j.state == JobState.running);
-  if (running.length >= _config.maxConcurrentJobs) return TooManyJobs();
-
-  final job = Job(_newId(), entry);
-  _jobs[job.id] = job;
-  job._subscription = entry
-      .runValues(values, ctx)
-      .listen(
-        (event) => _apply(job, event),
-        onError: (Object error) =>
-            _fail(job, const AppException('error_internal')),
-        cancelOnError: true,
-      );
-  // Sicherheitsnetz: Kein Job läuft ewig (JOB-024).
-  Timer(_config.jobTimeout, () {
-    if (job.state == JobState.running) {
-      unawaited(job._subscription?.cancel());
-      _fail(job, AppException.limit(kind: LimitKind.time));
-    }
-  });
-  return Started(job);
-}
-```
-
-Mehrere Entscheidungen stecken darin:
-
-- **`_prune()`** räumt zuerst beendete Jobs ab, die älter als `jobTtl` (10 Minuten) sind, damit der Speicher nicht
-  wächst. Jobs leben nur im Arbeitsspeicher; ein Neustart des Servers verliert sie
-  ([JOB-019](../../spec/15-jobs.md)).
-- **Begrenzung:** Laufen schon `maxConcurrentJobs` (Standard 2), kommt `TooManyJobs`, und der Server antwortet mit `429`. Es
-  gibt keine Warteschlange: Wer zu viel schickt, bekommt eine klare Antwort statt einer endlosen Wartezeit.
-- **Zufällige IDs:** `_newId()` nutzt `Random.secure()` mit 12 Zufallsbytes, kodiert als Base64. Fortlaufende Nummern wären
-  erratbar; mit der ID kann jeder den Job abfragen oder abbrechen.
-- **Zeitlimit:** Ein `Timer` bricht den Job nach `jobTimeout` ab und setzt `failed` mit `AppException.limit(kind: time)`.
-  Das Limit ist ein Sicherheitsnetz gegen Jobs, die nie fertig werden.
-- **Dasselbe `runValues` wie die App:** Der Server hat keine Job-Logik pro Tool. Das Tool kann in der App und im Server
-  genau denselben Code laufen lassen.
-
-Die Auswertung der Ereignisse (`_apply`) ist der Gegenpart des `switch` im `JobController`: `JobProgress` setzt
-`done` und `total`, `JobPartial` überschreibt `output` (es gilt nur das letzte), `JobDone` setzt `output` und den Zustand `done`, `JobFailed`
-setzt `failed`. `cancel` kündigt das Abo und setzt `cancelled`; auf einem nicht laufenden Job liefert es `false`, und
-die Antwort ist `409`.
-
-Die Konfiguration steht gebündelt in [`config.dart`](../../prototype/packages/gcw_server/lib/src/config.dart):
-
-```dart
-// packages/gcw_server/lib/src/config.dart
-const ServerConfig({
-  this.assetRoot = 'packages/gcw_core',
-  this.maxConcurrentJobs = 2,
-  this.jobTtl = const Duration(minutes: 10),
-  this.syncTimeout = const Duration(seconds: 10),
-  this.jobTimeout = const Duration(seconds: 30),
-});
-```
-
-Kurze Tools haben ein eigenes Zeitlimit (`syncTimeout`, 10 s, Antwort `504`, siehe [Kapitel 40](40-fehler.md)). Ein Job
-läuft höchstens `jobTimeout` (Standard 10 Minuten, JOB-026). `ServerConfig.fromEnvironment()` liest `GCW_JOB_MAX`,
-`GCW_JOB_TTL_MS`, `GCW_JOB_TIMEOUT_MS`, `GCW_TIMEOUT_MS` und `GCW_ASSET_ROOT`.
-
-```mermaid
-%% caption: Grenzen des Servers für Jobs. Mehr als zwei gleichzeitige Jobs bekommen 429, ein Job endet spätestens nach dem Zeitlimit.
-flowchart TB
-  A["POST jobs"] --> B{"laufende Jobs gleich Grenze"}
-  B -->|"ja"| C["429 und Retry-After 5"]
-  B -->|"nein"| D["Job starten, 202"]
-  D --> E{"Ende vor Zeitlimit"}
-  E -->|"ja"| F["done oder failed"]
-  E -->|"nein"| G["Abo kuendigen, failed mit error_limit"]
-```
-
-## 8. So setzt du es um
-**Ein neues langes Tool anlegen.** Die Schritte unterscheiden sich von einem normalen Tool
-([Kapitel 20](20-neues-tool.md)) nur an vier Stellen:
-
-1. In `definition.dart` setzt du `longRunning: true`. Das Flag steuert die Server-Route.
-2. In `run.dart` erbt die Klasse von `JobTool<MeinModell>` und überschreibt `runJob(model, ctx)` mit `async*`.
-3. In der Schleife meldest du etwa alle 1.000 Schritte `yield JobProgress(i, total: total)` und rufst danach
-   `await ctx.pause()`.
-4. Am Ende genau **ein** `yield JobDone(…)` oder `yield JobFailed(…)`. Dann `return` oder Ende der Methode.
-
-```dart
-// Vorlage nach packages/gcw_core/lib/tools/jobs/slow_counter/run.dart
-@override
-Stream<JobEvent> runJob(MeinModell model, RunContext ctx) async* {
-  final total = model.limit;
-  for (var i = 0; i < total; i++) {
-    if (i % 1000 == 0) {
-      yield JobProgress(i, total: total);
-      await ctx.pause();
-    }
-    // … ein Arbeitsschritt
-  }
-  yield JobDone(NumberOutput(total));
-}
-```
-
-Was du **nicht** tust: keine Abbruchprüfung einbauen, keinen eigenen Fortschrittsbalken zeichnen, keine Texte für die Oberfläche
-erzeugen, kein Isolate starten, keine Zeit oder Zufallszahl über den `RunContext` holen
-([JOB-007](../../spec/15-jobs.md), [JOB-020](../../spec/15-jobs.md)). Fehler meldest du als `yield JobFailed(AppException(…))`.
-
-**Den Job testen.** Der Kerntest läuft ohne Oberfläche. `runValues` liefert den Strom, `toList()` sammelt alle
-Ereignisse (genau wie `runTool` in `test/support/run_tool.dart`):
-
-```dart
-// Test-Skizze nach dem Muster von run_tool.dart
-final entry = toolEntries.firstWhere((e) => e.id == 'slow_counter');
-final events = await entry.runValues({'limit': 3000}, const RunContext()).toList();
-expect(events.whereType<JobProgress>(), isNotEmpty);
-expect(events.last, isA<JobDone>());
-```
-
-Der Abbruch-Test nutzt `listen` statt `toList`, wartet auf das erste `JobProgress` und ruft `cancel()` auf. Danach darf kein
-`JobDone` mehr eintreffen. Der Prototyp prüft den Abbruch in der Oberfläche
-(`field_renderer_test.dart`, „Job: Fortschritt und Abbruch“) und im Server (`api_test.dart`, „Job: 202, Fortschritt,
-Abbruch, 409 beim zweiten DELETE“). Einen reinen Kerntest für den Abbruch gibt es nicht.
-
-**Einen Job per REST ausprobieren.** Nach dem Start des Servers ([Kapitel 65](65-server.md)):
-
-```powershell
-$job = Invoke-RestMethod -Method Post -Uri http://localhost:8080/tools/slow_counter/jobs -ContentType 'application/json' -Body '{"limit": 2000000}'
-Invoke-RestMethod -Uri "http://localhost:8080/jobs/$($job.id)"
-Invoke-RestMethod -Method Delete -Uri "http://localhost:8080/jobs/$($job.id)"
-```
-
-(Der Port ist Standard 8080 in `startServer`. Die Befehle sind die HTTP-Aufrufe aus Abschnitt 7 und im Handbuch nicht
-ausgeführt.)
-
-## 9. Häufige Fehler
+## 13. Häufige Fehler
 | Fehler | Folge | Richtig |
 |---|---|---|
-| Schleife ohne `yield` und `pause` | Oberfläche friert ein (Web), Abbruch wirkt nicht | alle etwa 1.000 Schritte `yield JobProgress` und `await ctx.pause()` |
-| zwei Abschlüsse (`JobDone` und danach `JobFailed`) | der zweite wird ignoriert oder verwirrt den Host | genau ein Abschluss ([JOB-006](../../spec/15-jobs.md)) |
-| Abbruch-Flag im Tool | doppelter, vergessbarer Mechanismus | `cancel()` am Abo, sonst nichts |
-| Prozentwert als `double` melden | Darstellung in der Logik ([JOB-004](../../spec/15-jobs.md)) | `done` und `total` |
-| eigener Fortschrittsdialog im Tool | uneinheitlich, `Navigator.pop` im `build` | `GcwJobArea` ([JOB-012](../../spec/15-jobs.md)) |
-| `longRunning` vergessen | im Server läuft das Tool synchron im Request und kann in das Zeitlimit laufen | `longRunning: true` in der Definition |
-| Abbruch als Fehler melden | Nutzerin sieht eine Fehlermeldung für ihre eigene Aktion | Abbruch ist stilles Ende ([ERR-018](../../spec/06-fehler.md)) |
-| Job-ID im Server fortlaufend | erratbar | zufällige IDs ([JOB-019](../../spec/15-jobs.md)) |
+| `JobTool`, `longRunning`, `runJob` verwenden | verboten ([RUN-002](../../spec/19-lauf.md)), Architekturtest schlägt an | normales `CalcTool` mit `run` |
+| Langsame Schleife ohne `await ctx.checkpoint()` | Abbruch, Zeitlimit und Fortschritt wirken nicht; im Web friert die Seite ein | `checkpoint()` in der äußeren Schleife |
+| `checkpoint()` in jeder inneren Iteration | unnötiger Aufwand (es yieldet nur alle ca. 8 ms, der Aufruf selbst kostet aber) | in der äußeren Schleife, z. B. alle 1000 Schritte |
+| Teilergebnis für das Endergebnis halten | nach Abbruch oder Fehler ist es weg ([RUN-032](../../spec/19-lauf.md)) | Endergebnis nur über `Ok(...)` |
+| Eigener Fortschrittsbalken im Tool | verboten ([RUN-025](../../spec/19-lauf.md)) | `ctx.progress` |
+| Erwartung „Tab-Wechsel bricht ab“ | stimmt nicht mehr; der Lauf rechnet weiter | gewollt ([RUN-016](../../spec/19-lauf.md)); Schließen bricht ab |
+| Erwartung „die App schaltet zurück auf live“ | tut sie nicht ([RUN-024](../../spec/19-lauf.md)) | Tab neu öffnen oder `runMode` in der Definition |
+| Unbestimmten Fortschritt als `0` melden | Balken steht bei 0 % | `ctx.progressIndeterminate()` |
+| `ctx.cancel()` im Tool rufen | gehört dem Host | nur `checkpoint()` und `isCancelled` |
+| Echte Wartezeit (`await Future.delayed`) im Test | langsam, flaky | `fake_async` oder `FakeRunController` |
 
-## 10. Wo steht was
-| Thema | Spezifikation | Prototyp | Test |
-|---|---|---|---|
-| Ereignisse, `JobTool` | [JOB-001 bis JOB-006](../../spec/15-jobs.md) | `job.dart`, `tool.dart`, `slow_counter/run.dart` | `registry_coverage_test.dart` (Tool vorhanden) |
-| `RunContext`, `pause` | [JOB-007, JOB-010](../../spec/15-jobs.md) | `job.dart`, `job_controller.dart`, `server.dart` | – |
-| Abbruch | [JOB-008, JOB-009](../../spec/15-jobs.md), [ERR-018](../../spec/06-fehler.md) | `job_controller.dart` (`cancel`, `dispose`) | `field_renderer_test.dart` (Job), `api_test.dart` |
-| Anzeige | [JOB-012, JOB-013](../../spec/15-jobs.md) | `job_area.dart` | `field_renderer_test.dart` (Job) |
-| „Latest wins“ | [JOB-014](../../spec/15-jobs.md) | `job_controller.dart` (`_runId`) | – |
-| Server-Jobs | [JOB-016 bis JOB-026](../../spec/15-jobs.md), [BUILD-012](../../spec/09-build-server.md) | `server.dart`, `jobs.dart`, `config.dart` | `api_test.dart` |
-| Isolate in der App | [JOB-011, JOB-022, JOB-023](../../spec/15-jobs.md) | **nicht gebaut** | – |
-| 30-s-Limit in der App | [JOB-021](../../spec/15-jobs.md) | **nicht gebaut** | – |
+## 14. Wo steht was
+| Thema | Datei |
+|---|---|
+| Ereignisse, Kontext, Controller, Sitzung | [`gcw_core/lib/src/run_contract.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/run_contract.dart) |
+| Ausgabetypen (`ToolOutput`, `copy`, `display`) | [`gcw_core/lib/src/output.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/output.dart) |
+| Sitzung je Tab, `GcwRunArea` | [`gcw_app/lib/src/run_session.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/run_session.dart), [`run_area.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/run_area.dart) |
+| Server-Jobs und Isolate | `gcw_server/lib/src/jobs.dart`, `isolate_run.dart` |
+| Regeln | [`spec/19-lauf.md`](../../spec/19-lauf.md), [`spec/20-ausgabe-body.md`](../../spec/20-ausgabe-body.md) |
 
-Anforderungen: [U3, Q2, P2, T4](../../anforderungen.md).
+## 15. Abweichungen zwischen Spezifikation und Prototyp
+| Spezifikation | Prototyp | Stand |
+|---|---|---|
+| `Stream<RunEvent>` als Rückgabe von `Tool.run` ([RUN-001](../../spec/19-lauf.md)) | nur `FutureOr<Result<ToolOutput>>`; Fortschritt und Teilergebnis über `ctx` | A-29 |
+| `RunContext` ohne `cancel` ([RUN-006](../../spec/19-lauf.md)) | `cancel()` ist öffentlich, gedacht nur für den Host | Übergabe 4a |
+| `ErrorCenter` an den Controller ([RUN-018](../../spec/19-lauf.md)) | `onInternalError` existiert, die App verbindet ihn noch nicht | offen |
+| Kooperativer Abbruch im Web getestet ([TEST-036](../../spec/08-tests.md)) | nicht gelaufen | offen |
+| UI-Test der `GcwRunArea` mit dem Fake ([TEST-032](../../spec/08-tests.md)) | der `FakeRunController` und `gcw_app/test/run_area_test.dart` (14 Tests: Balken bestimmt/unbestimmt, Abbrechen, Teilergebnis, Run-Button nur unter `manual`, „veraltet“, Auto→Manuell ohne Rückweg, Tab besitzt die Sitzung, Textskala 3,0 bei 360 dp) liegen vor | erledigt (Schritt 7b-2) |
+| Schwellen 250 ms, 500 ms, 2 s, 30 s | Startwerte, nicht kalibriert | A-27 |
 
-## 11. Abweichungen zwischen Spezifikation und Prototyp
-- **Isolate:** [JOB-011](../../spec/15-jobs.md) will `runJob` in der App in einem Isolate. Der Prototyp läuft im
-  Hauptthread und gibt per `pause` Luft.
-- **Zeitlimit in der App:** [JOB-021](../../spec/15-jobs.md) verlangt 30 s auch in der App (`ToolDefinition.timeLimit`).
-  Im Prototyp gibt es das Limit nur im Server (`jobTimeout`).
-- **Zeitbasierte Pause:** [JOB-010](../../spec/15-jobs.md) verlangt Pausen nur, wenn seit dem letzten Yield 8 ms vergangen
-  sind. Der Prototyp pausiert bei jedem Aufruf 8 ms.
-- **Konfiguration des Servers:** [BUILD-013](../../spec/09-build-server.md) und [JOB-026](../../spec/15-jobs.md) nennen die
-  Variablen `GCW_JOB_MAX`, `GCW_JOB_TTL_MS`, `GCW_JOB_TIMEOUT_MS` und `GCW_TIMEOUT_MS`. Der Prototyp liest sie alle; das Job-Zeitlimit ist wie in
-  [JOB-026](../../spec/15-jobs.md) 600000 ms.
-- **Neustart bei geänderter Eingabe:** [JOB-014](../../spec/15-jobs.md) verlangt neuen Start, wenn sich die Eingabe während
-  des Laufs ändert. Der Prototyp startet nur neu, wenn die Nutzerin erneut „Run“ drückt.
-- **Tab-Wechsel:** [JOB-015](../../spec/15-jobs.md) und [NAV-011](../../spec/04-navigation.md) verlangen Abbruch beim
-  Tab-Wechsel, der Prototyp bricht beim Entladen der Seite ab.
+## 16. Regeln auf einen Blick
+| Regel | Inhalt |
+|---|---|
+| [RUN-001](../../spec/19-lauf.md), [RUN-002](../../spec/19-lauf.md) | ein Vertrag für alle, keine Tool-Art „Job“ |
+| [RUN-003](../../spec/19-lauf.md) bis [RUN-005](../../spec/19-lauf.md) | `RunEvent`, Fortschritt, Ende |
+| [RUN-007](../../spec/19-lauf.md) bis [RUN-009](../../spec/19-lauf.md) | `checkpoint()`, Grenze synchroner Code |
+| [RUN-011](../../spec/19-lauf.md) bis [RUN-019](../../spec/19-lauf.md) | Controller, Tab-Besitz, 30-s-Limit |
+| [RUN-020](../../spec/19-lauf.md) bis [RUN-024](../../spec/19-lauf.md) | `auto`, `manual`, Umschaltung |
+| [RUN-025](../../spec/19-lauf.md) bis [RUN-027](../../spec/19-lauf.md) | `GcwRunArea` |
+| [RUN-028](../../spec/19-lauf.md) bis [RUN-030](../../spec/19-lauf.md), [RUN-034](../../spec/19-lauf.md) bis [RUN-037](../../spec/19-lauf.md) | Server |
+| [RUN-031](../../spec/19-lauf.md) bis [RUN-033](../../spec/19-lauf.md) | Teilergebnisse |

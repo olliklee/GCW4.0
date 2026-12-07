@@ -2,7 +2,7 @@
 library;
 
 import '../../../src/fields.dart';
-import '../../../src/job.dart';
+import '../../../src/output.dart';
 import '../../../src/result.dart';
 import '../../../src/tool.dart';
 import 'codec.dart';

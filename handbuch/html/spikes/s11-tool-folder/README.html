@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="de" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>s11-tool-folder – GC Wizard 4.0</title>
+<meta name="color-scheme" content="light dark">
+<script>(function(){var t='dark';try{if(localStorage.getItem('gcw-handbuch-theme')==='light'){t='light';}}catch(e){}document.documentElement.setAttribute('data-theme',t);})();</script>
+<link rel="stylesheet" href="../../assets/handbuch.css">
+<link rel="stylesheet" href="../../assets/extra.css">
+</head>
+<body>
+<a class="skip" href="#inhalt">Zum Inhalt</a>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menu-btn" aria-controls="sidebar" aria-expanded="false">Menü</button>
+  <a class="brand" href="../../index.html">GC Wizard 4.0 – Handbuch</a>
+  <div class="theme" role="group" aria-label="Darstellung">
+    <button type="button" data-theme-choice="light" aria-pressed="false">Hell</button>
+    <button type="button" data-theme-choice="dark" aria-pressed="false">Dunkel</button>
+  </div>
+</header>
+<div class="layout">
+  <nav class="sidebar" id="sidebar" aria-label="Handbuch">
+    <p class="nav-title">Handbuch</p>
+    <ul class="pages"><li class="nav-group">Einstieg</li><li><a href="../../00-aenderungen-r6.html">00 · Änderungen aus Review R6</a></li><li><a href="../../00-einstieg.html">00 · Einstieg: Wie dieses Handbuch funktioniert</a></li><li><a href="../../01-rundgang.html">01 · Rundgang durch den Prototyp</a></li><li><a href="../../02-prototyp.html">02 · Der Prototyp von innen: Dateien, Datenfluss, Start</a></li><li><a href="../../03-konzepte.html">03 · Alle Konzepte auf einen Blick</a></li><li class="nav-group">UI/UX: was man sieht</li><li><a href="../../05-ui-ueberblick.html">05 · UI/UX im Überblick: Quellen, Rahmen, Fensterklassen</a></li><li><a href="../../06-ui-start-listen.html">06 · Willkommen, Startseite, Suche, Werkzeuglisten, Favoriten</a></li><li><a href="../../07-ui-tool-seite.html">07 · Die Tool-Seite: Eingabe, Ergebnis, Aktionsleiste, Verlauf, Zwischenablage, Teilen</a></li><li><a href="../../08-ui-tabs-menue.html">08 · Tabs, Menü, Einstellungen, Capabilities</a></li><li><a href="../../09-ui-design.html">09 · Design: Tokens, Farben, Typografie, Schriftstufen, Abstände</a></li><li class="nav-group">Architektur-Grundlagen</li><li><a href="../../10-architektur.html">10 · Architektur: Pakete, Schichten, Abhängigkeitsregel</a></li><li><a href="../../12-tool-modell.html">12 · Das Tool-Modell: Definition, Tool-Arten, Eintrag</a></li><li><a href="../../13-feldmodell.html">13 · Das Feldmodell: FieldSpec, Feldarten, zentrale Prüfung</a></li><li><a href="../../15-generator.html">15 · Der Generator: aus Ordnern wird die Registrierung</a></li><li><a href="../../16-architektur-qualitaet.html">16 · Architekturanalyse: Clean Architecture und SOLID am Prototyp</a></li><li class="nav-group">HowTos und Erweiterungen</li><li><a href="../../20-neues-tool.html">20 · HowTo: ein neues Tool bauen, Schritt für Schritt</a></li><li><a href="../../21-familien.html">21 · HowTo: Familien und Zahlenfolgen</a></li><li><a href="../../22-symboltabellen.html">22 · HowTo: Symboltabellen und Assets</a></li><li><a href="../../23-coord-multitool.html">23 · HowTo: Koordinatenformat und Multitool-Decoder</a></li><li><a href="../../24-daten-erweiterungen.html">24 · HowTo: Einheiten, Konstanten, Alphabete</a></li><li><a href="../../25-views-und-maler.html">25 · HowTo: Eigene Views und Symbol-Maler (generiert, lazy geladen)</a></li><li><a href="../../26-dateien-bilder-teilergebnisse.html">26 · HowTo: Dateien, Bilder und Teilergebnisse</a></li><li class="nav-group">Querschnittskonzepte</li><li><a href="../../30-zustand.html">30 · Zustand: Eingaben, Tabs, Verlauf, Favoriten, Persistenz</a></li><li><a href="../../31-zwischenablage.html">31 · Zwischenablage und Kontextmenü</a></li><li><a href="../../35-navigation.html">35 · Navigation, Deeplinks und Web-Auslieferung</a></li><li><a href="../../40-fehler.html">40 · Fehler: melden, zeigen, abfangen</a></li><li><a href="../../45-jobs.html">45 · Lauf-Vertrag: ein `run` für jedes Tool</a></li><li><a href="../../50-i18n.html">50 · Texte, Übersetzungen und Suche</a></li><li class="nav-group">UI-Technik: wie es gebaut ist</li><li><a href="../../55-ui.html">55 · UI-Technik: Objektkatalog, Renderer, Bausteine</a></li><li><a href="../../56-objektkatalog.html">56 · Objektkatalog: alle Bausteine und ihre Abbildung</a></li><li><a href="../../57-ui-und-architektur.html">57 · UI-Handbuch und Architektur: wer regelt was</a></li><li><a href="../../58-erweiterungen.html">58 · Erweiterungspunkte im Überblick</a></li><li class="nav-group">Qualität und Betrieb</li><li><a href="../../60-tests.html">60 · Tests: Logik, UI, Architektur</a></li><li><a href="../../65-server.html">65 · Server: derselbe Kern als REST-API</a></li><li><a href="../../66-server-laeufe-beenden.html">66 · Wie der Server Läufe beendet</a></li><li class="nav-group">Varianten, Abhängigkeiten, Spezialfälle</li><li><a href="../../70-varianten.html">70 · Build-Varianten: Normal, Gold, Nightly</a></li><li><a href="../../75-abhaengigkeiten.html">75 · Abhängigkeiten und Wrapper</a></li><li><a href="../../80-spezial.html">80 · Spezialkomponenten</a></li><li><a href="../../85-migration.html">85 · Migration: vom Bestand zum Neubau</a></li><li><a href="../../88-ai.html">88 · Arbeiten mit AI-Agents</a></li><li class="nav-group">Referenz</li><li><a href="../../90-build-pipeline.html">90 · Build-Pipeline und Setup</a></li><li><a href="../../95-glossar.html">95 · Glossar</a></li><li><a href="../../96-dart-flutter-referenz.html">96 · Dart- und Flutter-Referenz für Einsteiger</a></li></ul>
+    <p class="nav-title">Quellen</p>
+    <ul class="pages">
+      <li><a href="../../spec/README.html">Spezifikation</a></li>
+      <li><a href="../../adr/README.html">ADR-Überblick</a></li>
+      <li><a href="../../adr/index.html">Alle ADRs</a></li>
+      <li><a href="../../zielbild.html">Zielbild</a></li>
+      <li><a href="../../anforderungen.html">Anforderungen</a></li>
+      <li><a href="../../ui-abgleich.html">UI-Abgleich</a></li>
+      <li><a href="../../spikes/index.html">Spikes</a></li>
+      <li><a href="../../prototype/HOWTO.html">Prototyp-HOWTO</a></li>
+      <li><a href="../../ui/00-start.html">UI-/UX-Handbuch</a></li>
+    </ul>
+  </nav>
+  <main id="inhalt" class="content">
+<h1 id="spike-s-11-ein-ordner-pro-tool-vs-gcw-core-gcw-app"><a id="spike-s-11-ein-ordner-pro-tool-vs-gcw_core--gcw_app"></a>Spike S-11: Ein Ordner pro Tool vs. gcw_core / gcw_app</h1>
+<p>Hinweis: KI-unterstützter Entwurf, nicht reviewt</p>
+<p>Status: Vorschlag   Datum: 2026-12-07   Betrifft: T1, T2, T6, P2, P4, Q2, Q3</p>
+<h2 id="frage">Frage</h2>
+<p>Kann <strong>ein</strong> Ordner pro Tool flutterfreie Logik <strong>und</strong> Flutter-View, Assets und Konfiguration enthalten, während der Server (reines Dart, ohne Flutter-SDK-Abhängigkeit im Code) die Logik nutzt? Ist das sinnvoll oder zerbricht es mehr, als es bringt? (Maintainer, Punkt 8)</p>
+<h2 id="aufbau">Aufbau</h2>
+<p>Flutter 3.50.1 / Dart 3.14.0, Prüfskript <code>run-checks.ps1</code> (Gruppen <code>v1</code>, <code>v3</code>, <code>v6</code>, <code>v5</code>, <code>v5x</code>), Ergebnis <code>checks.log</code> (Stand 2026-12-07T13:25:53), Zusatzlauf <code>_log.txt</code> (gleiche Befunde für v3/v6, ältere Teilausgabe).</p>
+<div class="table-wrap"><table><thead><tr><th>Variante</th><th>Idee</th><th>Ordner</th></tr></thead><tbody><tr><td>V1</td><td>Tool-Ordner <strong>außerhalb</strong> jedes Pakets (<code>tools/&lt;id&gt;/logic.dart</code>, <code>view.dart</code>, <code>assets/</code>), generierte relative Re-Exports in <code>core/lib/generated/tools.g.dart</code> und <code>app/lib/generated/views.g.dart</code></td><td><code>tools/</code>, <code>core/</code>, <code>app/</code>, <code>server/</code></td></tr><tr><td>V2</td><td>Ordner pro Tool im App-Paket</td><td>nicht als eigener Ordner umgesetzt; im Spike über V1-<code>app/</code> abgedeckt (gleiche Fehlerkette)</td></tr><tr><td>V3</td><td><strong>Ein</strong> Paket <code>tools</code> für alle Tools, mit Flutter-Abhängigkeit; Logik und View je Tool in <code>lib/&lt;id&gt;/</code></td><td><code>v3/</code></td></tr><tr><td>V4</td><td>Generator kopiert Tool-Ordner in Pakete</td><td><strong>nicht umgesetzt</strong> (keine Dateien vorhanden)</td></tr><tr><td>V5</td><td>Ein Ordner pro Tool mit <strong>zwei Unterpaketen</strong>: <code>tools/&lt;id&gt;/logic</code> (reines Dart) und <code>tools/&lt;id&gt;/ui</code> (Flutter, Assets), Pub-Workspace</td><td><code>v5/</code></td></tr><tr><td>V6</td><td>wie V3 (Paketaufbau identisch, gleiche Prüfergebnisse)</td><td><code>v6/</code></td></tr></tbody></table></div>
+<details class="code" open><summary><span class="code-lang">Code</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="hl">v5/
+├─ pubspec.yaml            workspace: tools/*/logic, tools/*/ui, app, server
+├─ tools/hanoi/
+│  ├─ logic/  pubspec.yaml (tool_hanoi, nur Dart)   lib/logic.dart
+│  └─ ui/     pubspec.yaml (tool_hanoi_ui, flutter, assets: assets/)   lib/view.dart   assets/config.txt
+├─ app/       pubspec.yaml (flutter, tool_hanoi_ui)   lib/main.dart   test/hanoi_test.dart
+└─ server/    pubspec.yaml (tool_hanoi)   bin/server.dart</code></pre></div></details>
+<h2 id="ergebnisse-je-variante-auszug-aus-checks-log"><a id="ergebnisse-je-variante-auszug-aus-checkslog"></a>Ergebnisse je Variante (Auszug aus <code>checks.log</code>)</h2>
+<p><strong>V1 – scheitert am Paketmodell.</strong></p>
+<details class="code" open><summary><span class="code-lang">Code</span> <span class="code-sep">·</span> <span class="code-hint">[.] dart analyze core  -&gt; exit 3</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="hl">### [.] dart analyze core  -&gt; exit 3
+  error - lib\generated\tools.g.dart:1:8 - Target of URI doesn't exist: '../../../tools/rot13/logic.dart'. ... - uri_does_not_exist
+### [.] dart run server/bin/server.dart  -&gt; exit 254
+  server/bin/server.dart:3:67: Error: Method not found: 'echo'.
+### [.] dart compile exe ...  -&gt; exit 254   Error: AOT compilation failed</code></pre></div></details>
+<p>Einzeltest <code>dart test tools/rot13/test/rot13_test.dart</code> grün (<code>+1: All tests passed!</code>), aber nur, weil die Datei ohne Paket läuft. <code>dart format ... tools core</code> → exit 1: Dateien außerhalb von Paketen erben die Root-<code>analysis_options.yaml</code> des Hauptprojekts (<code>Failed to resolve package URI "package:flutter_lints/flutter.yaml"</code>).</p>
+<p><strong>V2 (über V1-app) – Folgefehler.</strong></p>
+<details class="code" open><summary><span class="code-lang">Code</span> <span class="code-sep">·</span> <span class="code-hint">[app] flutter analyze  -&gt; exit 1</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="hl">### [app] flutter analyze  -&gt; exit 1
+  error - The function 'HanoiView' isn't defined. ... - lib\main.dart:5:62 - undefined_function
+### [app] flutter test  -&gt; exit 1
+  test/hanoi_test.dart:7:48: Error: Method not found: 'HanoiView'.</code></pre></div></details>
+<p><strong>V3 / V6 – läuft, aber Server hängt am Flutter-Paket.</strong></p>
+<details class="code" open><summary><span class="code-lang">Code</span> <span class="code-sep">·</span> <span class="code-hint">[v3] dart pub get  -&gt; exit 0      Got dependencies!</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="hl">### [v3] dart pub get  -&gt; exit 0      Got dependencies!
+### [v3] dart run server/bin/server.dart  -&gt; exit 0      ABC
+### [v3] dart compile exe server/bin/server.dart -o ...s11_server.exe  -&gt; exit 0      Generated: ...
+### [v3] dart analyze app  -&gt; exit 3
+  error - lib\main.dart:2:8 - Unused import: 'package:tools/hanoi/view.dart'. - unused_import</code></pre></div></details>
+<p>Server kompiliert, weil nur Logik-Dateien importiert werden. Die <strong>Paketauflösung</strong> des Servers zieht aber <code>flutter: sdk</code> mit (geht nur mit Dart aus dem Flutter-SDK). Der Analyze-Fehler in <code>app</code> ist ein Spike-Mangel (ungenutzter Import), kein Befund.</p>
+<p><strong>V5 – grün, bis auf einen Testfehler, der kein Architekturproblem ist.</strong></p>
+<details class="code" open><summary><span class="code-lang">Code</span> <span class="code-sep">·</span> <span class="code-hint">[v5] dart pub get  -&gt; exit 0      Changed 25 dependencies!</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="hl">### [v5] dart pub get  -&gt; exit 0      Changed 25 dependencies!
+### [v5] dart run server/bin/server.dart  -&gt; exit 0      {"hanoi":7}
+### [v5] dart compile exe server/bin/server.dart -o ...  -&gt; exit 0      Generated: ...
+### [v5] dart analyze app  -&gt; exit 2   (nur Warnung deprecated_member_use für package:flutter/material.dart)
+### [v5/app] flutter test  -&gt; exit 1   Failing tests: ... hanoi_test.dart: asset</code></pre></div></details>
+<p>Nachprüfung (diese Sitzung, <code>flutter test test/hanoi_test.dart --plain-name asset</code>): Die echte Meldung ist <code>trailing characters: \r\n</code>. Das Asset <strong>wurde gefunden und geladen</strong> (<code>packages/tool_hanoi_ui/assets/config.txt</code>), nur der Vergleich scheiterte an CRLF. Der Test vergleicht jetzt <code>.trim()</code>. Damit ist es <strong>nicht</strong> die Flutter-Grenze „Assets außerhalb des Pakets“: Das Asset liegt im eigenen Paket <code>tool_hanoi_ui</code> und wird über <code>packages/&lt;paket&gt;/…</code> geladen, ohne Eintrag im App-<code>pubspec.yaml</code>.</p>
+<p>Weitere Läufe dieser Sitzung (Asset per <code>../</code> im App-<code>pubspec.yaml</code>, Generator-Kopie nach <code>app/assets_gen/</code>, <code>flutter build bundle</code>) lieferten <strong>keine verwertbaren Belege</strong>: Testergebnisse kamen aus einem veralteten <code>build/</code>-Cache (bestanden mit falschem Schlüssel), <code>flutter build bundle</code> hing und wurde beendet. Siehe „Unverifiziert“.</p>
+<h2 id="vor-und-nachteile"><a id="vor--und-nachteile"></a>Vor- und Nachteile</h2>
+<div class="table-wrap"><table><thead><tr><th>Kriterium</th><th>V1 Ordner außerhalb + Re-Exports</th><th>V3/V6 ein Tools-Paket mit Flutter</th><th>V5 Ordner pro Tool, logic/ui-Unterpakete</th><th>Split gcw_core / gcw_app</th></tr></thead><tbody><tr><td>Server bleibt flutterfrei</td><td>nein (baut nicht)</td><td>Code ja, Auflösung nein (<code>flutter: sdk</code> im Graph)</td><td><strong>ja</strong> (<code>server</code> hängt nur an <code>tool_hanoi</code>)</td><td>ja</td></tr><tr><td>Assets außerhalb des Pakets</td><td>Problem (kein Paket)</td><td>im Paket <code>tools</code>, ein großer Block</td><td><strong>im eigenen <code>ui</code>-Paket</strong>, kein App-Eintrag nötig</td><td>Assets zentral in App oder je Feature-Paket</td></tr><tr><td>Lazy Loading / deferred</td><td>unklar</td><td><code>deferred as</code> je Datei möglich (unverifiziert)</td><td>je Paket <code>deferred as</code> möglich (unverifiziert)</td><td>wie V5</td></tr><tr><td>Analyse/Tests je Tool-Ordner</td><td>nein (erbt Root-Optionen)</td><td>nur fürs ganze Paket</td><td><strong>ja</strong>, je Unterpaket</td><td>nur je Schicht</td></tr><tr><td>Generator-Aufwand</td><td>Re-Export-Dateien (bricht T2-Kritik)</td><td>Liste der Views/Tools</td><td>Workspace-Glob <code>tools/*/logic</code> reicht; App braucht noch Abhängigkeit + Liste je Tool</td><td>Registry je Schicht</td></tr><tr><td>Drift-Risiko</td><td>hoch (relative Pfade)</td><td>gering</td><td>mittel: zwei <code>pubspec.yaml</code> je Tool</td><td>hoch: Tool über zwei Bäume verteilt</td></tr><tr><td>Einstiegshürde</td><td>niedrig wirkend, real hoch</td><td>niedrig</td><td>mittel (Pub-Workspace, 2 Pakete)</td><td>mittel (zwei Orte suchen)</td></tr><tr><td>Neues Tool: was tun</td><td>Ordner + Generator</td><td>Unterordner + Eintrag</td><td>Ordner kopieren (<code>logic/</code>, <code>ui/</code>), <code>name</code> setzen; App-Abhängigkeit + Eintrag (generierbar)</td><td>Datei in core <strong>und</strong> app + Registrierung</td></tr></tbody></table></div>
+<p>Skalierung auf ~800 Tools = ~1600 Workspace-Pakete: <code>dart pub get</code>-Dauer und IDE-Last sind <strong>nicht gemessen</strong>.</p>
+<h2 id="architekturtest">Architekturtest</h2>
+<p><code>arch_test.dart</code> (reines <code>dart:io</code>, Regex über Imports): Dateien <code><em>/logic.dart</code> dürfen weder <code>package:flutter</em></code> noch <code>dart:ui</code> importieren, Dateien unter <code>/server/</code> keine <code>view.dart</code>. Grün: <code>dart run arch_test.dart</code> → <code>ARCH OK</code> (V1), <code>dart run ../arch_test.dart .</code> in <code>v5</code> → <code>ARCH OK</code>. In V5 erzwingt zusätzlich schon die Paketgrenze die Regel (<code>tool_hanoi</code> hat keine Flutter-Abhängigkeit, ein Flutter-Import würde nicht auflösen). Der Regex-Test ist dort nur Zweitsicherung.</p>
+<h2 id="ergebnis">Ergebnis</h2>
+<ol><li>Lose Dateien außerhalb von Paketen (V1/V2) funktionieren in Dart nicht tragfähig: Analyse, Server-Build und App scheitern.</li><li>Ein gemeinsames Paket mit Flutter (V3/V6) kompiliert den Server, hält ihn aber nicht flutterfrei in der Auflösung.</li><li><strong>Ein Ordner pro Tool geht</strong>, wenn er zwei Pakete enthält (V5): Server ohne Flutter, Assets im Tool-<code>ui</code>-Paket ohne App-Eintrag.</li><li>Der Asset-Fehler war CRLF, kein Flutter-Limit.</li><li>Kosten: zwei <code>pubspec.yaml</code> pro Tool, Paketanzahl bei 800 Tools ungemessen.</li></ol>
+<h2 id="empfehlung">Empfehlung</h2>
+<p><strong>V5 „Tool-Ordner mit <code>logic/</code> und <code>ui/</code>“</strong>, nicht der globale Split gcw_core/gcw_app. Begründung: Nur V5 erfüllt T1 (alles eines Tools an einem Ort) und P2 (Server flutterfrei) zugleich; die Abhängigkeitsregel wird durch Paketgrenzen erzwungen statt durch Disziplin. Ehrlich: Das ist <strong>kein</strong> „ein Paket pro Tool“, sondern ein Ordner mit zwei Paketen. Die Zeremonie (zwei Pubspecs) ist eine Vorlage zum Kopieren, aber echte Mehrlast. Bevor das ins Zielbild geht, muss die Workspace-Skalierung gemessen werden (siehe unten). Fällt die schlecht aus, ist der Fallback „wenige gebündelte Kategorie-Pakete mit logic/ui-Paar“ statt des globalen Splits.</p>
+<h2 id="unverifiziert">Unverifiziert</h2>
+<ul><li>Asset-Varianten „<code>../</code>-Pfad im App-<code>pubspec.yaml</code>“ und „Generator kopiert Assets nach <code>app/assets_gen/</code>“: Läufe durch <code>build/</code>-Cache verfälscht, kein Beleg. Nach Flutter-Doku sind Asset-Pfade relativ zum Paket; <code>../</code> ist nicht belegt.</li><li>Der letzte <code>flutter test</code> nach <code>.trim()</code>-Korrektur hat in dieser Sitzung keine Ausgabe geliefert; grün ist nur aus der Fehlermeldung (Inhalt <code>discs=3\r\n</code> geladen) abgeleitet. Erneut prüfen: <code>cd v5/app; flutter test</code>.</li><li><code>flutter build bundle</code> in <code>v5/app</code> hing; Prozesse beendet. Bundle-Inhalt (<code>packages/tool_hanoi_ui/assets/…</code>) nicht geprüft.</li><li>Skalierung (Pub-Workspace mit ~1600 Paketen), <code>deferred as</code> über Paketgrenzen im Web-Build, Server-<code>pub get</code> mit reinem Dart-SDK ohne Flutter (für V3/V6 erwartet Fehler, nicht gemessen).</li><li>V4 (Generator-Kopie) wurde nicht umgesetzt.</li></ul>
+
+  </main>
+</div>
+<dialog id="lightbox" aria-label="Bild groß"><button type="button" id="lightbox-close">Schließen</button><img alt=""><p></p></dialog>
+<script src="../../assets/handbuch.js"></script>
+<script src="../../assets/extra.js"></script>
+</body>
+</html>

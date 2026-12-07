@@ -1,0 +1,8 @@
+﻿name: v3_root
+publish_to: none
+environment:
+  sdk: ^3.14.0
+workspace:
+  - tools
+  - app
+  - server

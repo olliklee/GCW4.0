@@ -7,14 +7,14 @@ import 'package:test/test.dart';
 typedef CodecCase = ({String name, String input, String mode, String expected});
 
 void main() {
-  const ctx = RunContext();
+  final ctx = RunContext();
   final entry = createEntry();
 
   Future<String> run(Map<String, Object?> values) async {
     final events = await entry.runValues(values, ctx).toList();
     expect(events, hasLength(1));
-    expect(events.single, isA<JobDone>());
-    return ((events.single as JobDone).output as TextOutput).value;
+    expect(events.single, isA<RunDone>());
+    return ((events.single as RunDone).output as TextOutput).value;
   }
 
   final cases = <CodecCase>[
@@ -50,7 +50,7 @@ void main() {
       'input': '!!!',
       'mode': 'decode',
     }, ctx).toList();
-    expect(events.single, isA<JobFailed>());
-    expect((events.single as JobFailed).error.code, 'error_base64_invalid');
+    expect(events.single, isA<RunError>());
+    expect((events.single as RunError).error.code, 'error_base64_invalid');
   });
 }

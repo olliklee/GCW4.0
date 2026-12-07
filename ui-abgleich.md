@@ -34,7 +34,7 @@ einzige Quelle (T1), Build-Varianten (P1) und explizite Reihenfolgen (T3).
 | Familien | 25 Familien, eine View, Parameter je Mitglied (`09b` §2, FW-93–98) | Genau T4: neue Zahlenfolge = Datensatz, nicht fünf Widget-Klassen |
 | Auswahlgruppen | 118 Gruppen als Daten, keine handgeschriebenen Listen (FW-99–104) | Ersetzt `NumberSequenceSelection` & Co. und macht T3 explizit möglich |
 | Symboltabellen | `SymbolTableDefinition`, eine View, flache Assets (FW-105–111) | Ersetzt 372 Registry-Einträge und `part`-Ketten |
-| Tabs | `TabsController` mit Snapshot, `sensitive`, `pristine`, Persistenz (ST-96–120) | Deckt U3 vollständig, inklusive Neustart und geheimer Felder |
+| Tabs | `TabsController` mit Snapshot, `pristine`, Persistenz (ST-96–120) | Deckt U3 vollständig, inklusive Neustart (`sensitive` entfällt, ADR-0043) |
 | Fehler | `AppException` (sealed), `Result<T>`, `ErrorBoundary`, `ErrorCenter`, `AppLog` (`07-fehler.md`) | Deckt Q1 präziser als jede Eigenlösung |
 | Fähigkeiten | `Capability` mit `requires`/`optional` (A4/A50) | Trennt Tool von Plattform (U1/P2) |
 | Lazy Loading | `deferred as` je Tool-Modul (ARC-54–61, D11/A12) | Notwendig für P4; heute 0 Importe |
@@ -183,8 +183,7 @@ einzige Quelle (T1), Build-Varianten (P1) und explizite Reihenfolgen (T3).
 
 - **UI-Vorgabe:** D8: SQLite vertagt; `SharedPreferencesWithCache` hinter `KeyValueStore`;
   Record-Format, Pruning, Migration (ST-1–ST-84).
-- **Bewertung:** Für 1.056 Tools und Web ist das tragfähig, **wenn** die Records klein bleiben
-  (16 KiB je Tab, 20 Tabs) und die Migration versioniert ist. Der Bestand zeigt die Gegenprobe:
+- **Bewertung:** Für 1.056 Tools und Web ist das tragfähig, **wenn** die Migration versioniert ist. Der Bestand zeigt die Gegenprobe:
   ein JSON-Dump aller Prefs als Backup ist unstrukturiert, aber klein.
 - **Abweichung:** keine in der Technik; Ergänzung: Das Record-Format bekommt eine **Schema-Version je
   Record-Typ** und eine Größenprüfung im Test (nicht nur zur Laufzeit).
@@ -305,3 +304,24 @@ Die UI-Spezifikation bleibt unverändert; die technische Umsetzung wird an diese
 | Abhängigkeiten | exakte Pins | Caret + Lock + `--enforce-lockfile` (ADR-0027) |
 
 Offen: nur Plattformdetails (iOS-Flavors, Web-Jobs); Q-11 ist entschieden (ADR-0033), Spikes S-1…S-10 bestanden.
+
+## Nachtrag 2026-12-02: Konflikte mit Maintainer-Entscheiden (ADR-0043)
+`refactoring/ui/` bleibt unverändert (read-only). Die Arc-Dokumente folgen den Maintainer-Entscheiden; Lesart: **Maintainer-Entscheid schlägt UI-Spec bei Limits und Vertraulichkeit.**
+
+| UI-Quelle | UI-Spec sagt | Arc-Stand (ADR-0043) |
+|---|---|---|
+| `05-zustand-und-verlauf.md` §Grenzen (`maxLastBytes`, `maxHistoryEntry*`, `maxTabBytes`, `maxCollectionBytes`, Zeilen 41–43, 1145–1151) | Byte-/Anzahl-Obergrenzen für `last`, Verlauf (200 / 512 KiB), Tabs (20 / 16 KiB), Sammlungen (512 KiB) | keine Größen- oder Mengenlimits; Schreibfehler werden typisiert gemeldet (STATE-040) |
+| `05-zustand-und-verlauf.md` ST-105/111 | höchstens 20 Tabs | **offen** (Q-25): Arc nennt 20 weiter als UI-Vorgabe, behauptet aber keine Pflicht |
+| `05-zustand-und-verlauf.md` ST-107, Z. 1428 (Felder „vertraulich“) | vertrauliche Felder, `sensitive`, nicht im Verlauf | entfällt: alles ist öffentlich (STATE-004/025, NAV-006 ENTFALLEN) |
+| `05-zustand-und-verlauf.md` Z. 63 | Systemzwischenablage „gehört dem Betriebssystem“ (nicht gespeichert) | beim Einfügen wird der Wert in der App-Zwischenablage gespeichert (STATE-039) |
+| ST-133 (Zwischenablage 10 Einträge / 7 Tage) | Anzahl- und Zeitgrenze | Anzahl entfällt; Tage offen (Q-24) |
+
+## Nachtrag 2026-12-07: Konflikte mit R6 Schritt 3 (ADR-0044–0049) [R6-S3]
+`refactoring/ui/` bleibt unverändert. Maintainer-Entscheid schlägt UI-Spec auch hier; Zeilen kurz, Details in den ADRs.
+| UI-Quelle | UI-Spec sagt | Arc-Stand |
+|---|---|---|
+| ERR-77–88 (Job-Modell, `JobSink`, `ToolJobController`, Job-Tool) | eigener Job-Weg, 30 s | ADR-0044: ein Lauf-Vertrag für jedes Tool, `GcwRunArea`; UI-Verhalten (inline, Linear, „latest wins“) bleibt; Tab-Wechsel bricht **nicht** ab (DELTA-038) |
+| APP-5 (Tabs als Seite, laut Prototyp-Kommentar) | Tabs-Seite | ADR-0049: Bottom-Sheet, feste Kopfzeile (DELTA-039) |
+| ST-105/111 (höchstens 20 Tabs) | Tab-Obergrenze | keine Obergrenze (Q-25, ADR-0043); Stapel je Tab (ADR-0048) |
+| `GcwOpenInTarget` („In Tool öffnen“) | Aktion, Ziel nicht festgelegt (unverifiziert) | ADR-0048: Unter-Navigation im selben Tab (DELTA-040) |
+| `GcwResult`, Kopieren/Teilen | Rundung/Format nicht geregelt (unverifiziert) | ADR-0046: exakter Kopierwert, getrennter Anzeigewert (DELTA-041) |

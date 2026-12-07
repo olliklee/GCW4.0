@@ -24,6 +24,9 @@ Auswertung entfernt; es bleiben nur die Ergebnis-READMEs.
 | S-9 | **bestanden:** 122,5 ms je Tool, 50 Tools in 6,1 s. | ADR-0009 bestätigt: PR eine Konfiguration, Nacht volle Matrix. |
 | S-8 | **bestanden:** drei Flavors bauen; App-ID und Label je Variante, Icon per Ressource je Dichte. | ADR-0022 bestätigt; Icon in allen Dichten ersetzen. |
 | S-10 | **bestanden:** Job-Stream, Abbruch in 2–4 ms, Server-Job 202/GET/DELETE, `/health` in 3 ms. | ADR-0034; ersetzt `JobSink`/Token aus ADR-0024. |
+| S-11 | **bestanden mit Einschränkung (Review R6):** Ein Ordner pro Tool geht nur als Workspace mit zwei Paketen je Tool (logic rein Dart, ui Flutter); lose Dateien außerhalb von Paketen scheitern. Kosten: zwei pubspec je Tool, pub get/IDE bei ~800 Tools nicht gemessen. Details: [s11-tool-folder/README.md](s11-tool-folder/README.md). | Grundlage für ADR zu Punkt 8. |
+| S-12 | **bestanden (Review R6):** ein Lauf-Vertrag für alle Tools (FutureOr/Stream), 500-ms-Schwelle, unbestimmter Fortschritt, Lauf gehört dem Tab; Isolate.run 0,28 ms leer; Sync-Code ist nirgends unterbrechbar (Web: kein Isolate). Details: [s12-run-contract/README.md](s12-run-contract/README.md). | JobTool entfällt; Grundlage für ADR zu Punkt 3/10/17. |
+| S-13 | **bestanden (Review R6):** localStorage-Grenze bei ~5.081 Sätzen à 1 KiB (QuotaExceededError); IndexedDB via package:web ~10,7 GB Quota; HistoryStore.add darf nicht alles neu laden. Details: [s13-persistence/README.md](s13-persistence/README.md). | Grundlage für ADR zu Persistenz (Punkt 22), RecordStore. |
 
 ## Offene Spikes
 

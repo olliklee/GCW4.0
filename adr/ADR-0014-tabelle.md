@@ -8,8 +8,8 @@ Betrifft: U7
 
 `GcwTable` rendert **`TableData`**: Spalten mit `id`, Titel, Typ (Text/Zahl/Icon), Ausrichtung und
 Flex-Gewicht; Zeilen als `List<TableCell>`; optional Kopfzeile, Kopieren je Spalte/Zeile/alles,
-Sortierung und ein **explizites** Zeilenlimit. `TableData` liegt im Kern (reines Dart), `GcwTable`
-im `ui_kit`. Kein `List<List<Object?>>`, kein verstecktes `maxRowLimit: 150`.
+Sortierung; **ohne Zeilenlimit** (ADR-0043). `TableData` liegt im Kern (reines Dart), `GcwTable`
+im Ordner `ui_kit/` (kein eigenes Paket). Kein `List<List<Object?>>`, kein verstecktes `maxRowLimit`.
 
 ## Kontext
 
@@ -27,8 +27,8 @@ darauf; die Typen sind unklar (dynamic).
 
 ## Begründung
 
-`TableData` macht die Ausgabe typisiert, kopierbar und testbar. Ein Zeilenlimit ist eine bewusste
-Entscheidung der UI („mehr anzeigen"), kein stilles Abschneiden. Option 3 deckt Kopieren, Flexibilität
+`TableData` macht die Ausgabe typisiert, kopierbar und testbar. Es gibt kein Zeilenlimit und kein
+stilles Abschneiden (Maintainer 2026-12-02, ADR-0043); lange Tabellen scrollen. Option 3 deckt Kopieren, Flexibilität
 und große Listen nicht ab.
 
 ## Konsequenzen und Risiken

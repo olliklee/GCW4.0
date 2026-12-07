@@ -1,7 +1,7 @@
 # ADR-0030: Server-Katalog statt 501 für alle
 
 Hinweis: KI-unterstützter Entwurf, nicht reviewt
-Status: Vorschlag   Klasse: C   Datum: 2026-12-01
+Status: Vorschlag (Job-Abbildung: ADR-0044, `longRunning` entfällt)   Klasse: C   Datum: 2026-12-01
 Betrifft: P2
 Ersetzt teilweise: ADR-0010, ADR-0025
 
@@ -58,7 +58,7 @@ UI-Werkzeuge.
 - **Symboltabellen:** ADR-0025 (Textausgabe) entfällt für den Server; Ordner/Config bleiben.
 - **Map/Painter/Dateien:** UI-only; `omitted` mit Grund.
 - **OpenAPI:** nur exponierte Tools; keine 501-Einträge.
-- **Bytes:** erlaubt nur bei `exposed`, maximal 1 MB base64; größere/streaming-Dateien sind omitted.
+- **Bytes:** erlaubt nur bei `exposed`, ohne Größenobergrenze (ADR-0043); streaming-Dateien sind omitted.
 
 ## Umkehrbarkeit / Überprüfen, wenn
 
@@ -72,5 +72,5 @@ Q-17 (Server-Katalog), P2, A-20. Review M1.
 ## Nachtrag Runde 5.2 (ADR-0034)
 
 longRunning: true Tools sind exponiert, laufen aber über den Job-Endpunkt statt im Request.
-omitted bleibt 404; ailed wird als problem+json ausgegeben.
+omitted bleibt 404; failed wird als problem+json ausgegeben.
 

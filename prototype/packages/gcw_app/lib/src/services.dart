@@ -13,11 +13,12 @@ import 'package:gcw_core/gcw_core.dart' as core;
 import 'package:gcw_core/gcw_core.dart';
 
 import 'favorites.dart';
+import 'file_picker_port.dart';
 import 'flavor.dart';
 import 'history.dart';
 import 'prefs_key_value_store.dart';
+import 'retention_settings.dart';
 import 'root_bundle_asset_source.dart';
-import 'secret_store.dart';
 import 'usage.dart';
 
 /// `typedef` gibt Funktionstypen einen Namen: lesbarer als die volle Signatur.
@@ -30,15 +31,15 @@ final class AppServices {
   final UsageStore usage;
   final FavoritesStore favorites;
 
-  /// Geheime Werte (Token, Schlüssel) – nie im `KeyValueStore` (STATE-026).
-  final SecretStore secrets;
-
   /// App-Zwischenablage (Kern-Dienst, STATE-039).
   final ClipboardService clipboard;
   final KeyValueStore storage;
   final AssetSource assets;
   final Clock now;
   final IdGenerator newId;
+
+  /// Dateiauswahl der Plattform (UI-029). Im Prototyp nicht verdrahtet.
+  final FilePickerPort filePicker;
 
   /// Metadaten für Liste, Suche und Gruppen; lädt keine Tool-Module.
   final List<ToolDefinition> tools;
@@ -55,9 +56,9 @@ final class AppServices {
     required this.newId,
     required this.tools,
     required this.loadTool,
-    required this.secrets,
     FavoritesStore? favorites,
     ClipboardService? clipboard,
+    this.filePicker = const UnwiredFilePicker(),
   }) : favorites = favorites ?? FavoritesStore(storage),
        clipboard =
            clipboard ?? ClipboardService(storage, now: now, newId: newId);
@@ -75,8 +76,25 @@ final class AppServices {
       newId: () => DateTime.now().microsecondsSinceEpoch.toString(),
       tools: core.toolDefinitions,
       loadTool: core.loadTool,
-      secrets: SecureSecretStore(),
     );
+  }
+
+  /// Räumt Verlauf und App-Zwischenablage nach den gespeicherten Einstellungen
+  /// auf. Aufrufer: App-Start und [saveRetention] – nie bei jedem Speichern.
+  Future<void> cleanUp() async {
+    final s = await RetentionSettings.load(storage);
+    await history.cleanUp(
+      days: s.historyDays,
+      entries: s.historyEntries,
+      now: now(),
+    );
+    await clipboard.cleanUp(days: s.clipboardDays, entries: s.clipboardEntries);
+  }
+
+  /// Speichert geänderte Aufräum-Einstellungen und räumt sofort auf.
+  Future<void> saveRetention(RetentionSettings settings) async {
+    await settings.save(storage);
+    await cleanUp();
   }
 
   /// Tool-Definition zu einer ID oder `null` (alter Link, entferntes Tool).

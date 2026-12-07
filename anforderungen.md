@@ -11,32 +11,32 @@ Stand Runde 6: ADR-0001…0040 sind geführt (Freeze-Liste: [`zielbild.md`](ziel
 
 | ID | Anforderung (kurz) | Ist-Befund | Status | ADR | Spec |
 |---|---|---|---|---|---|
-| T1 | Neues Tool = ein Ordner; keine Änderung zentraler Dateien (Registry, all-views, i18n, Suchstrings, pubspec) | 6-8 zentrale Stellen, 12.314-Zeilen-Registry, 386 Asset-Zeilen | teilweise | 0002, 0003, 0033, 0036, 0042 | TOOL-001, TOOL-028/029, TOOL-014, TOOL-016, CHK-009, EXT-001–018, TOOL-043/044 |
+| T1 | Neues Tool = ein Ordner; keine Änderung zentraler Dateien (Registry, all-views, i18n, Suchstrings, pubspec) | 6-8 zentrale Stellen, 12.314-Zeilen-Registry, 386 Asset-Zeilen | teilweise | 0002, 0003, 0033, 0036, 0042, 0045, 0047 | TOOL-001, TOOL-028/029, TOOL-014, TOOL-016, CHK-009, EXT-001–018, TOOL-043/044; TOOL-045–047, BODY-001–011, ARC-032/033 |
 | T2 | Keine monolithische Registry, keine Datei mit Abhängigkeit auf alle Tools; Generator nur mit automatischem Build und echtem Nutzen; Alternativen vergleichen | 12.314 Zeilen, 584 Imports; zweite Liste in `all_tools_view.dart` (983 Zeilen); kein Generator | teilweise | 0003, 0021 | TOOL-008–011, ARC-010 |
 | T3 | Reihenfolgen explizit modellieren | implizit: Registry-Reihenfolge in Filtern, alphabetisch/Nutzungszähler in Listen | adressiert | 0003, 0042 | TOOL-012, TOOL-012 (Gruppen-ID = Textschlüssel) |
 | T4 | Plugin-Prinzip im Kleinen (Multitool-Einzeiler, neue Zahlenfolge = eine Definition, Koordinatenformat, irrationale Zahlen) | 50 Adapter + zentrale Liste; Zahlenfolge an ~8 Stellen; Format als `part`; je irrationale Zahl eigenes Tool | teilweise | 0003, 0017, 0018, 0036, 0042 | TOOL-013, TOOL-019–020, COMP-015–017, COMP-019, COMP-021, EXT-001–018, TOOL-013, EXT-038–041 |
-| T5 | Encode/Decode als Tool-Eigenschaft, kein `if (switch)` im `build()`; Tools ohne Struktur unterscheidbar | kein Vertrag; `AbstractRotation` als Sonderfall; `mode` nur in 5 API-Mappern | adressiert | 0003, 0006, 0042 | TOOL-006, UI-004, TOOL-024/030, UI-024 |
+| T5 | Encode/Decode als Tool-Eigenschaft, kein `if (switch)` im `build()`; Tools ohne Struktur unterscheidbar | kein Vertrag; `AbstractRotation` als Sonderfall; `mode` nur in 5 API-Mappern | adressiert | 0003, 0006, 0042, 0044 | TOOL-006, UI-004, TOOL-024/030, UI-024; TOOL-048–050, RUN-001/002 (JobTool entfällt) |
 | T6 | Assets ohne `pubspec`-Überfrachtung („alle Dateien aus Ordner XYZ") | 386 Einträge; Symboltabellen nutzen `AssetManifest` (Teillösung) | teilweise | 0003 | TOOL-014–015, TOOL-019, TOOL-021 |
 
 ## 2. UI, Zustand, Navigation
 
 | ID | Anforderung (kurz) | Ist-Befund | Status | ADR | Spec |
 |---|---|---|---|---|---|
-| U1 | UI-Rahmen nach `refactoring/ui/`, GUI austauschbar ohne Tool-Ordner, keine tiefen Bäume, eine GUI für alle Größen | `GCWTool` = Seite + Rahmen; Tools bauen direkt mit Material | teilweise | 0006, 0033 | UI-001–010, UIX-APP, UIX-KIT |
-| U2 | Eindeutige IDs für Tools und Eingabeelemente; Werte zentral speicher- und wiederherstellbar; kein gigantisches JSON | keine Feld-IDs, Zustand im `State`, 24 Tool-Dateien mit Prefs | adressiert | 0004, 0042 | TOOL-004, STATE-001–005, TOOL-044, STATE-034/035 |
-| U3 | Tabbing von Anfang an (parallel offen, Ansicht behalten, Eingaben zwischen Tabs übernehmen/verschieben) | Tabs im Speicher, nicht persistiert; Kopieren per `clone()`; kein Feldtransfer | teilweise | 0004, 0005, 0024, 0034 | STATE-012–016, NAV-008–011, JOB-014/015/021 |
-| U4 | Persistenz neu bewerten (heute alles String in SharedPreferences) | 42 Keys, 303 Aufrufe, JSON-Dump als Backup, keine Schema-Version | adressiert | 0004 | STATE-006–011, STATE-017–020 |
+| U1 | UI-Rahmen nach `refactoring/ui/`, GUI austauschbar ohne Tool-Ordner, keine tiefen Bäume, eine GUI für alle Größen | `GCWTool` = Seite + Rahmen; Tools bauen direkt mit Material | teilweise | 0006, 0033, 0047, 0049 | UI-001–010, UIX-APP, UIX-KIT; BODY-001–008, NAV-020–022 |
+| U2 | Eindeutige IDs für Tools und Eingabeelemente; Werte zentral speicher- und wiederherstellbar; kein gigantisches JSON | keine Feld-IDs, Zustand im `State`, 24 Tool-Dateien mit Prefs | adressiert | 0004, 0042, 0043, 0046, 0048, 0050 | TOOL-004, STATE-001–005, TOOL-044, STATE-034/035; R6: keine festen Größenlimits, keine vertraulichen Felder; Aufräumen nach Einstellung (STATE-041/042, ADR-0043); OUT-001–009, STATE-043–048 |
+| U3 | Tabbing von Anfang an (parallel offen, Ansicht behalten, Eingaben zwischen Tabs übernehmen/verschieben) | Tabs im Speicher, nicht persistiert; Kopieren per `clone()`; kein Feldtransfer | teilweise | 0004, 0005, 0024, 0034, 0044, 0048, 0049 | STATE-012–016, NAV-008–011, JOB-014/015/021; RUN-011–017, NAV-020–033, STATE-043/044; R6: NAV-011/JOB-015 ENTFALLEN (Tab-Wechsel bricht nicht ab) |
+| U4 | Persistenz neu bewerten (heute alles String in SharedPreferences) | 42 Keys, 303 Aufrufe, JSON-Dump als Backup, keine Schema-Version | adressiert | 0004, 0043, 0050 | STATE-006–008, STATE-011, STATE-017–020, STATE-040; R6: STATE-009/010 ENTFALLEN (keine festen Limits, Schreibfehler typisiert), Aufräumen nach Tagen/Anzahl als Einstellung: STATE-041/042 (ADR-0043); STATE-045–048 |
 | U5 | i18n/Suche ohne Context-Ballast, statisch auffindbare Schlüssel, übergreifend nutzbar, Crowdin bleibt, Suche einfacher | 3.697 `i18n(context,…)`, zusammengesetzte Schlüssel, 8.359 Keys je Locale, fehlend → `''` | teilweise | 0008, 0019, 0032, 0042 | L10N-001–021, L10N-006/017 |
 | U6 | Theme-Konstanten zentral (Icon-Größen, Abstände) | Konstanten + Funktionen gemischt, Roboto fest | adressiert | 0006 | UI-011–014, UIX-THM |
-| U7 | Spezialkomponenten neu (Coord, Map, Tabelle, Painter-Basis, Formelrechner) | 30 Formate als `part`; MapView >1.300 Zeilen; Tabelle `List<List<Object?>>`; Painter im Widget | adressiert (Papier, unverifiziert) | 0012–0018, 0033 | COMP-001–020, UIX-KIT |
+| U7 | Spezialkomponenten neu (Coord, Map, Tabelle, Painter-Basis, Formelrechner) | 30 Formate als `part`; MapView >1.300 Zeilen; Tabelle `List<List<Object?>>`; Painter im Widget | adressiert (Papier, unverifiziert) | 0012–0018, 0033, 0046, 0047 | COMP-001–020, UIX-KIT; BODY-001–011, OUT-007 |
 | U8 | Sprach-, Theme- und Schriftgrößenwechsel wirken ad hoc ohne Neustart (auch in offenen Tabs/Dialogen); Schriftgröße in drei Stufen (0,875/1,0/1,25) × Systemskala, persistiert | Prototyp: Sprache/Theme/Schriftgröße live | adressiert (Prototyp) | 0032 | UIX-THM-011/012 |
 
 ## 3. Qualität
 
 | ID | Anforderung (kurz) | Ist-Befund | Status | ADR | Spec |
 |---|---|---|---|---|---|
-| Q1 | Typisierte Fehler, kein Schlucken, UI entscheidet; UI-/Framework-Fehler global abfangen, zentrales Fehler-Widget mit Opt-in-Bericht | 52 leere `catch`, kein `ErrorWidget.builder`, `i18n` → `''`; Meldungen ad hoc | teilweise | 0007, 0034, 0042 | ERR-001–019, JOB-023, TOOL-039/043, UI-025, ERR-020/021 |
-| Q2 | Einfaches UI-Testkonzept, Tool-GUIs automatisiert prüfbar | 0 aktive UI-Tests (2 auskommentierte `testWidgets`), Helfer auskommentiert | teilweise | 0009, 0034, 0042 | TEST-001–025, UIX-TST, JOB-012–015/021, TEST-005–007 |
+| Q1 | Typisierte Fehler, kein Schlucken, UI entscheidet; UI-/Framework-Fehler global abfangen, zentrales Fehler-Widget mit Opt-in-Bericht | 52 leere `catch`, kein `ErrorWidget.builder`, `i18n` → `''`; Meldungen ad hoc | teilweise | 0007, 0034, 0042, 0043, 0044, 0046 | R6: Schreibfehler typisiert (STATE-040), `SecretStore` entfällt; ERR-001–019, JOB-023, TOOL-039/043, UI-025, ERR-020/021; RUN-005/015/018/019, OUT-002, STATE-047/048 |
+| Q2 | Einfaches UI-Testkonzept, Tool-GUIs automatisiert prüfbar | 0 aktive UI-Tests (2 auskommentierte `testWidgets`), Helfer auskommentiert | teilweise | 0009, 0034, 0042, 0044 | TEST-001–025, UIX-TST, JOB-012–015/021, TEST-005–007; RUN-001–030, TEST-031–038; JOB-012–015/021 ENTFALLEN |
 | Q3 | Zeitgemäße Logiktests, komplexe Datenstrukturen, Bestandstests migrierbar | 874 tabellengetriebene Tests, aber `flutter_test` auch für reine Logik, Logik teils Flutter-gebunden | adressiert | 0002, 0009 | TEST-003, TEST-026–030, ARC-021–023 |
 | Q4 | Schlanke Abhängigkeiten, Wrapper-Pflicht, Extraktion prüfen, keine Doppelversionen | 57 + 7 Einträge, 4 Git-Forks, `any`-Constraints, `shelf` in der App, Lock ignoriert | teilweise | 0011, 0027 | DEP-001–017 |
 | Q5 | Testkonzept: tabellengetrieben mit **einem Test je Fall**; neue oder geänderte Falltabellen typisiert (Record/Klasse), Widget-Fälle über `ValueVariant`; bestehende `Map`-Tabellen dürfen bleiben (kein Massenumbau) | 874 tabellengetriebene Tests, meist `Map<String, Object?>`; Formelrechner 712 Zeilen | adressiert (Prototyp) | 0009 | TEST-026–030 |
@@ -46,8 +46,8 @@ Stand Runde 6: ADR-0001…0040 sind geführt (Freeze-Liste: [`zielbild.md`](ziel
 | ID | Anforderung (kurz) | Ist-Befund | Status | ADR | Spec |
 |---|---|---|---|---|---|
 | P1 | Build-Varianten Normal/Gold/Nightly per Konfiguration (App-ID, Name, Logo) | keine Flavors, feste ID, Name/Logo über PackageInfo/Asset | teilweise | 0010, 0022 | BUILD-001–005, BUILD-020–021 |
-| P2 | Server-Variante ohne GUI: REST → Logik → JSON; Kern flutterfrei; Einstiegspunkt, Schema je Tool, Fehlerabbildung, Konfiguration; im Prototyp belegt | 5 Mapper, Server importiert Flutter-UI-Datei, keine Registry-Anbindung, kein Schema | teilweise | 0002, 0010, 0020, 0024, 0030, 0034 | BUILD-006–015, BUILD-022/024/025, ARC-002, ARC-025, JOB-016–026 |
-| P3 | Deeplinks: Web-Link mit Tool + Eingaben; App öffnet denselben Link | Hash-URL + Alias, `webParameter`; kein App-Link/Universal-Link | teilweise | 0005 | NAV-003–007, NAV-012, NAV-016–018 |
+| P2 | Server-Variante ohne GUI: REST → Logik → JSON; Kern flutterfrei; Einstiegspunkt, Schema je Tool, Fehlerabbildung, Konfiguration; im Prototyp belegt | 5 Mapper, Server importiert Flutter-UI-Datei, keine Registry-Anbindung, kein Schema | teilweise | 0002, 0010, 0020, 0024, 0030, 0034, 0044, 0045, 0046 | BUILD-006–015, BUILD-022/024/025, ARC-002, ARC-025, JOB-016–026; RUN-028–030, ARC-032/033, OUT-008, BUILD-028 |
+| P3 | Deeplinks: Web-Link mit Tool + Eingaben; App öffnet denselben Link | Hash-URL + Alias, `webParameter`; kein App-Link/Universal-Link | teilweise | 0005, 0048, 0049 | NAV-003–007, NAV-012, NAV-016–018; NAV-027, NAV-032 |
 | P4 | Web eigenständig und schnell, Lazy Loading je Seite | kein `web/`, 0 `deferred`, ~15 MB Datencode | teilweise | 0005, 0021 | NAV-012–016, BUILD-016–020, UIX-APP-019/020 |
 | P5 | Migration: Rebuild plus Umzug funktionierender Widgets/Logik, hoher Automatisierungsgrad | `logic/` vs `widget/` getrennt, aber durchlässig | teilweise | 0001 | STATE-017, COMP-014, ARC-027 |
 | P6 | Build-Pipeline für PR/Main/Tag: Generatorlauf (ADR-0040), Format/Analyse, Tests, Web/Server/Varianten, Artefakte; Prototyp baut damit | keine CI; Generator und Tests nur lokal | teilweise | 0023 | CI-001–024 (Zusatz-ID zu Q-10, keine AGENTS-ID) |
@@ -159,7 +159,7 @@ durch neue ADRs adressiert, die Statusangaben korrigiert.
 | M10: 501-Anteil | A-18 entschieden: kuratierter Katalog, `omitted` = 404 | A-18, ADR-0030 |
 | M11: Testmatrix | ein generischer Smoke, volle Matrix nur CI | TEST-002/009/017 |
 | M12: Freeze vor Spikes | Freeze vorläufig, Spikes S-1…S-6 bestanden | [`spikes/README.md`](spikes/README.md), README |
-| Build-Pipeline | Pflicht: PR/Main/Tag, Generatorlauf, Tests, Web/Server/Varianten; Prototyp baut mit | ADR-0023, CI-001–024, [`handbuch/src/63-build-pipeline.md`](handbuch/src/63-build-pipeline.md) |
+| Build-Pipeline | Pflicht: PR/Main/Tag, Generatorlauf, Tests, Web/Server/Varianten; Prototyp baut mit | ADR-0023, CI-001–024, [`handbuch/src/90-build-pipeline.md`](handbuch/src/90-build-pipeline.md) |
 
 Offen: nur Plattformdetails (iOS-Flavors, Web-Jobs im Browser, echte `deferred`-Größe); Q-11 ist
 entschieden (ADR-0033), alle Spikes S-1…S-10 sind bestanden.
@@ -219,17 +219,17 @@ bis zur Freigabe durch die Maintainer unverändert; die Spalte „Vorschlag“ n
 | Assets ohne pubspec-Pflege | T6 | TOOL-014/019/021 | Generator-Block in `gcw_core/pubspec.yaml`, Web-Build lädt `packages/gcw_core/…` | Symboltabellen als ZIP + `config.file` | teilweise |
 | Eine UI für alle Größen, austauschbar | U1 | UI-001–026, ADR-0006 | Fensterklassen, `buildField`, `GcwTokens`/`GcwMetrics`, Schriften | `go_router`, Aktionsleiste, Sheets | teilweise |
 | IDs, Werte zentral | U2 | TOOL-004/044, STATE-001–038 | Feld-IDs geprüft, Werte-Maps, Datensatz je Eintrag | – | adressiert |
-| Tabs und Verlauf | U3 | STATE-012–016/033/036/037, NAV-* | Vorschau/Tab, Kopie hinter Original, Neustart, Limit 20, Verlauf 1.000 | „Fortsetzen“, Verlauf im Tool-Sheet | adressiert |
-| Zwischenablage und Kontextmenü | U4, U1 | STATE-039, UI-027, ui:ST-131–137 | `ClipboardService` (Kern), `GcwTextInput` (Kontextmenü, Rechtsklick im Web), `GcwResult` (Kopieren); `clipboard_test`, `ui_kit_test` | Editor-Seite `/clipboard`, Grenzen in den Einstellungen | adressiert |
-| Sichere Tokens und `SecretStore` (Maintainer-Anforderung 2026-12-02) | Q1, Q4, U4 | STATE-024, STATE-026–028, ADR-0037; Handbuch 40 §11.1 | Port `SecretStore` (Kern), Adapter `SecureSecretStore` mit `flutter_secure_storage`, `InMemorySecretStore`, „Demo-Token“ in den Einstellungen; Test „Demo-Token geht in den SecretStore“ (`app_test`) | öffentliche Client-Tokens aus der Build-Konfiguration, Migration `EAN_DEFAULT_OPENGTIN_APIKEY`, Web-Kennzeichnung „Best Effort“ | teilweise |
-| Persistenz | U4 | STATE-006/008/038, ADR-0004 | `KeyValueStore`, `{v, data}`, `SecretStore`-Demo | Safe-Mode, Migration Altschlüssel | adressiert |
+| Tabs und Verlauf | U3 | STATE-012–016/033/036/037, NAV-* | Vorschau/Tab, Kopie hinter Original, Neustart, keine Tab-Obergrenze (Q-25 entschieden), Verlauf ohne feste Obergrenze, Aufräumen nach Einstellung (STATE-041, ADR-0043) | „Fortsetzen“, Verlauf im Tool-Sheet | adressiert |
+| Zwischenablage und Kontextmenü | U4, U1 | STATE-039, UI-027, ui:ST-131–137 | `ClipboardService` (Kern), `GcwTextInput` (Kontextmenü, Rechtsklick im Web), `GcwResult` (Kopieren); `clipboard_test`, `ui_kit_test` | Editor-Seite `/clipboard`; Einfügen aus der Systemzwischenablage wird gespeichert; keine feste Mengen-/Größengrenze, Aufräumen nach `keepDays`/`keepEntries` (STATE-041, Q-24 entschieden, ADR-0043) | adressiert |
+| Vereinfachungen: keine Limits, keine vertraulichen Daten (Maintainer 2026-12-02, **ersetzt** die Zeile „Sichere Tokens“) | Q1, U2, U4 | STATE-004/009/010/024–026/028 ENTFALLEN, STATE-027/030/039/040, ADR-0043 (ersetzt ADR-0037) | Mapbox-Token öffentlich per `--dart-define`; Schreibfehler typisiert; Systemzwischenablage wird beim Einfügen gespeichert; Spätere Idee: Nutzer-API-Schlüssel (nicht Teil des Umfangs), dann `SecretStore` hinter Schnittstelle | Migration `EAN_DEFAULT_OPENGTIN_APIKEY` (als normaler Wert), Spike S-13 | adressiert |
+| Persistenz | U4 | STATE-006/008/038, ADR-0004 | `KeyValueStore`, `{v, data}`, Schreibfehler typisiert (STATE-040) | Safe-Mode, Migration Altschlüssel | adressiert |
 | i18n und Suche | U5 | L10N-001–026 | ARB überall, Sprachen deferred, Suchbegriffe als ARB-Schlüssel | Suchindex, Crowdin-Lauf | teilweise |
 | Theme-Konstanten | U6 | UIX-THM-*, UI-010/012 | `tokens.dart`, `theme.dart` | Kontrasttest THM-14 | adressiert |
 | Spezialkomponenten | U7 | COMP-001–021, ADR-0012–0018 | Koordinatenfeld mit Teilfeldern und Untertypen | Karte, Tabelle, Painter, Formelrechner | adressiert (Papier) |
 | Fehlerkonzept | Q1 | ERR-001–021, TOOL-039/043 | zentrale Feldprüfung, Feldfehler, Snackbar + Details, Ersatz-Widget | `ReportSink`-Versand | teilweise |
 | UI-Tests | Q2 | TEST-005–009 | `pumpTool`, generischer Test je Tool, 62 App-Tests | Goldens, Größenmatrix in CI | teilweise |
 | Logiktests | Q3 | TEST-001–030 | `runOk`/`runErr`, Falltabellen als Records | – | adressiert |
-| Abhängigkeiten | Q4 | DEP-001–018 | 4 Pakete, Caret + Lockdatei (`material_ui` exakt), Wrapper (`SecretStore`, `KeyValueStore`) | Lizenzliste aus Lock | teilweise |
+| Abhängigkeiten | Q4 | DEP-001–018 | 4 Pakete, Caret + Lockdatei (`material_ui` exakt), Wrapper (`KeyValueStore`) | Lizenzliste aus Lock | teilweise |
 | Varianten | P1 | BUILD-020/021, ADR-0022 | Android-Flavors, Web-Präfix | Logo je Flavor, iOS | teilweise |
 | Server | P2 | BUILD-001–027, ADR-0010/0030/0034 | REST, Jobs, OpenAPI aus `FieldSpec`, `ServerConfig`; 22 Tests | Auth/Rate-Limit (bewusst nicht) | adressiert |
 | Deeplinks | P3 | NAV-001–019 | `parseToolLink`, Vorbefüllen, Familien-Segment | App Links/Universal Links | teilweise |
