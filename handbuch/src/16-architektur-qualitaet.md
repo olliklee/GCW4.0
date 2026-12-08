@@ -41,11 +41,11 @@ dass die Richtung **gilt**, nicht nur gezeichnet ist:
 
 | Behauptung | Beleg (Datei) | Wer prüft es? |
 |---|---|---|
-| Der Kern importiert nichts Äußeres | [`gcw_core/pubspec.yaml`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/pubspec.yaml): keine Laufzeit-Abhängigkeit, nur `test` zum Entwickeln | Compiler, [`architecture_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/test/architecture_test.dart) ([ARCH-001](../../spec/18-architekturqualitaet.md), [ARCH-002](../../spec/18-architekturqualitaet.md)) |
-| Der Server kennt weder App noch Flutter | [`gcw_server/pubspec.yaml`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_server/pubspec.yaml): nur `gcw_core` | [`gcw_server/test/architecture_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_server/test/architecture_test.dart) ([ARCH-003](../../spec/18-architekturqualitaet.md)) |
+| Der Kern importiert nichts Äußeres | [`gcw_core/pubspec.yaml`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/pubspec.yaml): keine Laufzeit-Abhängigkeit, nur `test` zum Entwickeln | Compiler, [`architecture_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/test/architecture_test.dart) ([ARCH-001](../../spec/18-architekturqualitaet.md), [ARCH-002](../../spec/18-architekturqualitaet.md)) |
+| Der Server kennt weder App noch Flutter | [`gcw_server/pubspec.yaml`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_server/pubspec.yaml): nur `gcw_core` | [`gcw_server/test/architecture_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_server/test/architecture_test.dart) ([ARCH-003](../../spec/18-architekturqualitaet.md)) |
 | Ein Tool kennt kein anderes Tool | Importe bleiben im eigenen Ordner oder in `_common` | `architecture_test.dart` ([ARC-008](../../spec/01-architektur.md)) |
 | Eine Definition enthält keine Logik | nur Importe von `src/tool.dart`, `src/fields.dart`, `members_data.dart`, `*_registry.g.dart` | `architecture_test.dart` ([TOOL-023](../../spec/02-tool.md)) |
-| Die Tool-Seite kennt keine Feld-Widgets | `tool_page.dart` enthält weder `GcwCoordinateField` noch `GcwMultiSelectField` | [`architecture_app_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/test/architecture_app_test.dart) |
+| Die Tool-Seite kennt keine Feld-Widgets | `tool_page.dart` enthält weder `GcwCoordinateField` noch `GcwMultiSelectField` | [`architecture_app_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/test/architecture_app_test.dart) |
 
 ### 1.1 Was bewusst fehlt: kein Use-Case- und Repository-Dreiklang
 
@@ -85,17 +85,17 @@ Feldes, soll das nicht die Berechnung von Jobs berühren. Die Spezifikation verl
 „nur zusammensetzt“ ([ARCH-008](../../spec/18-architekturqualitaet.md)).
 
 **Beleg:** Die Tool-Seite
-[`tool_page.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/tool_page.dart) (346 Zeilen) macht keine Feldprüfung,
+[`tool_page.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/tool_page.dart) (346 Zeilen) macht keine Feldprüfung,
 keine Feld-Widgets und keine Job-Steuerung selbst. Sie setzt drei Bausteine zusammen, wie der Kopfkommentar
 in einer Tabelle erklärt:
 
 | Verantwortung | Baustein | Datei |
 |---|---|---|
-| Eingabewerte, Startwerte, Snapshot für Tab und Verlauf | `ToolForm` | [`tool_form.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/tool_form.dart) |
-| ein Widget je Feldart | `buildField` | [`fields/field_renderer.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/fields/field_renderer.dart) |
-| Lauf, Zustand, „neuester Lauf gewinnt“, Abbruch (im Kern, flutterfrei) | `RunController`, `ToolSession` | [`run_contract.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/run_contract.dart) |
-| Lauf anzeigen (Fortschritt, Abbrechen, Berechnen-Knopf) | `GcwRunArea` | [`run_area.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/run_area.dart) |
-| Ergebnis anzeigen | `GcwResultView` | [`result_view.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/result_view.dart) |
+| Eingabewerte, Startwerte, Snapshot für Tab und Verlauf | `ToolForm` | [`tool_form.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/tool_form.dart) |
+| ein Widget je Feldart | `buildField` | [`fields/field_renderer.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/fields/field_renderer.dart) |
+| Lauf, Zustand, „neuester Lauf gewinnt“, Abbruch (im Kern, flutterfrei) | `RunController`, `ToolSession` | [`run_contract.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/src/run_contract.dart) |
+| Lauf anzeigen (Fortschritt, Abbrechen, Berechnen-Knopf) | `GcwRunArea` | [`run_area.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/run_area.dart) |
+| Ergebnis anzeigen | `GcwResultView` | [`result_view.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/result_view.dart) |
 
 ```mermaid
 %% caption: SRP an der Tool-Seite. ToolPage setzt zusammen, jeder Baustein hat eine Aufgabe und ist einzeln testbar.
@@ -112,7 +112,7 @@ flowchart TB
 ```
 
 Das Ergebnis ist testbar: `ToolForm` hat einen eigenen Test ohne Widget
-([`tool_form_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/test/tool_form_test.dart), nur `test(...)`).
+([`tool_form_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/test/tool_form_test.dart), nur `test(...)`).
 `RunController` und `ToolSession` liegen sogar im flutterfreien Kern und sind ohne Widget und mit `fake_async` prüfbar
 (`run_controller_test.dart`, `tool_session_test.dart`, [TEST-031](../../spec/08-tests.md); Kapitel [45](45-jobs.md)). Auf Kern-Seite trennt der Aufbau eines Tool-Ordners Daten
 (`definition.dart`), Modell (`model.dart`), Verhalten (`run.dart`) und Fachfunktion (`codec.dart`, `logic/`)
@@ -136,7 +136,7 @@ class _State extends State<Rot13Page> {
 Eine solche Klasse ist nur über einen Widget-Test erreichbar, und jede Änderung an Speicherformat, Prüfung
 oder Aussehen betrifft dieselbe Datei.
 
-**Grenze im Prototyp:** [`tab_host.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/tab_host.dart) hat 529 Zeilen. Der
+**Grenze im Prototyp:** [`tab_host.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/tab_host.dart) hat 529 Zeilen. Der
 `_TabHostState` allein umfasst rund 310 Zeilen (Zeilen 52 bis 363) und verbindet Zielwahl, Seitenleiste
 und Tabs, Deeplink-Verarbeitung und Seitenwechsel. Das ist die größte Datei der App und der erste
 Kandidat, wenn weitere Rahmenfunktionen dazukommen (Abschnitt 5).
@@ -271,7 +271,7 @@ Dutzenden Methoden zwingt jeden Implementierer und Tester, alles zu kennen
 | Schnittstelle | Umfang | Datei |
 |---|---|---|
 | `AssetSource` | 1 Methode (`loadString`) | `gcw_core/lib/src/assets.dart` |
-| `RunContext` | 2 Felder (`pause`, `assets`), bewusst **ohne** Locale, UI, Isolate | `gcw_core/lib/src/job.dart` ([TOOL-026](../../spec/02-tool.md)) |
+| `RunContext` | `assets`, `catalogs`, dazu `progress`, `checkpoint`, `partial`; bewusst **ohne** Locale, UI, Isolate | `gcw_core/lib/src/run_contract.dart` ([TOOL-026](../../spec/02-tool.md)) |
 | `FieldRenderContext` | nur Feld, Formular, Sprache, Fehlercode | `field_renderer.dart` |
 | `Tool<M>` und die drei Arten | je ein bis zwei Methoden | `gcw_core/lib/src/tool.dart` |
 
@@ -309,7 +309,7 @@ Schnittstelle, die **sie selbst** vorgibt. Das Konkrete wird an **einer** Stelle
 Composition Root ([ARCH-007](../../spec/18-architekturqualitaet.md), [ARCH-012](../../spec/18-architekturqualitaet.md)).
 
 **Beleg:** Die Verdrahtung steht in
-[`services.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/services.dart) (`AppServices.standard()`) und für den
+[`services.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/services.dart) (`AppServices.standard()`) und für den
 Server in `GcwApi` mit `ServerConfig`. Alle Dienste liegen mit **Schnittstellentypen** vor
 (`KeyValueStore`, `AssetSource`, `Clock`, `IdGenerator`, `ToolLoader`). Nur `standard()` kennt
 `PrefsKeyValueStore`. Zugriffe auf `shared_preferences` gibt es in **einer** Datei; `DateTime.now` und
@@ -324,7 +324,7 @@ typedef ToolLoader = Future<ToolEntry> Function(String id);
 
 Uhr, ID-Erzeugung und Tool-Lader sind **Funktionen** statt Klassen. Das ist die leichteste Form der
 Umkehrung: Im Test steht dort `() => DateTime(2026, 1, 1)` oder `() => 'id-1'`
-([`test_services.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/test/support/test_services.dart)).
+([`test_services.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/test/support/test_services.dart)).
 
 **Gegenbeispiel:**
 
@@ -338,7 +338,7 @@ Future<void> _save() async {
 
 **Grenzen im Prototyp:** Drei Stellen halten die Regel nicht ein.
 
-1. `HistoryEntry.fromJson` in [`history.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/history.dart) (Zeile 37)
+1. `HistoryEntry.fromJson` in [`history.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/history.dart)
    ruft `DateTime.now()` als Rückfall auf, wenn ein gespeichertes Datum nicht lesbar ist
    (`DateTime.tryParse(...) ?? DateTime.now()`). Das ist ein Verstoß gegen
    [ARCH-013](../../spec/18-architekturqualitaet.md) und zugleich ein stiller Standardwert
@@ -366,7 +366,7 @@ Die folgende Tabelle sammelt, was im Prototyp bewusst oder bekannt von der Lehre
 | Reaktiver Zustand in der App, nicht im Kern | `ValueNotifier` ist Flutter und bricht P2 | [ADR-0042](../../adr/ADR-0042-feldmodell-tool-arten.md), [DELTA-032](../../spec/13-ui-delta.md) |
 | Globale generierte Listen im Kern (`coordinateFormats` …) | Daten, kein Verhalten, Verbraucher brauchen nur die Liste | Abschnitt 2 (D), Grenze 2 |
 | `AssetSource` mit nur `loadString` | YAGNI: Bytes kommen mit der ersten Symboltabelle mit Bildern | [ADR-0042](../../adr/ADR-0042-feldmodell-tool-arten.md) (Konsequenzen) |
-| Material-Widgets in 16 Dateien der App direkt benutzt | Die Bibliothek ist die des Flutter-Teams (`package:material_ui`, UI-Spezifikation R1). Ein Rahmentausch betrifft Renderer und Theme, nie Tool-Ordner | Kommentar in [`analysis_options.yaml`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/analysis_options.yaml), [Kapitel 75](75-abhaengigkeiten.md) |
+| Material-Widgets in 16 Dateien der App direkt benutzt | Die Bibliothek ist die des Flutter-Teams (`package:material_ui`, UI-Spezifikation R1). Ein Rahmentausch betrifft Renderer und Theme, nie Tool-Ordner | Kommentar in [`analysis_options.yaml`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/analysis_options.yaml), [Kapitel 75](75-abhaengigkeiten.md) |
 | Relative Importe in `gcw_core` | Das ist die Regel: [ARC-011](../../spec/01-architektur.md) verlangt innerhalb eines Pakets relative, paketübergreifend `package:`-Importe | [Kapitel 10](10-architektur.md), Abschnitt 11 |
 
 Die Lints `prefer_relative_imports` und `avoid_relative_lib_imports` aus ARC-011 fehlen in der `analysis_options.yaml`
@@ -386,9 +386,9 @@ erzeugt es.
 | **neue Einheit, Konstante, Alphabet** | ein Eintrag | `contrib/unit_categories.dart`, `contrib/constants.dart`, `contrib/alphabets.dart` plus Texte | ja |
 | **neue Sprache** | Datei ablegen | `lib/l10n/app_<locale>.arb` (aus Crowdin), Generator läuft. Tool-Ordner unverändert. | ja |
 | **neue Feldart** | Kern, UI-Renderer, Tests (bewusst breit) | `fields.dart`, `tool_form.dart`, `field_renderer.dart`, `openapi.dart`, Tests ([Kapitel 13](13-feldmodell.md)) | ja, vier Quelldateien |
-| **neue `ToolOutput`-Variante** | Kern, UI, Server-JSON, Tests (bewusst breit) | `job.dart`, `result_view.dart` (`formatToolOutput`), `json.dart` (`outputJson`), und `openapi.dart` (Schema **von Hand**), Tests | ja, aber `openapi.dart` wird vom Compiler nicht gemeldet |
+| **neue `ToolOutput`-Variante** | Kern, UI, Server-JSON, Tests (bewusst breit) | `output.dart`, `result_view.dart` (`formatToolOutput`), `json.dart` (`outputJson`), und `openapi.dart` (Schema **von Hand**), Tests | ja, aber `openapi.dart` wird vom Compiler nicht gemeldet |
 | **neue `ToolBody`-Variante** | Kern, UI-Renderer, Tests | `tool.dart`, `tool_page.dart`, `openapi.dart`, Tests | ja |
-| **Theme, Schriftstufe, Sprache wechseln** | nur App-Rahmen und Tokens | [`theme.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/theme.dart), `app_scope.dart`. Farben stehen nur dort (`Colors.*` kommt nur in `theme.dart` vor, [THM-3](../../../ui/doc/spec/01-grundlagen.md)) | Farben und Abstände ja: Abstände in `gcw_app/lib` nutzen `GcwMetrics.space4` bis `space32` aus [`tokens.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/tokens.dart), die Teilfeld-Breiten des Koordinatenfelds `GcwMetrics.partMinWidth` (zentrale Theme-Konstanten fordert [U6](../../anforderungen.md)) |
+| **Theme, Schriftstufe, Sprache wechseln** | nur App-Rahmen und Tokens | [`theme.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/theme.dart), `app_scope.dart`. Farben stehen nur dort (`Colors.*` kommt nur in `theme.dart` vor, [THM-3](../../../ui/doc/spec/02-theme-schrift-sprache.md)) | Farben und Abstände ja: Abstände in `gcw_app/lib` nutzen `GcwMetrics.space4` bis `space32` aus [`tokens.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/tokens.dart), die Teilfeld-Breiten des Koordinatenfelds `GcwMetrics.partMinWidth` (zentrale Theme-Konstanten fordert [U6](../../anforderungen.md)) |
 | **externe Lib austauschen** (z. B. `shared_preferences`) | nur der Wrapper | `prefs_key_value_store.dart` (die einzige Datei mit dem Import) und eine Zeile in `AppServices.standard()` | ja |
 | **externe Lib austauschen** (z. B. `material_ui`) | nur der Wrapper | 16 Dateien in `gcw_app/lib` importieren sie direkt | nein, **kein** Wrapper (Abschnitt 3) |
 | **neuer Server-Endpunkt** | Server, Spezifikation, Tests | Zeile in `GcwApi.handle`, Eintrag in `openapi.dart`, `api_test.dart`, Spezifikation | ja |
@@ -424,7 +424,7 @@ Freeze über einen neuen ADR.
 
 **Warum?** Ein kleines Team kann nicht jede Importzeile im Review lesen. Die Regeln von Clean Architecture („Abhängigkeiten zeigen nach innen“) werden deshalb zu Tests, die bei jedem `dart test` mitlaufen. Ein Verstoß bricht den Build, nicht erst den Review.
 
-**Wie sie funktionieren.** Die Tests lesen Quelltexte als Text. Die Hilfsfunktionen stehen in [`gcw_core/test/support/arch_scan.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/test/support/arch_scan.dart) (reine Funktionen: Kommentare entfernen, `import`/`export` finden, Textschlüssel finden). Die Regeln selbst stehen in [`architecture_rules_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/test/architecture_rules_test.dart) und laufen über **alle drei Pakete** (Kern, Server, App); der Server-Test `architecture_test.dart` ergänzt ARCH-030 (OpenAPI).
+**Wie sie funktionieren.** Die Tests lesen Quelltexte als Text. Die Hilfsfunktionen stehen in [`gcw_core/test/support/arch_scan.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/test/support/arch_scan.dart) (reine Funktionen: Kommentare entfernen, `import`/`export` finden, Textschlüssel finden). Die Regeln selbst stehen in [`architecture_rules_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/test/architecture_rules_test.dart) und laufen über **alle drei Pakete** (Kern, Server, App); der Server-Test `architecture_test.dart` ergänzt ARCH-030 (OpenAPI).
 
 | Gruppe | Regeln | Was bewacht wird |
 |---|---|---|

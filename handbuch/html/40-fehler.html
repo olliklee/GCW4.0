@@ -47,156 +47,156 @@
 <div class="table-wrap"><table><thead><tr><th></th><th><strong>Erwarteter Fehler</strong></th><th><strong>Programmfehler (Bug)</strong></th></tr></thead><tbody><tr><td>Beispiel</td><td>Division durch 0, kaputtes Base64, fehlende Symboltabelle</td><td><code>RangeError</code>, ein <code>null</code>, wo keines sein darf</td></tr><tr><td>Wer ist schuld</td><td>die Eingabe oder die Umgebung</td><td>der Code</td></tr><tr><td>Wie wird er gemeldet</td><td>als Wert: <code>Err(AppException(…))</code></td><td>gar nicht; er „fliegt“ (Dart: wird <strong>geworfen</strong>)</td></tr><tr><td>Wer entscheidet über die Anzeige</td><td>die Oberfläche, pro Fehlerart</td><td>der globale Fang</td></tr><tr><td>Regel</td><td><a href="spec/06-fehler.html">ERR-001</a>, <a href="spec/06-fehler.html">ERR-002</a></td><td><a href="spec/06-fehler.html">ERR-008</a>, <a href="spec/06-fehler.html">ERR-009</a></td></tr></tbody></table></div>
 <p>Der Grundsatz dahinter ist Q1: Die Logik <strong>meldet</strong> typisiert, sie schluckt nichts und erfindet nichts. Sie weiß nicht, wie ein Fehler aussieht. Die Oberfläche <strong>entscheidet</strong> über die Darstellung (am Feld, im Ergebnis, als Dialog). Dieselbe Logik läuft im Server, wo ein Fehler ein HTTP-Status mit JSON ist, nicht ein Widget. Wer in der Logik einen Text wie „Bitte Eingabe prüfen“ erzeugte, hätte beides vermischt.</p>
 <h2 id="2-result-ok-err-und-appexception">2. <code>Result</code>, <code>Ok</code>, <code>Err</code> und <code>AppException</code></h2>
-<p>Die Typen stehen in einer einzigen Datei im Kern, ohne Flutter-Import: <a href="https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/result.dart"><code>result.dart</code></a>.</p>
-<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/lib/src/result.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_core/lib/src/result.dart
-/// Art des Fehlers. Die UI entscheidet daraus, wie sie ihn zeigt.
-enum ErrorKind {
-  /// Eingabe des Nutzers ist ungültig (z. B. Division durch 0).
-  input,
+<p>Die Typen stehen in einer einzigen Datei im Kern, ohne Flutter-Import: <a href="https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/src/result.dart"><code>result.dart</code></a>.</p>
+<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/lib/src/result.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_core/lib/src/result.dart</span>
+<span class="c1">/// Art des Fehlers. Die UI entscheidet daraus, wie sie ihn zeigt.</span>
+<span class="n">enum</span><span class="w"> </span><span class="n">ErrorKind</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="c1">/// Eingabe des Nutzers ist ungültig (z. B. Division durch 0).</span>
+<span class="w">  </span><span class="n">input</span><span class="p">,</span>
 
-  /// Das Gerät/die Plattform kann etwas nicht (z. B. eine fehlende Plattformfähigkeit).
-  capability,
+<span class="w">  </span><span class="c1">/// Das Gerät/die Plattform kann etwas nicht (z. B. eine fehlende Plattformfähigkeit).</span>
+<span class="w">  </span><span class="n">capability</span><span class="p">,</span>
 
-  /// Datei, Netzwerk oder Speicher haben versagt.
-  io,
+<span class="w">  </span><span class="c1">/// Datei, Netzwerk oder Speicher haben versagt.</span>
+<span class="w">  </span><span class="n">io</span><span class="p">,</span>
 
-  /// Ein Limit wurde erreicht (Zeit oder Größe).
-  limit,
+<span class="w">  </span><span class="c1">/// Ein Limit wurde erreicht (Zeit oder Größe).</span>
+<span class="w">  </span><span class="n">limit</span><span class="p">,</span>
 
-  /// Fehler im Programm, kein Nutzerfehler.
-  internal,
-}
+<span class="w">  </span><span class="c1">/// Fehler im Programm, kein Nutzerfehler.</span>
+<span class="w">  </span><span class="n">internal</span><span class="p">,</span>
+<span class="p">}</span>
 
-/// Welche Art Limit erreicht wurde.
-enum LimitKind { time, size }</code></pre></div></details>
+<span class="c1">/// Welche Art Limit erreicht wurde.</span>
+<span class="n">enum</span><span class="w"> </span><span class="n">LimitKind</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">time</span><span class="p">,</span><span class="w"> </span><span class="n">size</span><span class="w"> </span><span class="p">}</span></code></pre></div></details>
 <p><code>ErrorKind</code> hat fünf Werte, wie <a href="spec/06-fehler.html">ERR-003</a> sie nennt. Die Fehlerklasse selbst:</p>
-<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/lib/src/result.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_core/lib/src/result.dart
-final class AppException implements Exception {
-  /// Stabiler Schlüssel für die Übersetzung, z. B. `error_divide_by_zero`.
-  final String code;
+<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/lib/src/result.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_core/lib/src/result.dart</span>
+<span class="kd">final</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">AppException</span><span class="w"> </span><span class="kd">implements</span><span class="w"> </span><span class="n">Exception</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="c1">/// Stabiler Schlüssel für die Übersetzung, z. B. `error_divide_by_zero`.</span>
+<span class="w">  </span><span class="kd">final</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="n">code</span><span class="p">;</span>
 
-  /// Grobe Kategorie; steuert HTTP-Status und UI-Darstellung.
-  final ErrorKind kind;
+<span class="w">  </span><span class="c1">/// Grobe Kategorie; steuert HTTP-Status und UI-Darstellung.</span>
+<span class="w">  </span><span class="kd">final</span><span class="w"> </span><span class="n">ErrorKind</span><span class="w"> </span><span class="n">kind</span><span class="p">;</span>
 
-  /// Nur bei `ErrorKind.limit` gesetzt: Zeit oder Größe?
-  final LimitKind? limitKind;
+<span class="w">  </span><span class="c1">/// Nur bei `ErrorKind.limit` gesetzt: Zeit oder Größe?</span>
+<span class="w">  </span><span class="kd">final</span><span class="w"> </span><span class="n">LimitKind</span><span class="o">?</span><span class="w"> </span><span class="n">limitKind</span><span class="p">;</span>
 
-  /// Zusatzdaten für die Anzeige (z. B. Feldname). Bewusst klein halten.
-  final Map&lt;String, Object?&gt; fields;
+<span class="w">  </span><span class="c1">/// Zusatzdaten für die Anzeige (z. B. Feldname). Bewusst klein halten.</span>
+<span class="w">  </span><span class="kd">final</span><span class="w"> </span><span class="n">Map</span><span class="o">&lt;</span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="kt">Object</span><span class="o">?&gt;</span><span class="w"> </span><span class="n">fields</span><span class="p">;</span>
 
-  const AppException(
-    this.code, {
-    this.kind = ErrorKind.input,
-    this.limitKind,
-    this.fields = const {},
-  });
+<span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">AppException</span><span class="p">(</span>
+<span class="w">    </span><span class="k">this</span><span class="p">.</span><span class="n">code</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">this</span><span class="p">.</span><span class="n">kind</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ErrorKind</span><span class="p">.</span><span class="n">input</span><span class="p">,</span>
+<span class="w">    </span><span class="k">this</span><span class="p">.</span><span class="n">limitKind</span><span class="p">,</span>
+<span class="w">    </span><span class="k">this</span><span class="p">.</span><span class="n">fields</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="p">{},</span>
+<span class="w">  </span><span class="p">});</span>
 
-  factory AppException.limit({required LimitKind kind}) =&gt;
-      AppException('error_limit', kind: ErrorKind.limit, limitKind: kind);
-}</code></pre></div></details>
+<span class="w">  </span><span class="kd">factory</span><span class="w"> </span><span class="n">AppException</span><span class="p">.</span><span class="n">limit</span><span class="p">({</span><span class="kd">required</span><span class="w"> </span><span class="n">LimitKind</span><span class="w"> </span><span class="n">kind</span><span class="p">})</span><span class="w"> </span><span class="o">=&gt;</span>
+<span class="w">      </span><span class="n">AppException</span><span class="p">(</span><span class="s1">'error_limit'</span><span class="p">,</span><span class="w"> </span><span class="nl">kind:</span><span class="w"> </span><span class="n">ErrorKind</span><span class="p">.</span><span class="n">limit</span><span class="p">,</span><span class="w"> </span><span class="nl">limitKind:</span><span class="w"> </span><span class="n">kind</span><span class="p">);</span>
+<span class="p">}</span></code></pre></div></details>
 <p>Jedes Feld hat eine Aufgabe:</p>
 <ul><li><strong><code>code</code></strong> ist ein stabiler Schlüssel wie <code>error_divide_by_zero</code>. Er ist zugleich der Textschlüssel für die Übersetzung (<a href="50-i18n.html">Kapitel 50</a>). Die Logik schreibt nie einen Satz, nur diesen Code.</li><li><strong><code>kind</code></strong> ordnet den Fehler grob ein. Daraus folgt später die Darstellung und im Server der HTTP-Status (Abschnitt 9). Der Standard ist <code>input</code>, denn die meisten Fehler sind Eingabefehler.</li><li><strong><code>fields</code></strong> trägt Zusatzdaten. Der wichtigste Schlüssel ist <code>field</code> mit der Feld-ID, auf die sich der Fehler bezieht. Das ist der Hebel, der in Abschnitt 5 das richtige Feld markiert.</li></ul>
 <p>Zwei Dart-Mittel kommen hier vor, die du im Detail in <a href="96-dart-flutter-referenz.html">Kapitel 96</a> findest: <code>const</code> an einem Konstruktor erlaubt konstante Instanzen, und ein <code>factory</code>-Konstruktor ist ein Konstruktor, der ein fertiges Objekt zurückgibt, statt Felder selbst zu setzen. <code>AppException.limit</code> ist so ein Konstruktor: Code und Art gehören beim Limit fest zusammen, man kann sie nicht vergessen.</p>
 <p>Das Ergebnis einer Funktion, die scheitern kann, heißt <code>Result&lt;T&gt;</code>. Es ist entweder ein <code>Ok</code> mit Wert oder ein <code>Err</code> mit Fehler:</p>
-<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/lib/src/result.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_core/lib/src/result.dart
-sealed class Result&lt;T&gt; {
-  const Result();
-}
+<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/lib/src/result.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_core/lib/src/result.dart</span>
+<span class="n">sealed</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">Result</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">Result</span><span class="p">();</span>
+<span class="p">}</span>
 
-/// Erfolg mit Wert.
-final class Ok&lt;T&gt; extends Result&lt;T&gt; {
-  final T value;
-  const Ok(this.value);
-}
+<span class="c1">/// Erfolg mit Wert.</span>
+<span class="kd">final</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">Ok</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">Result</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">final</span><span class="w"> </span><span class="n">T</span><span class="w"> </span><span class="n">value</span><span class="p">;</span>
+<span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">Ok</span><span class="p">(</span><span class="k">this</span><span class="p">.</span><span class="n">value</span><span class="p">);</span>
+<span class="p">}</span>
 
-/// Fehlschlag mit typisiertem Fehler.
-final class Err&lt;T&gt; extends Result&lt;T&gt; {
-  final AppException error;
-  const Err(this.error);
-}</code></pre></div></details>
+<span class="c1">/// Fehlschlag mit typisiertem Fehler.</span>
+<span class="kd">final</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">Err</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">Result</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">final</span><span class="w"> </span><span class="n">AppException</span><span class="w"> </span><span class="n">error</span><span class="p">;</span>
+<span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">Err</span><span class="p">(</span><span class="k">this</span><span class="p">.</span><span class="n">error</span><span class="p">);</span>
+<span class="p">}</span></code></pre></div></details>
 <figure class="diagram"><a class="zoom" href="diagrams/40-fehler-1.svg" data-caption="Fehlertypen im Kern (gcw_core/lib/src/result.dart). Ein Result ist entweder Ok oder Err, ein Err trägt eine AppException mit ErrorKind."><img src="diagrams/40-fehler-1.svg" alt="Fehlertypen im Kern (gcw_core/lib/src/result.dart). Ein Result ist entweder Ok oder Err, ein Err trägt eine AppException mit ErrorKind."></a><figcaption>Fehlertypen im Kern (gcw_core/lib/src/result.dart). Ein Result ist entweder Ok oder Err, ein Err trägt eine AppException mit ErrorKind.</figcaption></figure>
-<p><code>sealed</code> heißt: Alle Untertypen stehen in derselben Datei, deshalb kennt der Compiler sie alle. Ein <code>switch</code> über ein <code>Result</code> muss beide Fälle behandeln, sonst kompiliert der Code nicht. Das Vorbild dafür ist das Ende von <code>ToolEntry.runValues</code> in <a href="https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/tool.dart"><code>tool.dart</code></a>:</p>
-<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/lib/src/tool.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_core/lib/src/tool.dart
-// am Ende von ToolEntry.runValues (Stream&lt;RunEvent&gt;)
-switch (result) {
-  case Ok(:final value):
-    yield RunDone(value);
-  case Err(:final error):
-    yield RunError(error);
-}</code></pre></div></details>
+<p><code>sealed</code> heißt: Alle Untertypen stehen in derselben Datei, deshalb kennt der Compiler sie alle. Ein <code>switch</code> über ein <code>Result</code> muss beide Fälle behandeln, sonst kompiliert der Code nicht. Das Vorbild dafür ist das Ende von <code>ToolEntry.runValues</code> in <a href="https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/src/tool.dart"><code>tool.dart</code></a>:</p>
+<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/lib/src/tool.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_core/lib/src/tool.dart</span>
+<span class="c1">// am Ende von ToolEntry.runValues (Stream&lt;RunEvent&gt;)</span>
+<span class="k">switch</span><span class="w"> </span><span class="p">(</span><span class="n">result</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">case</span><span class="w"> </span><span class="n">Ok</span><span class="p">(</span><span class="o">:</span><span class="kd">final</span><span class="w"> </span><span class="n">value</span><span class="p">)</span><span class="o">:</span>
+<span class="w">    </span><span class="kd">yield</span><span class="w"> </span><span class="n">RunDone</span><span class="p">(</span><span class="n">value</span><span class="p">);</span>
+<span class="w">  </span><span class="k">case</span><span class="w"> </span><span class="n">Err</span><span class="p">(</span><span class="o">:</span><span class="kd">final</span><span class="w"> </span><span class="n">error</span><span class="p">)</span><span class="o">:</span>
+<span class="w">    </span><span class="kd">yield</span><span class="w"> </span><span class="n">RunError</span><span class="p">(</span><span class="n">error</span><span class="p">);</span>
+<span class="p">}</span></code></pre></div></details>
 <p><code>case Ok(:final value)</code> ist ein Pattern aus Dart 3: Es prüft, ob das Ergebnis ein <code>Ok</code> ist, und legt gleich die Variable <code>value</code> mit dem Inhalt an. Der Vergleich mit Ausnahmen (<code>try</code>/<code>catch</code>) und mit einem Rückgabewert <code>null</code> steht im Kapitel 96. Der Grund für <code>Result</code> statt <code>throw</code>: Ein geworfener Fehler lässt sich übersehen. Ein <code>Result</code> kann man nicht benutzen, ohne beide Fälle zu behandeln.</p>
-<blockquote class="note"><a href="spec/06-fehler.html">ERR-001</a> beschreibt <code>AppException</code> jetzt wie der Prototyp: eine <code>final class</code> mit <code>code</code>, <code>ErrorKind</code> und <code>fields</code> (die UI-Spezifikation <a href="../../../ui/doc/spec/06-fehlerbehandlung.md">ERR-11</a> will dagegen eine Hierarchie von Untertypen wie <code>InvalidInputException</code>). Eine Abweichung bleibt: Das Beispiel in ERR-005 benutzt <code>AppException.validation(code:, fields: {'b'})</code>; diese Fabrik gibt es im Prototyp nicht, <code>fields</code> ist dort eine Map.</blockquote>
+<blockquote class="note"><a href="spec/06-fehler.html">ERR-001</a> beschreibt <code>AppException</code> jetzt wie der Prototyp: eine <code>final class</code> mit <code>code</code>, <code>ErrorKind</code> und <code>fields</code> (die UI-Spezifikation <a href="ui/spec-07-fehler.html">ERR-11</a> will dagegen eine Hierarchie von Untertypen wie <code>InvalidInputException</code>). Eine Abweichung bleibt: Das Beispiel in ERR-005 benutzt <code>AppException.validation(code:, fields: {'b'})</code>; diese Fabrik gibt es im Prototyp nicht, <code>fields</code> ist dort eine Map.</blockquote>
 <h3 id="2-1-ein-vollstaendiges-beispiel-division"><a id="21-ein-vollständiges-beispiel-division"></a>2.1 Ein vollständiges Beispiel: Division</h3>
 <p>Die Division zeigt alles auf einmal. Ein Fehler ist hier ein Rückgabewert mit dem Feld, das ihn ausgelöst hat:</p>
-<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/lib/tools/math/divide/run.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_core/lib/tools/math/divide/run.dart
-@override
-Result&lt;ToolOutput&gt; run(DivideModel model, RunContext ctx) {
-  if (model.denominator == 0) {
-    return const Err(
-      AppException('error_divide_by_zero', fields: {'field': 'denominator'}),
-    );
-  }
-  return Ok(NumberOutput(model.numerator / model.denominator));
-}</code></pre></div></details>
-<p>Der Fehler steht als <code>const</code>, weil er immer gleich ist. Der Text steht <strong>nicht</strong> im Code, sondern in der Textquelle des Tools (<a href="https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/math/divide/l10n/en.arb"><code>l10n/en.arb</code></a>):</p>
-<details class="code" open><summary><span class="code-lang">Code (json)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-json hl">{
-  "tool.divide": "Division",
-  "divide.numerator": "Numerator",
-  "divide.denominator": "Denominator",
-  "error_divide_by_zero": "Division by zero is not allowed."
-}</code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/lib/tools/math/divide/run.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_core/lib/tools/math/divide/run.dart</span>
+<span class="nd">@override</span>
+<span class="n">Result</span><span class="o">&lt;</span><span class="n">ToolOutput</span><span class="o">&gt;</span><span class="w"> </span><span class="n">run</span><span class="p">(</span><span class="n">DivideModel</span><span class="w"> </span><span class="n">model</span><span class="p">,</span><span class="w"> </span><span class="n">RunContext</span><span class="w"> </span><span class="n">ctx</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">model</span><span class="p">.</span><span class="n">denominator</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="m">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">Err</span><span class="p">(</span>
+<span class="w">      </span><span class="n">AppException</span><span class="p">(</span><span class="s1">'error_divide_by_zero'</span><span class="p">,</span><span class="w"> </span><span class="nl">fields:</span><span class="w"> </span><span class="p">{</span><span class="s1">'field'</span><span class="o">:</span><span class="w"> </span><span class="s1">'denominator'</span><span class="p">}),</span>
+<span class="w">    </span><span class="p">);</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">Ok</span><span class="p">(</span><span class="n">NumberOutput</span><span class="p">(</span><span class="n">model</span><span class="p">.</span><span class="n">numerator</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">model</span><span class="p">.</span><span class="n">denominator</span><span class="p">));</span>
+<span class="p">}</span></code></pre></div></details>
+<p>Der Fehler steht als <code>const</code>, weil er immer gleich ist. Der Text steht <strong>nicht</strong> im Code, sondern in der Textquelle des Tools (<a href="https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/tools/math/divide/l10n/en.arb"><code>l10n/en.arb</code></a>):</p>
+<details class="code" open><summary><span class="code-lang">Code (json)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-json hl"><span class="p">{</span>
+<span class="w">  </span><span class="nt">"tool.divide"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Division"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"divide.numerator"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Numerator"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"divide.denominator"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Denominator"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"error_divide_by_zero"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Division by zero is not allowed."</span>
+<span class="p">}</span></code></pre></div></details>
 <h3 id="2-2-keine-stillen-defaults-err-004"><a id="22-keine-stillen-defaults-err-004"></a>2.2 Keine stillen Defaults (ERR-004)</h3>
 <p>Der häufigste Einsteigerfehler beim Umgang mit Fehlern ist, sie zu <strong>verstecken</strong>. Man liefert <code>0</code>, einen leeren Text oder <code>null</code>, damit „nichts passiert“. Das ist gefährlich, weil das Ergebnis dann falsch aussieht, aber richtig wirkt. Eine geteilte Rätselantwort „0“ ist schlimmer als eine Fehlermeldung.</p>
-<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">FALSCH: Der Fehler verschwindet, der Nutzer sieht ein erfundenes Ergebnis.</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// FALSCH: Der Fehler verschwindet, der Nutzer sieht ein erfundenes Ergebnis.
-double divide(double a, double b) =&gt; b == 0 ? 0 : a / b;
+<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">FALSCH: Der Fehler verschwindet, der Nutzer sieht ein erfundenes Ergebnis.</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// FALSCH: Der Fehler verschwindet, der Nutzer sieht ein erfundenes Ergebnis.</span>
+<span class="kt">double</span><span class="w"> </span><span class="n">divide</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">b</span><span class="p">;</span>
 
-// RICHTIG: Der Fehler ist ein Wert, die Oberfläche entscheidet über die Anzeige.
-Result&lt;ToolOutput&gt; run(DivideModel model, RunContext ctx) {
-  if (model.denominator == 0) {
-    return const Err(
-      AppException('error_divide_by_zero', fields: {'field': 'denominator'}),
-    );
-  }
-  return Ok(NumberOutput(model.numerator / model.denominator));
-}</code></pre></div></details>
+<span class="c1">// RICHTIG: Der Fehler ist ein Wert, die Oberfläche entscheidet über die Anzeige.</span>
+<span class="n">Result</span><span class="o">&lt;</span><span class="n">ToolOutput</span><span class="o">&gt;</span><span class="w"> </span><span class="n">run</span><span class="p">(</span><span class="n">DivideModel</span><span class="w"> </span><span class="n">model</span><span class="p">,</span><span class="w"> </span><span class="n">RunContext</span><span class="w"> </span><span class="n">ctx</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">model</span><span class="p">.</span><span class="n">denominator</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="m">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">Err</span><span class="p">(</span>
+<span class="w">      </span><span class="n">AppException</span><span class="p">(</span><span class="s1">'error_divide_by_zero'</span><span class="p">,</span><span class="w"> </span><span class="nl">fields:</span><span class="w"> </span><span class="p">{</span><span class="s1">'field'</span><span class="o">:</span><span class="w"> </span><span class="s1">'denominator'</span><span class="p">}),</span>
+<span class="w">    </span><span class="p">);</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">Ok</span><span class="p">(</span><span class="n">NumberOutput</span><span class="p">(</span><span class="n">model</span><span class="p">.</span><span class="n">numerator</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">model</span><span class="p">.</span><span class="n">denominator</span><span class="p">));</span>
+<span class="p">}</span></code></pre></div></details>
 <p>Die Regel gilt bis in die Oberfläche. <code>ToolForm.values()</code> setzt bei einem leeren Zahlenfeld keine <code>0</code> ein, sondern lässt den Schlüssel weg (<a href="30-zustand.html">Kapitel 30</a>, Abschnitt 3). Der Kern meldet dann <code>error_field_missing</code>, oder es gilt ein ausdrücklich in der <code>FieldSpec</code> stehender <code>defaultValue</code>. Der Unterschied: Ein <code>defaultValue</code> steht sichtbar in der Definition und im OpenAPI-Schema des Servers, ein stiller Default nirgends.</p>
 <h2 id="3-fehler-fangen-ohne-sie-zu-schlucken-err-005">3. Fehler fangen, ohne sie zu schlucken (ERR-005)</h2>
-<p>Manchmal wirft eine Bibliothek eine Ausnahme, die man erwartet. Dart-Funktionen wie <code>base64.decode</code> werfen eine <code>FormatException</code>, wenn die Eingabe kein Base64 ist. Der Kern fängt <strong>genau diese</strong> Ausnahme und macht daraus einen Fehlercode (<a href="https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/crypto/base64/codec.dart"><code>codec.dart</code></a>):</p>
-<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/lib/tools/crypto/base64/codec.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_core/lib/tools/crypto/base64/codec.dart
-  } on FormatException {
-    // Gezielt die erwartete Ausnahme fangen und in einen Fehlercode übersetzen.
-    return const Err(AppException('error_base64_invalid'));
-  }</code></pre></div></details>
+<p>Manchmal wirft eine Bibliothek eine Ausnahme, die man erwartet. Dart-Funktionen wie <code>base64.decode</code> werfen eine <code>FormatException</code>, wenn die Eingabe kein Base64 ist. Der Kern fängt <strong>genau diese</strong> Ausnahme und macht daraus einen Fehlercode (<a href="https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/tools/crypto/base64/codec.dart"><code>codec.dart</code></a>):</p>
+<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/lib/tools/crypto/base64/codec.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_core/lib/tools/crypto/base64/codec.dart</span>
+<span class="w">  </span><span class="p">}</span><span class="w"> </span><span class="kd">on</span><span class="w"> </span><span class="n">FormatException</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="c1">// Gezielt die erwartete Ausnahme fangen und in einen Fehlercode übersetzen.</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">Err</span><span class="p">(</span><span class="n">AppException</span><span class="p">(</span><span class="s1">'error_base64_invalid'</span><span class="p">));</span>
+<span class="w">  </span><span class="p">}</span></code></pre></div></details>
 <p><code>on FormatException</code> fängt nur diesen Typ. Jede andere Ausnahme (ein Programmfehler) fliegt weiter bis zum globalen Fang (Abschnitt 6). Ein leeres <code>catch (e) {}</code> ist unzulässig (<a href="spec/06-fehler.html">ERR-005</a>): Es würde auch Bugs verschlucken.</p>
-<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">FALSCH: fängt alles und sagt nichts. Auch ein Bug wird unsichtbar.</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// FALSCH: fängt alles und sagt nichts. Auch ein Bug wird unsichtbar.
-try {
-  return Ok(TextOutput(decode(input)));
-} catch (_) {}
-return Ok(TextOutput(''));
+<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">FALSCH: fängt alles und sagt nichts. Auch ein Bug wird unsichtbar.</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// FALSCH: fängt alles und sagt nichts. Auch ein Bug wird unsichtbar.</span>
+<span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">Ok</span><span class="p">(</span><span class="n">TextOutput</span><span class="p">(</span><span class="n">decode</span><span class="p">(</span><span class="n">input</span><span class="p">)));</span>
+<span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">_</span><span class="p">)</span><span class="w"> </span><span class="p">{}</span>
+<span class="k">return</span><span class="w"> </span><span class="n">Ok</span><span class="p">(</span><span class="n">TextOutput</span><span class="p">(</span><span class="s1">''</span><span class="p">));</span>
 
-// RICHTIG: nur die erwartete Ausnahme, mit einem Code.
-try {
-  return Ok(TextOutput(decode(input)));
-} on FormatException {
-  return const Err(AppException('error_base64_invalid'));
-}</code></pre></div></details>
-<p>Eine bewusste Ausnahme von „nur den erwarteten Typ fangen“ steht im Flaggen-Tool (<a href="https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/symbols/flag_lookup/run.dart"><code>flag_lookup/run.dart</code></a>). Es lädt eine Symboltabelle aus den Assets. Die Quelle kann je nach Plattform eine <code>FileSystemException</code> oder ein <code>FlutterError</code> (ein <code>Error</code>!) werfen. Der Code fängt hier breit und sagt es im Kommentar, damit das keine Gewohnheit wird:</p>
-<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/lib/tools/symbols/flag_lookup/run.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_core/lib/tools/symbols/flag_lookup/run.dart
-const _assetError = AppException('error_symbol_asset', kind: ErrorKind.io);
-// …
-final String raw;
-try {
-  raw = await source.loadString(flagTablePath);
-} on Object {
-  // Bewusst breit: `rootBundle` meldet eine fehlende Datei als
-  // `FlutterError` (ein `Error`), das Dateisystem als `FileSystemException`.
-  return const Err(_assetError);
-}</code></pre></div></details>
+<span class="c1">// RICHTIG: nur die erwartete Ausnahme, mit einem Code.</span>
+<span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">Ok</span><span class="p">(</span><span class="n">TextOutput</span><span class="p">(</span><span class="n">decode</span><span class="p">(</span><span class="n">input</span><span class="p">)));</span>
+<span class="p">}</span><span class="w"> </span><span class="kd">on</span><span class="w"> </span><span class="n">FormatException</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">Err</span><span class="p">(</span><span class="n">AppException</span><span class="p">(</span><span class="s1">'error_base64_invalid'</span><span class="p">));</span>
+<span class="p">}</span></code></pre></div></details>
+<p>Eine bewusste Ausnahme von „nur den erwarteten Typ fangen“ steht im Flaggen-Tool (<a href="https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/tools/symbols/flag_lookup/run.dart"><code>flag_lookup/run.dart</code></a>). Es lädt eine Symboltabelle aus den Assets. Die Quelle kann je nach Plattform eine <code>FileSystemException</code> oder ein <code>FlutterError</code> (ein <code>Error</code>!) werfen. Der Code fängt hier breit und sagt es im Kommentar, damit das keine Gewohnheit wird:</p>
+<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/lib/tools/symbols/flag_lookup/run.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_core/lib/tools/symbols/flag_lookup/run.dart</span>
+<span class="k">const</span><span class="w"> </span><span class="n">_assetError</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">AppException</span><span class="p">(</span><span class="s1">'error_symbol_asset'</span><span class="p">,</span><span class="w"> </span><span class="nl">kind:</span><span class="w"> </span><span class="n">ErrorKind</span><span class="p">.</span><span class="n">io</span><span class="p">);</span>
+<span class="c1">// …</span>
+<span class="kd">final</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="n">raw</span><span class="p">;</span>
+<span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="n">raw</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kd">await</span><span class="w"> </span><span class="k">source</span><span class="p">.</span><span class="n">loadString</span><span class="p">(</span><span class="n">flagTablePath</span><span class="p">);</span>
+<span class="p">}</span><span class="w"> </span><span class="kd">on</span><span class="w"> </span><span class="kt">Object</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="c1">// Bewusst breit: `rootBundle` meldet eine fehlende Datei als</span>
+<span class="w">  </span><span class="c1">// `FlutterError` (ein `Error`), das Dateisystem als `FileSystemException`.</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">Err</span><span class="p">(</span><span class="n">_assetError</span><span class="p">);</span>
+<span class="p">}</span></code></pre></div></details>
 <p>Der Fehler ist <code>ErrorKind.io</code>: Die Tabelle fehlt, der Nutzer kann nichts dafür. Der UI-Test „Flaggen: Asset fehlt → IO-Fehler sichtbar“ prüft die Meldung.</p>
 <h2 id="4-die-fehlercodes-der-feldpruefung"><a id="4-die-fehlercodes-der-feldprüfung"></a>4. Die Fehlercodes der Feldprüfung</h2>
 <p>Bevor ein Tool überhaupt läuft, prüft der Kern die Eingaben (<code>validateValues</code>, <a href="13-feldmodell.html">Kapitel 13</a>). Die Prüfung liefert <strong>genau einen</strong> Fehler mit dem Feldnamen in <code>fields.field</code>. Ein Tool muss diese Fälle nicht selbst behandeln.</p>
 <div class="table-wrap"><table><thead><tr><th>Code</th><th>Wann</th><th>Englischer Text (<code>common_en.arb</code>)</th></tr></thead><tbody><tr><td><code>error_field_unknown</code></td><td>ein Schlüssel in der Werte-Map gehört zu keinem Feld</td><td>„Unknown input field.“</td></tr><tr><td><code>error_field_missing</code></td><td>Wert fehlt und es gibt keinen <code>defaultValue</code></td><td>„Please fill in the highlighted field.“</td></tr><tr><td><code>error_field_type</code></td><td>falscher Typ, zum Beispiel Text in einem Zahlenfeld</td><td>„Please check the highlighted field.“</td></tr><tr><td><code>error_field_integer</code></td><td>Dezimalzahl in einem Ganzzahlfeld</td><td>„Please enter a whole number.“</td></tr><tr><td><code>error_field_range</code></td><td>Zahl außerhalb von <code>min</code> oder <code>max</code></td><td>„The number is out of the allowed range.“</td></tr><tr><td><code>error_choice_unknown</code></td><td>gewählte Option gibt es nicht (Auswahl, Einheit, Alphabet)</td><td>„This option is not available.“</td></tr><tr><td><code>error_member_unknown</code></td><td>unbekanntes Familienmitglied</td><td>„Unknown variant.“</td></tr><tr><td><code>error_coordinate_format</code></td><td>unbekanntes Koordinatenformat</td><td>„Unknown coordinate format.“ (in der Textquelle des Koordinaten-Tools)</td></tr></tbody></table></div>
-<p>Diese Codes stehen zentral in <a href="https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/fields.dart"><code>fields.dart</code></a>, ihre Texte in <a href="https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/l10n/common_en.arb"><code>common_en.arb</code></a> (Rahmentexte), der Koordinatenfehler im Koordinaten-Tool. Tool-eigene Fehler wie <code>error_divide_by_zero</code> oder <code>error_value_not_in_sequence</code> stehen in der <code>en.arb</code> des jeweiligen Tool-Ordners.</p>
+<p>Diese Codes stehen zentral in <a href="https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/src/fields.dart"><code>fields.dart</code></a>, ihre Texte in <a href="https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/l10n/common_en.arb"><code>common_en.arb</code></a> (Rahmentexte), der Koordinatenfehler im Koordinaten-Tool. Tool-eigene Fehler wie <code>error_divide_by_zero</code> oder <code>error_value_not_in_sequence</code> stehen in der <code>en.arb</code> des jeweiligen Tool-Ordners.</p>
 <p>Ein Beispiel für die Wirkung ist die Zahlenfolgen-Suche. Gibt die Nutzerin als Position „1,5“ ein, wird der Text zu <code>1.5</code>, ist keine ganze Zahl, und der Kern meldet <code>error_field_integer</code> am Feld „Position“:</p>
 <div class="figures"><figure><a class="zoom" href="assets/img/proto/proto-sequence-error.png" data-dark="assets/img/proto/proto-sequence-error.dark.png" data-caption="Flutter-Prototyp: Zahlenfolgen: Position 1.5 ergibt die Meldung Please enter a whole number am Feld (hell)"><img class="img-light" src="assets/img/proto/proto-sequence-error.png" alt="Zahlenfolgen: Position 1.5 ergibt die Meldung Please enter a whole number am Feld (hell)"><img class="img-dark" src="assets/img/proto/proto-sequence-error.dark.png" alt="Zahlenfolgen: Position 1.5 ergibt die Meldung Please enter a whole number am Feld (dunkel)"></a><figcaption>Flutter-Prototyp: Zahlenfolgen: Position 1.5 ergibt die Meldung Please enter a whole number am Feld</figcaption></figure></div>
 <p>Wichtig für Tool-Autoren: Alles in dieser Tabelle ist schon erledigt. Eine eigene Prüfung „ist das eine Zahl?“ im Tool wäre doppelt und würde bei den Fehlercodes vom Rest abweichen.</p>
@@ -204,137 +204,138 @@ try {
 <p>Wenn die Nutzerin „Run“ drückt, durchläuft der Fehler vier Stationen. Das Diagramm zeigt sie am Beispiel der Division durch null.</p>
 <figure class="diagram"><a class="zoom" href="diagrams/40-fehler-2.svg" data-caption="Logikfehler bis zur Oberfläche. Der Kern gibt Err zurück, der RunController speichert ihn, die Tool-Seite markiert das Feld und GcwResultView zeigt die Meldung."><img src="diagrams/40-fehler-2.svg" alt="Logikfehler bis zur Oberfläche. Der Kern gibt Err zurück, der RunController speichert ihn, die Tool-Seite markiert das Feld und GcwResultView zeigt die Meldung."></a><figcaption>Logikfehler bis zur Oberfläche. Der Kern gibt Err zurück, der RunController speichert ihn, die Tool-Seite markiert das Feld und GcwResultView zeigt die Meldung.</figcaption></figure>
 <p><strong>Station 1: der Kern.</strong> <code>ToolEntry.runValues</code> prüft, baut das Modell und ruft <code>run</code>. Das <code>Err</code> wird über <code>runValues</code> zu einem <code>RunError</code>-Ereignis (siehe Abschnitt 2). So ist für App und Server ein Fehler immer ein Ereignis im selben Datenstrom, egal ob das Tool schnell oder langsam ist (<a href="45-jobs.html">Kapitel 45</a>).</p>
-<p><strong>Station 2: der <code>RunController</code>.</strong> Er führt den Lauf aus, hört auf den Strom und merkt sich Ergebnis oder Fehler als <code>RunState</code> (<a href="https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/run_contract.dart"><code>run_contract.dart</code></a>):</p>
-<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/lib/src/run_contract.dart (RunController._onEvent, gekürzt)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_core/lib/src/run_contract.dart (RunController._onEvent, gekürzt)
-switch (e) {
-  case RunProgress():
-    _set(_state._copyWith(progress: e));
-  case RunPartial(:final output):
-    _set(_state._copyWith(partial: output));
-  case RunDone(:final output):
-    _finish(RunState(RunPhase.done, output: output));
-  case RunError(:final error, :final cause, :final stack):
-    if (cause != null) onInternalError?.call(cause, stack);
-    _finish(RunState(RunPhase.error, error: error));
-}</code></pre></div></details>
+<p><strong>Station 2: der <code>RunController</code>.</strong> Er führt den Lauf aus, hört auf den Strom und merkt sich Ergebnis oder Fehler als <code>RunState</code> (<a href="https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/src/run_contract.dart"><code>run_contract.dart</code></a>):</p>
+<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/lib/src/run_contract.dart (RunController._onEvent, gekürzt)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_core/lib/src/run_contract.dart (RunController._onEvent, gekürzt)</span>
+<span class="k">switch</span><span class="w"> </span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">case</span><span class="w"> </span><span class="n">RunProgress</span><span class="p">()</span><span class="o">:</span>
+<span class="w">    </span><span class="n">_set</span><span class="p">(</span><span class="n">_state</span><span class="p">.</span><span class="n">_copyWith</span><span class="p">(</span><span class="nl">progress:</span><span class="w"> </span><span class="n">e</span><span class="p">));</span>
+<span class="w">  </span><span class="k">case</span><span class="w"> </span><span class="n">RunPartial</span><span class="p">(</span><span class="o">:</span><span class="kd">final</span><span class="w"> </span><span class="n">output</span><span class="p">)</span><span class="o">:</span>
+<span class="w">    </span><span class="n">_set</span><span class="p">(</span><span class="n">_state</span><span class="p">.</span><span class="n">_copyWith</span><span class="p">(</span><span class="nl">partial:</span><span class="w"> </span><span class="n">output</span><span class="p">));</span>
+<span class="w">  </span><span class="k">case</span><span class="w"> </span><span class="n">RunDone</span><span class="p">(</span><span class="o">:</span><span class="kd">final</span><span class="w"> </span><span class="n">output</span><span class="p">)</span><span class="o">:</span>
+<span class="w">    </span><span class="n">_finish</span><span class="p">(</span><span class="n">RunState</span><span class="p">(</span><span class="n">RunPhase</span><span class="p">.</span><span class="n">done</span><span class="p">,</span><span class="w"> </span><span class="nl">output:</span><span class="w"> </span><span class="n">output</span><span class="p">));</span>
+<span class="w">  </span><span class="k">case</span><span class="w"> </span><span class="n">RunError</span><span class="p">(</span><span class="o">:</span><span class="kd">final</span><span class="w"> </span><span class="n">error</span><span class="p">,</span><span class="w"> </span><span class="o">:</span><span class="kd">final</span><span class="w"> </span><span class="n">cause</span><span class="p">,</span><span class="w"> </span><span class="o">:</span><span class="kd">final</span><span class="w"> </span><span class="n">stack</span><span class="p">)</span><span class="o">:</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">cause</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="n">onInternalError</span><span class="o">?</span><span class="p">.</span><span class="n">call</span><span class="p">(</span><span class="n">cause</span><span class="p">,</span><span class="w"> </span><span class="n">stack</span><span class="p">);</span>
+<span class="w">    </span><span class="n">_finish</span><span class="p">(</span><span class="n">RunState</span><span class="p">(</span><span class="n">RunPhase</span><span class="p">.</span><span class="n">error</span><span class="p">,</span><span class="w"> </span><span class="nl">error:</span><span class="w"> </span><span class="n">error</span><span class="p">));</span>
+<span class="p">}</span></code></pre></div></details>
 <p>Das ist ein <code>switch</code> über eine <code>sealed</code> Klasse (<code>RunEvent</code>): Fehlt ein Fall, kompiliert die Datei nicht. Ein Strom, der endet, ohne <code>RunDone</code> oder <code>RunError</code> zu melden, gilt als interner Fehler (<code>error_internal</code>), damit die Oberfläche nicht ewig auf ein Ergebnis wartet (<a href="spec/19-lauf.html">RUN-005</a>). Die Tool-Seite liest den Zustand über die <code>ToolSession</code> (<a href="45-jobs.html">Kapitel 45</a>).</p>
 <p><strong>Station 3: die Tool-Seite markiert das Feld.</strong> Die Seite liest aus <code>fields['field']</code>, welches Feld gemeint ist, und gibt dem Renderer dieses Feldes den Fehlercode (UI-Regel <a href="spec/05-ui.html">UI-025</a>):</p>
-<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_app/lib/src/tool_page.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_app/lib/src/tool_page.dart
-// Welches Feld hat der Kern beanstandet? Nur dieses wird markiert.
-final errorField = _job.error?.fields['field'];
-// …
-buildField(
-  FieldRenderContext(
-    field: field,
-    form: _form,
-    locale: locale,
-    errorCode: errorField == field.id ? _job.error!.code : null,
-  ),
-),</code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_app/lib/src/tool_page.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_app/lib/src/tool_page.dart</span>
+<span class="c1">// Welches Feld hat der Kern beanstandet? Nur dieses wird markiert.</span>
+<span class="kd">final</span><span class="w"> </span><span class="n">runError</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">_session</span><span class="p">.</span><span class="n">controller</span><span class="p">.</span><span class="n">state</span><span class="p">.</span><span class="n">error</span><span class="p">;</span>
+<span class="kd">final</span><span class="w"> </span><span class="n">errorField</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">runError</span><span class="o">?</span><span class="p">.</span><span class="n">fields</span><span class="p">[</span><span class="s1">'field'</span><span class="p">];</span>
+<span class="c1">// …</span>
+<span class="n">buildField</span><span class="p">(</span>
+<span class="w">  </span><span class="n">FieldRenderContext</span><span class="p">(</span>
+<span class="w">    </span><span class="nl">field:</span><span class="w"> </span><span class="n">field</span><span class="p">,</span>
+<span class="w">    </span><span class="nl">form:</span><span class="w"> </span><span class="n">_form</span><span class="p">,</span>
+<span class="w">    </span><span class="nl">locale:</span><span class="w"> </span><span class="n">locale</span><span class="p">,</span>
+<span class="w">    </span><span class="nl">errorCode:</span><span class="w"> </span><span class="n">errorField</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">field</span><span class="p">.</span><span class="n">id</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">runError</span><span class="o">!</span><span class="p">.</span><span class="n">code</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
+<span class="w">  </span><span class="p">),</span>
+<span class="p">),</span></code></pre></div></details>
 <p>Im Renderer macht <code>FieldRenderContext.errorText</code> aus dem Code den übersetzten Text und reicht ihn an das Eingabe-Widget (<code>errorText:</code>), das ihn unter dem Feld zeigt:</p>
-<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_app/lib/src/fields/field_renderer.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_app/lib/src/fields/field_renderer.dart
-String text(String key) =&gt; tr(locale, key);
-String? get errorText =&gt; errorCode == null ? null : text(errorCode!);</code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_app/lib/src/fields/field_renderer.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_app/lib/src/fields/field_renderer.dart</span>
+<span class="kt">String</span><span class="w"> </span><span class="n">text</span><span class="p">(</span><span class="kt">String</span><span class="w"> </span><span class="n">key</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">tr</span><span class="p">(</span><span class="n">locale</span><span class="p">,</span><span class="w"> </span><span class="n">key</span><span class="p">);</span>
+<span class="kt">String</span><span class="o">?</span><span class="w"> </span><span class="kd">get</span><span class="w"> </span><span class="n">errorText</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">errorCode</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">text</span><span class="p">(</span><span class="n">errorCode</span><span class="o">!</span><span class="p">);</span></code></pre></div></details>
 <p><strong>Station 4: die Ergebniskarte.</strong> <code>GcwResultView</code> zeigt den Fehler zusätzlich im Ergebnisbereich, in der Fehlerfarbe der Theme-Palette:</p>
-<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_app/lib/src/result_view.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_app/lib/src/result_view.dart
-if (error != null) {
-  final message = tr(locale, error!.code);
-  return Card(
-    color: Theme.of(context).colorScheme.errorContainer,
-    child: Padding(
-      padding: const EdgeInsets.all(GcwMetrics.space16),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(Icons.error_outline),
-          const SizedBox(width: GcwMetrics.space8),
-          Expanded(
-            child: Text(
-              message == error!.code ? error!.code : message,</code></pre></div></details>
-<p>Fehlt zu einem Code eine Übersetzung, zeigt die Karte den Code selbst (<code>message == error!.code</code>). Ein fehlender Text ist so sichtbar und nicht leer (<a href="50-i18n.html">Kapitel 50</a>). Der Test „Division: Fehler markiert das Feld“ (<a href="https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/test/field_renderer_test.dart"><code>field_renderer_test.dart</code></a>) erwartet den Text <strong>zweimal</strong>: einmal am Feld „Nenner“, einmal in der Ergebniskarte.</p>
+<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_app/lib/src/result_view.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_app/lib/src/result_view.dart</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">error</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">final</span><span class="w"> </span><span class="n">message</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tr</span><span class="p">(</span><span class="n">locale</span><span class="p">,</span><span class="w"> </span><span class="n">error</span><span class="o">!</span><span class="p">.</span><span class="n">code</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">Card</span><span class="p">(</span>
+<span class="w">    </span><span class="nl">color:</span><span class="w"> </span><span class="n">Theme</span><span class="p">.</span><span class="n">of</span><span class="p">(</span><span class="n">context</span><span class="p">).</span><span class="n">colorScheme</span><span class="p">.</span><span class="n">errorContainer</span><span class="p">,</span>
+<span class="w">    </span><span class="nl">child:</span><span class="w"> </span><span class="n">Padding</span><span class="p">(</span>
+<span class="w">      </span><span class="nl">padding:</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">EdgeInsets</span><span class="p">.</span><span class="n">all</span><span class="p">(</span><span class="n">GcwMetrics</span><span class="p">.</span><span class="n">space16</span><span class="p">),</span>
+<span class="w">      </span><span class="nl">child:</span><span class="w"> </span><span class="n">Row</span><span class="p">(</span>
+<span class="w">        </span><span class="nl">crossAxisAlignment:</span><span class="w"> </span><span class="n">CrossAxisAlignment</span><span class="p">.</span><span class="n">start</span><span class="p">,</span>
+<span class="w">        </span><span class="nl">children:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">          </span><span class="k">const</span><span class="w"> </span><span class="n">Icon</span><span class="p">(</span><span class="n">Icons</span><span class="p">.</span><span class="n">error_outline</span><span class="p">),</span>
+<span class="w">          </span><span class="k">const</span><span class="w"> </span><span class="n">SizedBox</span><span class="p">(</span><span class="nl">width:</span><span class="w"> </span><span class="n">GcwMetrics</span><span class="p">.</span><span class="n">space8</span><span class="p">),</span>
+<span class="w">          </span><span class="n">Expanded</span><span class="p">(</span>
+<span class="w">            </span><span class="nl">child:</span><span class="w"> </span><span class="n">Text</span><span class="p">(</span>
+<span class="w">              </span><span class="n">message</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">error</span><span class="o">!</span><span class="p">.</span><span class="n">code</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">error</span><span class="o">!</span><span class="p">.</span><span class="n">code</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">message</span><span class="p">,</span></code></pre></div></details>
+<p>Fehlt zu einem Code eine Übersetzung, zeigt die Karte den Code selbst (<code>message == error!.code</code>). Ein fehlender Text ist so sichtbar und nicht leer (<a href="50-i18n.html">Kapitel 50</a>). Der Test „Division: Fehler markiert das Feld“ (<a href="https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/test/field_renderer_test.dart"><code>field_renderer_test.dart</code></a>) erwartet den Text <strong>zweimal</strong>: einmal am Feld „Nenner“, einmal in der Ergebniskarte.</p>
 <div class="figures"><figure><a class="zoom" href="assets/img/proto/proto-divide-error.png" data-dark="assets/img/proto/proto-divide-error.dark.png" data-caption="Flutter-Prototyp: Division durch 0 auf Englisch: Fehlertext am Feld Denominator und in der Ergebniskarte (hell)"><img class="img-light" src="assets/img/proto/proto-divide-error.png" alt="Division durch 0 auf Englisch: Fehlertext am Feld Denominator und in der Ergebniskarte (hell)"><img class="img-dark" src="assets/img/proto/proto-divide-error.dark.png" alt="Division durch 0 auf Englisch: Fehlertext am Feld Denominator und in der Ergebniskarte (dunkel)"></a><figcaption>Flutter-Prototyp: Division durch 0 auf Englisch: Fehlertext am Feld Denominator und in der Ergebniskarte</figcaption></figure><figure><a class="zoom" href="assets/img/proto/proto-divide-error-de.png" data-dark="assets/img/proto/proto-divide-error-de.dark.png" data-caption="Flutter-Prototyp: Dieselbe Seite auf Deutsch (hell)"><img class="img-light" src="assets/img/proto/proto-divide-error-de.png" alt="Dieselbe Seite auf Deutsch (hell)"><img class="img-dark" src="assets/img/proto/proto-divide-error-de.dark.png" alt="Dieselbe Seite auf Deutsch (dunkel)"></a><figcaption>Flutter-Prototyp: Dieselbe Seite auf Deutsch</figcaption></figure></div>
 <p>Dass die Oberfläche entscheidet, zeigt auch die Zahlenanzeige (<a href="spec/05-ui.html">UI-026</a>): <code>100 °C</code> in Fahrenheit ergibt im Kern <code>212.00000000000003</code>. Der Kern liefert den exakten Wert (der Server gibt ihn so als JSON aus), und <code>formatNumber</code> in <code>result_view.dart</code> kürzt für die Anzeige auf höchstens 12 gültige Stellen. Dasselbe Prinzip, andere Stelle: Die Logik rechnet, die Oberfläche formatiert.</p>
 <h3 id="5-1-welche-fehlerart-wird-wie-gezeigt"><a id="51-welche-fehlerart-wird-wie-gezeigt"></a>5.1 Welche Fehlerart wird wie gezeigt?</h3>
-<p>Der Prototyp zeigt jeden <code>AppException</code> gleich: Karte im Ergebnisbereich, und am Feld, wenn <code>fields['field']</code> gesetzt ist. Die UI-Spezifikation will je Fehlerart eine feste Darstellung (<a href="../../../ui/doc/spec/06-fehlerbehandlung.md">ERR-4 und Abschnitt 5</a>). Die Entscheidungstabelle des Zielbilds:</p>
+<p>Der Prototyp zeigt jeden <code>AppException</code> gleich: Karte im Ergebnisbereich, und am Feld, wenn <code>fields['field']</code> gesetzt ist. Die UI-Spezifikation will je Fehlerart eine feste Darstellung (<a href="ui/spec-07-fehler.html">ERR-4 und Abschnitt 5</a>). Die Entscheidungstabelle des Zielbilds:</p>
 <div class="table-wrap"><table><thead><tr><th>Situation</th><th>Darstellung</th><th>UI-Regel</th></tr></thead><tbody><tr><td>Eingabefehler mit Feld</td><td>Text unter dem Feld, Symbol zusätzlich zur Farbe</td><td>ERR-31</td></tr><tr><td>leeres Pflichtfeld</td><td>nichts (neutral), Platzhalter im Ergebnis</td><td>ERR-32</td></tr><tr><td>Berechnung scheitert (Limit, Datenformat, Eingabe ohne Feld)</td><td>Fehlerkarte im Ergebnisbereich, Eingabe bleibt bedienbar</td><td>ERR-33</td></tr><tr><td>Nebenaktion scheitert (Kopieren, Teilen)</td><td>Snackbar</td><td>ERR-34</td></tr><tr><td>Entscheidung nötig (Berechtigung, Überschreiben)</td><td>Dialog</td><td>ERR-35</td></tr><tr><td>Tool kann nicht starten (Fähigkeit fehlt, Ladefehler)</td><td>Vollfläche</td><td>ERR-36</td></tr><tr><td><code>CancelledException</code></td><td>keine Anzeige</td><td>ERR-37</td></tr><tr><td>globaler, nicht zuordenbarer Fehler</td><td>Snackbar „Unerwarteter Fehler“ mit „Details“; „Details“ öffnet den Dialog mit Opt-in-Bericht</td><td>ERR-38 (<a href="spec/06-fehler.html">ERR-020</a>)</td></tr></tbody></table></div>
 <figure class="diagram"><a class="zoom" href="diagrams/40-fehler-3.svg" data-caption="Fehlerart und Darstellung im Zielbild der UI-Spezifikation. Der Prototyp zeigt alle Eingabe- und Ladefehler als Karte, am Feld nur mit fields.field."><img src="diagrams/40-fehler-3.svg" alt="Fehlerart und Darstellung im Zielbild der UI-Spezifikation. Der Prototyp zeigt alle Eingabe- und Ladefehler als Karte, am Feld nur mit fields.field."></a><figcaption>Fehlerart und Darstellung im Zielbild der UI-Spezifikation. Der Prototyp zeigt alle Eingabe- und Ladefehler als Karte, am Feld nur mit fields.field.</figcaption></figure>
-<p>Die Zuordnung erfolgt an <strong>einer</strong> Stelle der Oberfläche, nicht im Tool: Ein Tool wählt nie selbst, wie sein Fehler aussieht (<a href="../../../ui/doc/spec/06-fehlerbehandlung.md">ERR-4 der UI-Spezifikation</a>). Das macht Tools einfacher und den Rahmen austauschbar (Szenario 13).</p>
+<p>Die Zuordnung erfolgt an <strong>einer</strong> Stelle der Oberfläche, nicht im Tool: Ein Tool wählt nie selbst, wie sein Fehler aussieht (<a href="ui/spec-07-fehler.html">ERR-4 der UI-Spezifikation</a>). Das macht Tools einfacher und den Rahmen austauschbar (Szenario 13).</p>
 <h2 id="6-der-globale-fang-kein-roter-kein-grauer-bildschirm">6. Der globale Fang: kein roter, kein grauer Bildschirm</h2>
-<p>Programmfehler lassen sich nicht vorhersagen. Wirft ein Widget beim Zeichnen eine Ausnahme, zeigt Flutter im Debug-Modus einen roten Fehlerbildschirm und im Release-Modus eine graue Fläche. Beides ist für Nutzer unbrauchbar. Darum richtet die App beim Start globale <strong>Hooks</strong> (Einhängepunkte) ein. Das passiert in <a href="https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/main.dart"><code>main.dart</code></a>:</p>
-<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_app/lib/main.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_app/lib/main.dart
-Future&lt;void&gt; main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  installErrorHandlers();
-  runApp(PrototypeApp(services: AppServices.standard()));
-}
+<p>Programmfehler lassen sich nicht vorhersagen. Wirft ein Widget beim Zeichnen eine Ausnahme, zeigt Flutter im Debug-Modus einen roten Fehlerbildschirm und im Release-Modus eine graue Fläche. Beides ist für Nutzer unbrauchbar. Darum richtet die App beim Start globale <strong>Hooks</strong> (Einhängepunkte) ein. Das passiert in <a href="https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/main.dart"><code>main.dart</code></a>:</p>
+<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_app/lib/main.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_app/lib/main.dart</span>
+<span class="n">Future</span><span class="o">&lt;</span><span class="kt">void</span><span class="o">&gt;</span><span class="w"> </span><span class="n">main</span><span class="p">()</span><span class="w"> </span><span class="kd">async</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="n">WidgetsFlutterBinding</span><span class="p">.</span><span class="n">ensureInitialized</span><span class="p">();</span>
+<span class="w">  </span><span class="n">installErrorHandlers</span><span class="p">();</span>
+<span class="w">  </span><span class="n">runApp</span><span class="p">(</span><span class="n">PrototypeApp</span><span class="p">(</span><span class="nl">services:</span><span class="w"> </span><span class="n">AppServices</span><span class="p">.</span><span class="n">standard</span><span class="p">()));</span>
+<span class="p">}</span>
 
-/// Setzt die globalen Fehler-Hooks. Eigene Funktion, damit Tests sie nutzen.
-void installErrorHandlers() {
-  // An der Stelle eines kaputten Widgets: ruhiger, übersetzter Hinweis.
-  ErrorWidget.builder = errorPlaceholder;
-  FlutterError.onError = (details) {
-    FlutterError.presentError(details); // Konsole/Log wie gewohnt
-    showErrorDialog();
-  };
-  PlatformDispatcher.instance.onError = (error, stack) {
-    showErrorDialog();
-    return true; // „behandelt“ – die App läuft weiter
-  };
-}</code></pre></div></details>
+<span class="c1">/// Setzt die globalen Fehler-Hooks. Eigene Funktion, damit Tests sie nutzen.</span>
+<span class="kt">void</span><span class="w"> </span><span class="n">installErrorHandlers</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="c1">// An der Stelle eines kaputten Widgets: ruhiger, übersetzter Hinweis.</span>
+<span class="w">  </span><span class="n">ErrorWidget</span><span class="p">.</span><span class="n">builder</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">errorPlaceholder</span><span class="p">;</span>
+<span class="w">  </span><span class="n">FlutterError</span><span class="p">.</span><span class="n">onError</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">details</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">FlutterError</span><span class="p">.</span><span class="n">presentError</span><span class="p">(</span><span class="n">details</span><span class="p">);</span><span class="w"> </span><span class="c1">// Konsole/Log wie gewohnt</span>
+<span class="w">    </span><span class="n">showErrorDialog</span><span class="p">();</span>
+<span class="w">  </span><span class="p">};</span>
+<span class="w">  </span><span class="n">PlatformDispatcher</span><span class="p">.</span><span class="n">instance</span><span class="p">.</span><span class="n">onError</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">error</span><span class="p">,</span><span class="w"> </span><span class="n">stack</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">showErrorDialog</span><span class="p">();</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span><span class="w"> </span><span class="c1">// „behandelt“ – die App läuft weiter</span>
+<span class="w">  </span><span class="p">};</span>
+<span class="p">}</span></code></pre></div></details>
 <p>Drei Hooks, drei Fehlerquellen:</p>
 <ul><li><strong><code>FlutterError.onError</code></strong> wird bei Fehlern im Framework gerufen: beim Bauen, Layouten und Zeichnen von Widgets. <code>FlutterError.presentError</code> schreibt sie wie gewohnt in die Konsole, danach zeigt die App den Hinweis.</li><li><strong><code>PlatformDispatcher.instance.onError</code></strong> fängt alles, was sonst unbemerkt bliebe, vor allem Fehler in <code>Future</code>s und asynchronem Code. Der Rückgabewert <code>true</code> bedeutet „behandelt“, die App läuft weiter.</li><li><strong><code>ErrorWidget.builder</code></strong> bestimmt, was <strong>an der Stelle</strong> des kaputten Widgets erscheint. Statt der roten Fläche zeigt <code>errorPlaceholder</code> einen ruhigen, übersetzten Hinweis.</li></ul>
 <p><code>WidgetsFlutterBinding.ensureInitialized()</code> muss vor Flutter-Diensten laufen, die vor <code>runApp</code> benutzt werden. Die Hooks stehen deshalb vor <code>runApp</code>. Weil <code>installErrorHandlers</code> eine eigene Funktion ist, kann ein Test sie aufrufen, ohne <code>main</code> zu starten (<a href="spec/06-fehler.html">ERR-009</a>).</p>
 <figure class="diagram"><a class="zoom" href="diagrams/40-fehler-4.svg" data-caption="Widget-Fehler. Ein Fehler beim Bauen ruft FlutterError.onError, der Platzhalter ersetzt das Widget, nach dem Frame erscheint höchstens eine Snackbar, der Dialog erst über Details."><img src="diagrams/40-fehler-4.svg" alt="Widget-Fehler. Ein Fehler beim Bauen ruft FlutterError.onError, der Platzhalter ersetzt das Widget, nach dem Frame erscheint höchstens eine Snackbar, der Dialog erst über Details."></a><figcaption>Widget-Fehler. Ein Fehler beim Bauen ruft FlutterError.onError, der Platzhalter ersetzt das Widget, nach dem Frame erscheint höchstens eine Snackbar, der Dialog erst über Details.</figcaption></figure>
 <h3 id="6-1-showerrordialog-snackbar-zuerst-sperre-und-scheduleframe"><a id="61-showerrordialog-snackbar-zuerst-sperre-und-scheduleframe"></a>6.1 <code>showErrorDialog</code>: Snackbar zuerst, Sperre und <code>scheduleFrame</code></h3>
 <div class="figures"><figure><a class="zoom" href="assets/img/proto/proto-error-dialog.png" data-dark="assets/img/proto/proto-error-dialog.dark.png" data-caption="Flutter-Prototyp: Unerwarteter Fehler: unten die Snackbar mit Details, darüber der Dialog mit Bericht senden (Opt-in) und Schließen (hell)"><img class="img-light" src="assets/img/proto/proto-error-dialog.png" alt="Unerwarteter Fehler: unten die Snackbar mit Details, darüber der Dialog mit Bericht senden (Opt-in) und Schließen (hell)"><img class="img-dark" src="assets/img/proto/proto-error-dialog.dark.png" alt="Unerwarteter Fehler: unten die Snackbar mit Details, darüber der Dialog mit Bericht senden (Opt-in) und Schließen (dunkel)"></a><figcaption>Flutter-Prototyp: Unerwarteter Fehler: unten die Snackbar mit Details, darüber der Dialog mit Bericht senden (Opt-in) und Schließen</figcaption></figure></div>
-<p>Sichtbar wird zuerst nur eine <strong>Snackbar</strong> „Unerwarteter Fehler“ mit der Aktion „Details“. Erst „Details“ öffnet den Dialog mit dem optionalen Bericht. So unterbricht ein Fehler nie die Arbeit (<a href="spec/06-fehler.html">ERR-020</a>, <a href="../../../ui/doc/spec/06-fehlerbehandlung.md">ERR-38</a>). Der Name <code>showErrorDialog</code> ist geblieben. Er hat drei Besonderheiten, alle durch Fehler im Test entdeckt:</p>
-<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_app/lib/main.dart (gekürzt)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_app/lib/main.dart (gekürzt)
-/// Für Snackbars ohne eigenen `context` (globaler Fehlerhinweis).
-final messengerKey = GlobalKey&lt;ScaffoldMessengerState&gt;();
+<p>Sichtbar wird zuerst nur eine <strong>Snackbar</strong> „Unerwarteter Fehler“ mit der Aktion „Details“. Erst „Details“ öffnet den Dialog mit dem optionalen Bericht. So unterbricht ein Fehler nie die Arbeit (<a href="spec/06-fehler.html">ERR-020</a>, <a href="ui/spec-07-fehler.html">ERR-38</a>). Der Name <code>showErrorDialog</code> ist geblieben. Er hat drei Besonderheiten, alle durch Fehler im Test entdeckt:</p>
+<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_app/lib/main.dart (gekürzt)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_app/lib/main.dart (gekürzt)</span>
+<span class="c1">/// Für Snackbars ohne eigenen `context` (globaler Fehlerhinweis).</span>
+<span class="kd">final</span><span class="w"> </span><span class="n">messengerKey</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">GlobalKey</span><span class="o">&lt;</span><span class="n">ScaffoldMessengerState</span><span class="o">&gt;</span><span class="p">();</span>
 
-/// Zeitpunkt des letzten Hinweises: höchstens einer je 10 s (ui:ERR-38).
-DateTime? _lastNotice;
+<span class="c1">/// Zeitpunkt des letzten Hinweises: höchstens einer je 10 s (ui:ERR-38).</span>
+<span class="n">DateTime</span><span class="o">?</span><span class="w"> </span><span class="n">_lastNotice</span><span class="p">;</span>
 
-/// Ist gerade der Detail-Dialog offen? Dann keinen zweiten öffnen (ERR-020).
-bool _dialogOpen = false;
+<span class="c1">/// Ist gerade der Detail-Dialog offen? Dann keinen zweiten öffnen (ERR-020).</span>
+<span class="kt">bool</span><span class="w"> </span><span class="n">_dialogOpen</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="p">;</span>
 
-void showErrorDialog({String code = 'error_internal', DateTime? now}) {
-  final at = now ?? DateTime.now();
-  final last = _lastNotice;
-  if (last != null &amp;&amp; at.difference(last) &lt; const Duration(seconds: 10)) return;
-  _lastNotice = at;
-  // Erst nach dem Frame: Ein Build-Fehler darf den Baum nicht weiter stören.
-  WidgetsBinding.instance.addPostFrameCallback((_) {
-    final messenger = messengerKey.currentState;
-    // … SnackBar(key: 'error.notice', action: Details → _showDetails(code))
-  });
-  WidgetsBinding.instance.scheduleFrame();
-}
+<span class="kt">void</span><span class="w"> </span><span class="n">showErrorDialog</span><span class="p">({</span><span class="kt">String</span><span class="w"> </span><span class="n">code</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'error_internal'</span><span class="p">,</span><span class="w"> </span><span class="n">DateTime</span><span class="o">?</span><span class="w"> </span><span class="n">now</span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">final</span><span class="w"> </span><span class="n">at</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">now</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="n">DateTime</span><span class="p">.</span><span class="n">now</span><span class="p">();</span>
+<span class="w">  </span><span class="kd">final</span><span class="w"> </span><span class="n">last</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">_lastNotice</span><span class="p">;</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">last</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">at</span><span class="p">.</span><span class="n">difference</span><span class="p">(</span><span class="n">last</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">Duration</span><span class="p">(</span><span class="nl">seconds:</span><span class="w"> </span><span class="m">10</span><span class="p">))</span><span class="w"> </span><span class="k">return</span><span class="p">;</span>
+<span class="w">  </span><span class="n">_lastNotice</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">at</span><span class="p">;</span>
+<span class="w">  </span><span class="c1">// Erst nach dem Frame: Ein Build-Fehler darf den Baum nicht weiter stören.</span>
+<span class="w">  </span><span class="n">WidgetsBinding</span><span class="p">.</span><span class="n">instance</span><span class="p">.</span><span class="n">addPostFrameCallback</span><span class="p">((</span><span class="n">_</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">final</span><span class="w"> </span><span class="n">messenger</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">messengerKey</span><span class="p">.</span><span class="n">currentState</span><span class="p">;</span>
+<span class="w">    </span><span class="c1">// … SnackBar(key: 'error.notice', action: Details → _showDetails(code))</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="w">  </span><span class="n">WidgetsBinding</span><span class="p">.</span><span class="n">instance</span><span class="p">.</span><span class="n">scheduleFrame</span><span class="p">();</span>
+<span class="p">}</span>
 
-Future&lt;void&gt; _showDetails(String code) async {
-  final context = navigatorKey.currentContext;
-  if (context == null || _dialogOpen) return;
-  _dialogOpen = true;
-  await showDialog&lt;void&gt;(/* … AlertDialog, key 'error.dialog' */);
-  _dialogOpen = false;
-}</code></pre></div></details>
+<span class="n">Future</span><span class="o">&lt;</span><span class="kt">void</span><span class="o">&gt;</span><span class="w"> </span><span class="n">_showDetails</span><span class="p">(</span><span class="kt">String</span><span class="w"> </span><span class="n">code</span><span class="p">)</span><span class="w"> </span><span class="kd">async</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">final</span><span class="w"> </span><span class="n">context</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">navigatorKey</span><span class="p">.</span><span class="n">currentContext</span><span class="p">;</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">context</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">_dialogOpen</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="p">;</span>
+<span class="w">  </span><span class="n">_dialogOpen</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span>
+<span class="w">  </span><span class="kd">await</span><span class="w"> </span><span class="n">showDialog</span><span class="o">&lt;</span><span class="kt">void</span><span class="o">&gt;</span><span class="p">(</span><span class="cm">/* … AlertDialog, key 'error.dialog' */</span><span class="p">);</span>
+<span class="w">  </span><span class="n">_dialogOpen</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="p">;</span>
+<span class="p">}</span></code></pre></div></details>
 <ol><li><strong>Höchstens ein Hinweis je 10 Sekunden (<code>_lastNotice</code>).</strong> Ein Fehler in <code>build</code> wiederholt sich oft in jedem Frame, 60-mal pro Sekunde. Ohne Sperre stapelten sich Hinweise. Weitere Fehler innerhalb der 10 Sekunden werden nur im Log sichtbar (<a href="spec/06-fehler.html">ERR-020</a>, ui:ERR-38).</li><li><strong>Höchstens ein Dialog (<code>_dialogOpen</code>).</strong> „Details“ öffnet den Dialog nur, wenn nicht schon einer offen ist.</li><li><strong><code>addPostFrameCallback</code> und <code>scheduleFrame</code>.</strong> Der Hinweis erscheint erst nach dem aktuellen Frame, ein Dialog oder eine Snackbar mitten im fehlerhaften Bauvorgang würde den kaputten Baum weiter stören. Ein Fehler in einem <code>Future</code> geschieht aber oft zwischen zwei Frames, und ein Callback „nach dem Frame“ läuft nur, wenn überhaupt ein Frame kommt. Ohne <code>scheduleFrame()</code> erschiene der Hinweis erst beim nächsten Tippen, scheinbar zufällig.</li></ol>
 <p>Dass kein <code>BuildContext</code> im Hook zur Verfügung steht, lösen zwei globale Schlüssel: <code>messengerKey</code> (<code>GlobalKey&lt;ScaffoldMessengerState&gt;</code> am <code>MaterialApp</code>) zeigt die Snackbar ohne Kontext, <code>navigatorKey.currentContext</code> liefert den Kontext für den Dialog.</p>
-<p>Der Test „Widget-Fehler: ruhiger Hinweis und genau ein Dialog“ in <a href="https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/test/app_test.dart"><code>app_test.dart</code></a> setzt die Sperre mit <code>resetErrorNoticeForTest()</code> zurück, ruft <code>showErrorDialog()</code> zweimal auf (der zweite Aufruf innerhalb von 10 Sekunden zeigt keinen zweiten Hinweis) und erwartet genau <strong>eine</strong> Snackbar (<code>ValueKey('error.notice')</code>) und noch keinen Dialog. Nach dem Tippen auf „Details“ steht genau <strong>ein</strong> Dialog (<code>ValueKey('error.dialog')</code>) mit „Send report“, und nach „Close“ ist er weg. Danach prüft der Test, dass <code>errorPlaceholder</code> den übersetzten Text „This part of the screen could not be drawn.“ zeigt (<a href="spec/06-fehler.html">ERR-021</a>).</p>
-<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_app/lib/main.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_app/lib/main.dart
-Widget errorPlaceholder(FlutterErrorDetails details) =&gt; Builder(
-  builder: (context) {
-    final locale = AppScope.maybeOf(context)?.locale ?? 'en';
-    return Material(
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(GcwMetrics.space24),
-          child: Text(tr(locale, 'error_widget'), textAlign: TextAlign.center),
-        ),
-      ),
-    );
-  },
-);</code></pre></div></details>
+<p>Der Test „Widget-Fehler: ruhiger Hinweis und genau ein Dialog“ in <a href="https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/test/app_test.dart"><code>app_test.dart</code></a> setzt die Sperre mit <code>resetErrorNoticeForTest()</code> zurück, ruft <code>showErrorDialog()</code> zweimal auf (der zweite Aufruf innerhalb von 10 Sekunden zeigt keinen zweiten Hinweis) und erwartet genau <strong>eine</strong> Snackbar (<code>ValueKey('error.notice')</code>) und noch keinen Dialog. Nach dem Tippen auf „Details“ steht genau <strong>ein</strong> Dialog (<code>ValueKey('error.dialog')</code>) mit „Send report“, und nach „Close“ ist er weg. Danach prüft der Test, dass <code>errorPlaceholder</code> den übersetzten Text „This part of the screen could not be drawn.“ zeigt (<a href="spec/06-fehler.html">ERR-021</a>).</p>
+<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_app/lib/main.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_app/lib/main.dart</span>
+<span class="n">Widget</span><span class="w"> </span><span class="n">errorPlaceholder</span><span class="p">(</span><span class="n">FlutterErrorDetails</span><span class="w"> </span><span class="n">details</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">Builder</span><span class="p">(</span>
+<span class="w">  </span><span class="nl">builder:</span><span class="w"> </span><span class="p">(</span><span class="n">context</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">final</span><span class="w"> </span><span class="n">locale</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">AppScope</span><span class="p">.</span><span class="n">maybeOf</span><span class="p">(</span><span class="n">context</span><span class="p">)</span><span class="o">?</span><span class="p">.</span><span class="n">locale</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="s1">'en'</span><span class="p">;</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">Material</span><span class="p">(</span>
+<span class="w">      </span><span class="nl">child:</span><span class="w"> </span><span class="n">Center</span><span class="p">(</span>
+<span class="w">        </span><span class="nl">child:</span><span class="w"> </span><span class="n">Padding</span><span class="p">(</span>
+<span class="w">          </span><span class="nl">padding:</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">EdgeInsets</span><span class="p">.</span><span class="n">all</span><span class="p">(</span><span class="n">GcwMetrics</span><span class="p">.</span><span class="n">space24</span><span class="p">),</span>
+<span class="w">          </span><span class="nl">child:</span><span class="w"> </span><span class="n">Text</span><span class="p">(</span><span class="n">tr</span><span class="p">(</span><span class="n">locale</span><span class="p">,</span><span class="w"> </span><span class="s1">'error_widget'</span><span class="p">),</span><span class="w"> </span><span class="nl">textAlign:</span><span class="w"> </span><span class="n">TextAlign</span><span class="p">.</span><span class="n">center</span><span class="p">),</span>
+<span class="w">        </span><span class="p">),</span>
+<span class="w">      </span><span class="p">),</span>
+<span class="w">    </span><span class="p">);</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="p">);</span></code></pre></div></details>
 <p><code>AppScope.maybeOf</code> liefert <code>null</code> statt eines Fehlers, wenn der Platzhalter außerhalb des <code>AppScope</code> gezeichnet wird. Der Platzhalter muss selbst frei von Fehlern sein, sonst kippt der Fehlerfang in eine Schleife. Er fällt deshalb auf Englisch zurück, wenn keine Sprache bekannt ist.</p>
 <h3 id="6-2-was-der-prototyp-nicht-hat"><a id="62-was-der-prototyp-nicht-hat"></a>6.2 Was der Prototyp nicht hat</h3>
 <p>Der globale Fang des Prototyps ist die einfachste Fassung. Die Spezifikation und die UI-Spezifikation beschreiben mehr, das noch nicht gebaut ist:</p>
@@ -342,58 +343,58 @@ Widget errorPlaceholder(FlutterErrorDetails details) =&gt; Builder(
 <p>Im Prototyp werden Fehler aus <code>PlatformDispatcher.onError</code> nicht protokolliert (der Hook ruft nur <code>showErrorDialog</code> auf); nur <code>FlutterError.presentError</code> schreibt in die Konsole. Wer später den <code>ErrorCenter</code> baut, ersetzt genau die zwei Zeilen <code>showErrorDialog()</code> in <code>installErrorHandlers</code>.</p>
 <h2 id="7-der-fehlerbericht-opt-in-und-ohne-nutzerdaten">7. Der Fehlerbericht: Opt-in und ohne Nutzerdaten</h2>
 <p>Der Dialog enthält zwei Knöpfe. „Schließen“ beendet ihn. „Bericht senden“ ist die <strong>Opt-in</strong>-Entscheidung: Es wird nichts gesendet, solange die Nutzerin den Knopf nicht tippt. Der Hinweistext sagt das ausdrücklich (<code>error_report_hint</code>: „Only sent if you tap the button. Contains no inputs.“). Im Prototyp schließt der Knopf nur den Dialog:</p>
-<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_app/lib/main.dart (im AlertDialog)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_app/lib/main.dart (im AlertDialog)
-// Opt-in: Ohne Tippen wird nichts gesendet. Der Prototyp hat keinen
-// Empfänger; der echte Versand ist ein Adapter (ADR-0007).
-TextButton(
-  onPressed: () =&gt; Navigator.of(dialog).pop(),
-  child: Text(tr(locale, 'error_report')),
-),</code></pre></div></details>
-<p>Ein Bericht läuft über die Schnittstelle <code>ReportSink</code> im Kern (<a href="https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/report.dart"><code>report.dart</code></a>, <a href="spec/06-fehler.html">ERR-010</a>, <a href="spec/06-fehler.html">ERR-016</a>). Der Prototyp setzt sie so um: Der Standard <code>NoopReportSink</code> sendet nichts; erst der Tipp auf „Bericht senden“ im Detail-Dialog ruft <code>send(ErrorReport(code))</code> auf, und der Bericht enthält nur den Fehlercode. <code>installErrorHandlers(reports: …)</code> in <code>main.dart</code> ist die Stelle für einen echten Adapter; er wird als Parameter an <code>showErrorDialog</code> weitergereicht, nicht in einer globalen Variable abgelegt. Der Test „Widget-Fehler: ruhiger Hinweis und genau ein Dialog“ in <code>app_test.dart</code> prüft beides: ohne Tippen kein Bericht, nach dem Tippen genau einer. <strong>Zielbild</strong> bleibt: Der Bericht wird <strong>vor dem Senden angezeigt</strong> und redigiert. Die UI-Spezifikation legt fest, was nie enthalten sein darf: Eingaben, Feldwerte, Dateinamen, Koordinaten, URLs mit Parametern, die Textform fremder Ausnahmen (<a href="../../../ui/doc/spec/06-fehlerbehandlung.md">ERR-71</a>). Erlaubt sind die App-Version, die Plattform, die Locale, der Fehlercode und eine gekürzte Stackspur. Es gibt keinen Crash-Reporter eines Drittanbieters (<a href="../../../ui/doc/spec/06-fehlerbehandlung.md">ERR-10</a>). Das schützt Nutzer, denn gerade bei Rätseln stehen in den Eingaben oft Orte und Lösungen.</p>
+<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_app/lib/main.dart (im AlertDialog)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_app/lib/main.dart (im AlertDialog)</span>
+<span class="c1">// Opt-in: Ohne Tippen wird nichts gesendet. Der Prototyp hat keinen</span>
+<span class="c1">// Empfänger; der echte Versand ist ein Adapter (ADR-0007).</span>
+<span class="n">TextButton</span><span class="p">(</span>
+<span class="w">  </span><span class="nl">onPressed:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">Navigator</span><span class="p">.</span><span class="n">of</span><span class="p">(</span><span class="n">dialog</span><span class="p">).</span><span class="n">pop</span><span class="p">(),</span>
+<span class="w">  </span><span class="nl">child:</span><span class="w"> </span><span class="n">Text</span><span class="p">(</span><span class="n">tr</span><span class="p">(</span><span class="n">locale</span><span class="p">,</span><span class="w"> </span><span class="s1">'error_report'</span><span class="p">)),</span>
+<span class="p">),</span></code></pre></div></details>
+<p>Ein Bericht läuft über die Schnittstelle <code>ReportSink</code> im Kern (<a href="https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/src/report.dart"><code>report.dart</code></a>, <a href="spec/06-fehler.html">ERR-010</a>, <a href="spec/06-fehler.html">ERR-016</a>). Der Prototyp setzt sie so um: Der Standard <code>NoopReportSink</code> sendet nichts; erst der Tipp auf „Bericht senden“ im Detail-Dialog ruft <code>send(ErrorReport(code))</code> auf, und der Bericht enthält nur den Fehlercode. <code>installErrorHandlers(reports: …)</code> in <code>main.dart</code> ist die Stelle für einen echten Adapter; er wird als Parameter an <code>showErrorDialog</code> weitergereicht, nicht in einer globalen Variable abgelegt. Der Test „Widget-Fehler: ruhiger Hinweis und genau ein Dialog“ in <code>app_test.dart</code> prüft beides: ohne Tippen kein Bericht, nach dem Tippen genau einer. <strong>Zielbild</strong> bleibt: Der Bericht wird <strong>vor dem Senden angezeigt</strong> und redigiert. Die UI-Spezifikation legt fest, was nie enthalten sein darf: Eingaben, Feldwerte, Dateinamen, Koordinaten, URLs mit Parametern, die Textform fremder Ausnahmen (<a href="ui/spec-07-fehler.html">ERR-71</a>). Erlaubt sind die App-Version, die Plattform, die Locale, der Fehlercode und eine gekürzte Stackspur. Es gibt keinen Crash-Reporter eines Drittanbieters (<a href="ui/spec-07-fehler.html">ERR-10</a>). Das schützt Nutzer, denn gerade bei Rätseln stehen in den Eingaben oft Orte und Lösungen.</p>
 <h2 id="8-die-abbildung-auf-http-im-server">8. Die Abbildung auf HTTP im Server</h2>
-<p>Der Server hat kein Widget, aber dieselbe Logik und dasselbe <code>AppException</code>. Die Abbildung auf HTTP steht an <strong>einer</strong> Stelle, in <a href="https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_server/lib/src/json.dart"><code>gcw_server/lib/src/json.dart</code></a>. Der Kern kennt kein HTTP (<a href="spec/06-fehler.html">ERR-012</a>, <a href="spec/09-build-server.html">BUILD-010</a>).</p>
-<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_server/lib/src/json.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_server/lib/src/json.dart
-/// Fehlerart → HTTP-Status.
-int statusFor(AppException error) =&gt; switch (error.kind) {
-  ErrorKind.input =&gt; HttpStatus.unprocessableEntity,
-  ErrorKind.capability =&gt; HttpStatus.badRequest,
-  ErrorKind.io =&gt; HttpStatus.badGateway,
-  ErrorKind.limit =&gt; HttpStatus.gatewayTimeout,
-  ErrorKind.internal =&gt; HttpStatus.internalServerError,
-};
+<p>Der Server hat kein Widget, aber dieselbe Logik und dasselbe <code>AppException</code>. Die Abbildung auf HTTP steht an <strong>einer</strong> Stelle, in <a href="https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_server/lib/src/json.dart"><code>gcw_server/lib/src/json.dart</code></a>. Der Kern kennt kein HTTP (<a href="spec/06-fehler.html">ERR-012</a>, <a href="spec/09-build-server.html">BUILD-010</a>).</p>
+<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_server/lib/src/json.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_server/lib/src/json.dart</span>
+<span class="c1">/// Fehlerart → HTTP-Status.</span>
+<span class="kt">int</span><span class="w"> </span><span class="n">statusFor</span><span class="p">(</span><span class="n">AppException</span><span class="w"> </span><span class="n">error</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="k">switch</span><span class="w"> </span><span class="p">(</span><span class="n">error</span><span class="p">.</span><span class="n">kind</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="n">ErrorKind</span><span class="p">.</span><span class="n">input</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">HttpStatus</span><span class="p">.</span><span class="n">unprocessableEntity</span><span class="p">,</span>
+<span class="w">  </span><span class="n">ErrorKind</span><span class="p">.</span><span class="n">capability</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">HttpStatus</span><span class="p">.</span><span class="n">badRequest</span><span class="p">,</span>
+<span class="w">  </span><span class="n">ErrorKind</span><span class="p">.</span><span class="n">io</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">HttpStatus</span><span class="p">.</span><span class="n">badGateway</span><span class="p">,</span>
+<span class="w">  </span><span class="n">ErrorKind</span><span class="p">.</span><span class="n">limit</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">HttpStatus</span><span class="p">.</span><span class="n">gatewayTimeout</span><span class="p">,</span>
+<span class="w">  </span><span class="n">ErrorKind</span><span class="p">.</span><span class="n">internal</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">HttpStatus</span><span class="p">.</span><span class="n">internalServerError</span><span class="p">,</span>
+<span class="p">};</span>
 
-/// `AppException` → problem+json (RFC 9457). Keine Stacktraces, keine Interna.
-Map&lt;String, Object?&gt; problemJson(AppException error) =&gt; {
-  'type': 'about:blank',
-  'title': error.code,
-  'code': error.code,
-  'kind': error.kind.name,
-  if (error.limitKind != null) 'limit': error.limitKind!.name,
-  if (error.fields.isNotEmpty) 'fields': error.fields,
-};</code></pre></div></details>
-<p><code>switch</code> als Ausdruck über ein <code>enum</code> heißt: Kommt ein sechster <code>ErrorKind</code> dazu, kompiliert die Datei erst, wenn er hier eine Zeile hat. Der Aufruf <code>POST /tools/divide</code> mit <code>{"numerator": 1, "denominator": 0}</code> ergibt (Test „Fehlerpfad: Division durch Null → 422 + problem+json“ in <a href="https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_server/test/api_test.dart"><code>api_test.dart</code></a>):</p>
-<details class="code" open><summary><span class="code-lang">Code (json)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-json hl">{
-  "type": "about:blank",
-  "title": "error_divide_by_zero",
-  "code": "error_divide_by_zero",
-  "kind": "input",
-  "fields": { "field": "denominator" }
-}</code></pre></div></details>
+<span class="c1">/// `AppException` → problem+json (RFC 9457). Keine Stacktraces, keine Interna.</span>
+<span class="n">Map</span><span class="o">&lt;</span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="kt">Object</span><span class="o">?&gt;</span><span class="w"> </span><span class="n">problemJson</span><span class="p">(</span><span class="n">AppException</span><span class="w"> </span><span class="n">error</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="s1">'type'</span><span class="o">:</span><span class="w"> </span><span class="s1">'about:blank'</span><span class="p">,</span>
+<span class="w">  </span><span class="s1">'title'</span><span class="o">:</span><span class="w"> </span><span class="n">error</span><span class="p">.</span><span class="n">code</span><span class="p">,</span>
+<span class="w">  </span><span class="s1">'code'</span><span class="o">:</span><span class="w"> </span><span class="n">error</span><span class="p">.</span><span class="n">code</span><span class="p">,</span>
+<span class="w">  </span><span class="s1">'kind'</span><span class="o">:</span><span class="w"> </span><span class="n">error</span><span class="p">.</span><span class="n">kind</span><span class="p">.</span><span class="n">name</span><span class="p">,</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">error</span><span class="p">.</span><span class="n">limitKind</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="s1">'limit'</span><span class="o">:</span><span class="w"> </span><span class="n">error</span><span class="p">.</span><span class="n">limitKind</span><span class="o">!</span><span class="p">.</span><span class="n">name</span><span class="p">,</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">error</span><span class="p">.</span><span class="n">fields</span><span class="p">.</span><span class="n">isNotEmpty</span><span class="p">)</span><span class="w"> </span><span class="s1">'fields'</span><span class="o">:</span><span class="w"> </span><span class="n">error</span><span class="p">.</span><span class="n">fields</span><span class="p">,</span>
+<span class="p">};</span></code></pre></div></details>
+<p><code>switch</code> als Ausdruck über ein <code>enum</code> heißt: Kommt ein sechster <code>ErrorKind</code> dazu, kompiliert die Datei erst, wenn er hier eine Zeile hat. Der Aufruf <code>POST /tools/divide</code> mit <code>{"numerator": 1, "denominator": 0}</code> ergibt (Test „Fehlerpfad: Division durch Null → 422 + problem+json“ in <a href="https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_server/test/api_test.dart"><code>api_test.dart</code></a>):</p>
+<details class="code" open><summary><span class="code-lang">Code (json)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-json hl"><span class="p">{</span>
+<span class="w">  </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"about:blank"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"title"</span><span class="p">:</span><span class="w"> </span><span class="s2">"error_divide_by_zero"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"code"</span><span class="p">:</span><span class="w"> </span><span class="s2">"error_divide_by_zero"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"kind"</span><span class="p">:</span><span class="w"> </span><span class="s2">"input"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"fields"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"field"</span><span class="p">:</span><span class="w"> </span><span class="s2">"denominator"</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span></code></pre></div></details>
 <p>Das Format ist <code>application/problem+json</code> nach RFC 9457, ein Standard für Fehlerantworten. Der Client sieht dieselben Informationen wie die App (Code, Art, Feld), aber als Daten. Der Text kommt bei Bedarf aus dem Textkatalog.</p>
 <figure class="diagram"><a class="zoom" href="diagrams/40-fehler-5.svg" data-caption="Fehlerart zu HTTP-Status im Server (statusFor in gcw_server/lib/src/json.dart)."><img src="diagrams/40-fehler-5.svg" alt="Fehlerart zu HTTP-Status im Server (statusFor in gcw_server/lib/src/json.dart)."></a><figcaption>Fehlerart zu HTTP-Status im Server (statusFor in gcw_server/lib/src/json.dart).</figcaption></figure>
 <p>Dazu kommen Fehler der <strong>Schnittstelle selbst</strong>, die kein Tool-Fehler sind. Der Server meldet sie über einen kleinen internen Typ (<code>_ApiProblem</code>) und <code>writeProblem</code>. Alle diese Antworten sind <code>problem+json</code> (<code>writeJson</code> setzt den Inhaltstyp bei Status ab 400):</p>
 <div class="table-wrap"><table><thead><tr><th>Status</th><th>Code</th><th>Anlass</th></tr></thead><tbody><tr><td>400</td><td><code>invalid_json</code></td><td>der Body ist kein JSON-Objekt</td></tr><tr><td>404</td><td><code>unknown_tool</code>, <code>unknown_job</code>, <code>not_found</code></td><td>Tool oder Job gibt es nicht, oder es ist nicht exponiert (<a href="adr/ADR-0030-server-katalog.html">ADR-0030</a>)</td></tr><tr><td>409</td><td><code>not_running</code></td><td>Job schon beendet</td></tr><tr><td>413</td><td><code>payload_too_large</code>, <code>error_file_too_large</code></td><td>Body oder Datei zu groß (<a href="adr/ADR-0052-dateien-assetref-teilergebnisse.html">ADR-0052</a>)</td></tr><tr><td>422</td><td>z. B. <code>error_divide_by_zero</code></td><td>Tool-Fehler der Art <code>input</code></td></tr><tr><td>429</td><td><code>too_many_jobs</code></td><td>mehr gleichzeitige Jobs als erlaubt, mit <code>Retry-After</code></td></tr><tr><td>504</td><td><code>error_limit</code></td><td>Zeitlimit eines Laufs (<code>LimitKind.time</code>, 30 s, <a href="spec/19-lauf.html">RUN-019</a>)</td></tr><tr><td>500</td><td><code>error_internal</code></td><td>alles Unerwartete</td></tr></tbody></table></div>
 <p>Der letzte Punkt ist der Server-Gegenstück zum globalen Fang der App. In <code>GcwApi.handle</code> steht am Ende ein bewusst breites <code>on Object</code>, weil hier die Grenze zum Netz liegt:</p>
-<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_server/lib/server.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_server/lib/server.dart
-} on Object {
-  // Bewusst breit (Grenze zum Netz): Kein Fehler darf den Prozess beenden
-  // oder Interna verraten – 500 ohne Stacktrace (ERR-013).
-  writeJson(response, HttpStatus.internalServerError, {
-    'type': 'about:blank',
-    'title': 'error_internal',
-    'code': 'error_internal',
-  });
-}</code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_server/lib/server.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_server/lib/server.dart</span>
+<span class="p">}</span><span class="w"> </span><span class="kd">on</span><span class="w"> </span><span class="kt">Object</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="c1">// Bewusst breit (Grenze zum Netz): Kein Fehler darf den Prozess beenden</span>
+<span class="w">  </span><span class="c1">// oder Interna verraten – 500 ohne Stacktrace (ERR-013).</span>
+<span class="w">  </span><span class="n">writeJson</span><span class="p">(</span><span class="n">response</span><span class="p">,</span><span class="w"> </span><span class="n">HttpStatus</span><span class="p">.</span><span class="n">internalServerError</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="s1">'type'</span><span class="o">:</span><span class="w"> </span><span class="s1">'about:blank'</span><span class="p">,</span>
+<span class="w">    </span><span class="s1">'title'</span><span class="o">:</span><span class="w"> </span><span class="s1">'error_internal'</span><span class="p">,</span>
+<span class="w">    </span><span class="s1">'code'</span><span class="o">:</span><span class="w"> </span><span class="s1">'error_internal'</span><span class="p">,</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="p">}</span></code></pre></div></details>
 <p>Dasselbe Prinzip wie in der App: Ein Bug beendet den Prozess nicht, und der Aufrufer bekommt keinen Pfad und keine Stackspur zu sehen (<a href="spec/06-fehler.html">ERR-013</a>). Das Zeitlimit eines Laufs (<code>RunController</code>, <a href="spec/19-lauf.html">RUN-019</a>) wird als <code>AppException.limit(kind: LimitKind.time)</code> gebaut und mit <code>statusFor</code> zu 504 gemacht. Mehr zum Server steht in <a href="65-server.html">Kapitel 65</a>.</p>
 <h2 id="9-fehler-in-laeufen"><a id="9-fehler-in-läufen"></a>9. Fehler in Läufen</h2>
 <p>Ein Fehler eines Tools ist ein Ereignis <code>RunError</code> im Strom (siehe <a href="45-jobs.html">Kapitel 45</a>). <strong>Abbruch ist kein Fehler</strong>: Ein abgebrochener Lauf endet im Zustand <code>cancelled</code>, ohne <code>RunError</code> (<a href="spec/06-fehler.html">ERR-018</a>, <a href="spec/19-lauf.html">RUN-015</a>). Zwei Fehlerarten sind seit R6 dazugekommen:</p>
@@ -402,29 +403,29 @@ Map&lt;String, Object?&gt; problemJson(AppException error) =&gt; {
 <h2 id="10-so-setzt-du-es-um">10. So setzt du es um</h2>
 <p><strong>Einen Fehler in einem neuen Tool melden.</strong> Du brauchst vier Stellen, alle im Tool-Ordner:</p>
 <ol><li>In <code>run.dart</code> (oder <code>codec.dart</code>) gibst du <code>Err(AppException('error_&lt;tool&gt;_&lt;grund&gt;', fields: {'field': '&lt;feld-id&gt;'}))</code> zurück. Der Code beginnt mit <code>error_</code>. <code>fields.field</code> nennst du nur, wenn der Fehler zu einem Feld gehört.</li><li>Bei einem Fehler, der nicht an der Eingabe liegt, setzt du die Art: <code>kind: ErrorKind.io</code> für fehlende Dateien, <code>ErrorKind.limit</code> (über <code>AppException.limit</code>) für Grenzen.</li><li>In <code>l10n/en.arb</code> des Tool-Ordners legst du den Text an: <code>"error_&lt;tool&gt;_&lt;grund&gt;": "…"</code>. Achtung: Der Test „jeder Textschlüssel aus Definitionen und Beiträgen hat einen Text“ (<a href="50-i18n.html">Kapitel 50</a>) sammelt nur Schlüssel aus den Definitionen (Titel, Feldbeschriftungen, Optionen, Gruppen), <strong>nicht</strong> die Fehlercodes in <code>run.dart</code>. Fehlt der Text, fängt das kein Test; die Oberfläche zeigt dann den Rohcode (<code>error_…</code>). Prüfe den Text deshalb im UI-Test des Fehlerpfads.</li><li>Du schreibst einen Test im Kern, der den Fehlerpfad prüft (<a href="spec/06-fehler.html">ERR-014</a>).</li></ol>
-<p>Der Test nutzt die Hilfsfunktionen aus <a href="https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/test/support/run_tool.dart"><code>run_tool.dart</code></a>. <code>runErr</code> führt das Tool über <code>ToolEntry.runValues</code> aus, also <strong>genau wie App und Server</strong>, einschließlich der Feldprüfung:</p>
-<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/test/support/run_tool.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_core/test/support/run_tool.dart
-/// Erwartet einen erwarteten Fehler und liefert ihn.
-Future&lt;AppException&gt; runErr(String id, Map&lt;String, Object?&gt; values) async {
-  final event = await runTool(id, values);
-  expect(event, isA&lt;RunError&gt;(), reason: '$event');
-  return (event as RunError).error;
-}</code></pre></div></details>
-<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">Test-Skizze nach dem Muster von family_coords_test.dart (dort: runErr('number_sequences', .</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// Test-Skizze nach dem Muster von family_coords_test.dart (dort: runErr('number_sequences', {...}))
-test('Division durch Null -&gt; error_divide_by_zero am Feld', () async {
-  final error = await runErr('divide', {'numerator': 1, 'denominator': 0});
-  expect(error.code, 'error_divide_by_zero');
-  expect(error.fields['field'], 'denominator');
-});</code></pre></div></details>
+<p>Der Test nutzt die Hilfsfunktionen aus <a href="https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/test/support/run_tool.dart"><code>run_tool.dart</code></a>. <code>runErr</code> führt das Tool über <code>ToolEntry.runValues</code> aus, also <strong>genau wie App und Server</strong>, einschließlich der Feldprüfung:</p>
+<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/test/support/run_tool.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_core/test/support/run_tool.dart</span>
+<span class="c1">/// Erwartet einen erwarteten Fehler und liefert ihn.</span>
+<span class="n">Future</span><span class="o">&lt;</span><span class="n">AppException</span><span class="o">&gt;</span><span class="w"> </span><span class="n">runErr</span><span class="p">(</span><span class="kt">String</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">Map</span><span class="o">&lt;</span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="kt">Object</span><span class="o">?&gt;</span><span class="w"> </span><span class="n">values</span><span class="p">)</span><span class="w"> </span><span class="kd">async</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">final</span><span class="w"> </span><span class="n">event</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kd">await</span><span class="w"> </span><span class="n">runTool</span><span class="p">(</span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">values</span><span class="p">);</span>
+<span class="w">  </span><span class="n">expect</span><span class="p">(</span><span class="n">event</span><span class="p">,</span><span class="w"> </span><span class="n">isA</span><span class="o">&lt;</span><span class="n">RunError</span><span class="o">&gt;</span><span class="p">(),</span><span class="w"> </span><span class="nl">reason:</span><span class="w"> </span><span class="s1">'</span><span class="si">$</span><span class="n">event</span><span class="s1">'</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span><span class="n">event</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="n">RunError</span><span class="p">).</span><span class="n">error</span><span class="p">;</span>
+<span class="p">}</span></code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">Test-Skizze nach dem Muster von family_coords_test.dart (dort: runErr('number_sequences', .</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// Test-Skizze nach dem Muster von family_coords_test.dart (dort: runErr('number_sequences', {...}))</span>
+<span class="n">test</span><span class="p">(</span><span class="s1">'Division durch Null -&gt; error_divide_by_zero am Feld'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="kd">async</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">final</span><span class="w"> </span><span class="n">error</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kd">await</span><span class="w"> </span><span class="n">runErr</span><span class="p">(</span><span class="s1">'divide'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="s1">'numerator'</span><span class="o">:</span><span class="w"> </span><span class="m">1</span><span class="p">,</span><span class="w"> </span><span class="s1">'denominator'</span><span class="o">:</span><span class="w"> </span><span class="m">0</span><span class="p">});</span>
+<span class="w">  </span><span class="n">expect</span><span class="p">(</span><span class="n">error</span><span class="p">.</span><span class="n">code</span><span class="p">,</span><span class="w"> </span><span class="s1">'error_divide_by_zero'</span><span class="p">);</span>
+<span class="w">  </span><span class="n">expect</span><span class="p">(</span><span class="n">error</span><span class="p">.</span><span class="n">fields</span><span class="p">[</span><span class="s1">'field'</span><span class="p">],</span><span class="w"> </span><span class="s1">'denominator'</span><span class="p">);</span>
+<span class="p">});</span></code></pre></div></details>
 <p>Weil der Test über die Registry läuft, fällt ein Tippfehler in der Feld-ID sofort auf (<code>error_field_unknown</code>). Zusätzlich sollte für jedes Tool mit Fehlerpfad ein UI-Test prüfen, dass der Text sichtbar wird (Vorbild: „Division: Fehler markiert das Feld“ in <code>field_renderer_test.dart</code>; Werkzeuge: <code>pumpTool</code>, <code>enter</code>, <code>run</code>, siehe <a href="60-tests.html">Kapitel 60</a>).</p>
 <p><strong>Einen unerwarteten Fehler testen.</strong> Der Aufruf <code>showErrorDialog()</code> im Test, wie in „Widget-Fehler: ruhiger Hinweis und genau ein Dialog“, reicht für die Oberfläche. Die Hooks selbst setzt der Test nicht um (der Test-Rahmen setzt eigene).</p>
 <h2 id="11-haeufige-fehler"><a id="11-häufige-fehler"></a>11. Häufige Fehler</h2>
 <div class="table-wrap"><table><thead><tr><th>Fehler</th><th>Folge</th><th>Richtig</th></tr></thead><tbody><tr><td><code>0</code> oder <code>''</code> zurückgeben, wenn etwas schiefging</td><td>falsches Ergebnis wirkt richtig (<a href="spec/06-fehler.html">ERR-004</a>)</td><td><code>Err(AppException(…))</code></td></tr><tr><td>Fehlertext im Tool schreiben</td><td>nicht übersetzbar, Server unbrauchbar</td><td>Code, Text steht in der <code>en.arb</code></td></tr><tr><td><code>catch (_) {}</code></td><td>auch Bugs verschwinden (<a href="spec/06-fehler.html">ERR-005</a>)</td><td><code>on &lt;Typ&gt;</code> und <code>Err</code> oder neu werfen</td></tr><tr><td>Programmfehler in <code>Err</code> verpacken</td><td>der globale Fang sieht den Bug nie</td><td>nur erwartete Fehler als <code>Err</code></td></tr><tr><td><code>fields.field</code> mit falscher ID</td><td>das Feld bleibt unmarkiert</td><td>Feld-ID aus der <code>FieldSpec</code> verwenden</td></tr><tr><td>Eigene Zahlenprüfung im Tool</td><td>doppelt, andere Fehlercodes</td><td>der Kern prüft über <code>FieldSpec</code></td></tr><tr><td><code>showDialog</code> ohne Sperre im Fehlerhook</td><td>Dutzende Hinweise und Dialoge (<a href="spec/06-fehler.html">ERR-020</a>)</td><td><code>showErrorDialog</code> benutzen</td></tr><tr><td>Fehler per <code>StateError</code> für „Tool unbekannt“</td><td><code>Error</code> heißt Bug (<a href="spec/02-tool.html">TOOL-042</a>)</td><td><code>UnknownToolException</code></td></tr><tr><td><code>Exception('…')</code> mit Freitext in der Logik</td><td>kein stabiler Code, nicht übersetzbar</td><td><code>AppException</code> mit <code>error_…</code></td></tr></tbody></table></div>
 <h2 id="12-wo-steht-was-und-was-fehlt">12. Wo steht was, und was fehlt</h2>
-<div class="table-wrap"><table><thead><tr><th>Thema</th><th>Spezifikation</th><th>Prototyp</th><th>Test</th></tr></thead><tbody><tr><td><code>Result</code>, <code>AppException</code>, <code>ErrorKind</code></td><td><a href="spec/06-fehler.html">ERR-001 bis ERR-005</a></td><td><code>result.dart</code></td><td><code>fields_test.dart</code>, <code>family_coords_test.dart</code></td></tr><tr><td>Fehler am Feld</td><td><a href="spec/06-fehler.html">ERR-006</a>, <a href="spec/05-ui.html">UI-025</a></td><td><code>tool_page.dart</code>, <code>field_renderer.dart</code></td><td><code>field_renderer_test.dart</code> (Division)</td></tr><tr><td>Globaler Fang, Dialog, Platzhalter</td><td><a href="spec/06-fehler.html">ERR-008, ERR-009, ERR-020, ERR-021</a></td><td><code>main.dart</code></td><td><code>app_test.dart</code> (Widget-Fehler)</td></tr><tr><td>Opt-in-Bericht</td><td><a href="spec/06-fehler.html">ERR-010, ERR-016</a></td><td>Knopf im Dialog, kein Versand</td><td>–</td></tr><tr><td><code>ErrorBoundary</code>, <code>ErrorCenter</code>, <code>AppLog</code></td><td><a href="spec/06-fehler.html">ERR-007, ERR-009, ERR-011</a></td><td><strong>nicht gebaut</strong></td><td>–</td></tr><tr><td>HTTP-Abbildung</td><td><a href="spec/06-fehler.html">ERR-012, ERR-013</a>, <a href="spec/09-build-server.html">BUILD-010</a></td><td><code>json.dart</code>, <code>server.dart</code></td><td><code>api_test.dart</code></td></tr><tr><td>Fehler in Läufen</td><td><a href="spec/06-fehler.html">ERR-018</a>, <a href="spec/19-lauf.html">RUN-005</a>, <a href="spec/19-lauf.html">RUN-015</a>, <a href="spec/19-lauf.html">RUN-018</a></td><td><code>run_contract.dart</code></td><td><code>run_controller_test.dart</code>, <code>run_timeout_test.dart</code></td></tr><tr><td>UI-Sicht</td><td><a href="../../../ui/doc/spec/06-fehlerbehandlung.md">07-fehler.md</a></td><td><a href="ui/50-bildschirme.html">UI-Handbuch: Bildschirme</a></td><td>–</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>Thema</th><th>Spezifikation</th><th>Prototyp</th><th>Test</th></tr></thead><tbody><tr><td><code>Result</code>, <code>AppException</code>, <code>ErrorKind</code></td><td><a href="spec/06-fehler.html">ERR-001 bis ERR-005</a></td><td><code>result.dart</code></td><td><code>fields_test.dart</code>, <code>family_coords_test.dart</code></td></tr><tr><td>Fehler am Feld</td><td><a href="spec/06-fehler.html">ERR-006</a>, <a href="spec/05-ui.html">UI-025</a></td><td><code>tool_page.dart</code>, <code>field_renderer.dart</code></td><td><code>field_renderer_test.dart</code> (Division)</td></tr><tr><td>Globaler Fang, Dialog, Platzhalter</td><td><a href="spec/06-fehler.html">ERR-008, ERR-009, ERR-020, ERR-021</a></td><td><code>main.dart</code></td><td><code>app_test.dart</code> (Widget-Fehler)</td></tr><tr><td>Opt-in-Bericht</td><td><a href="spec/06-fehler.html">ERR-010, ERR-016</a></td><td>Knopf im Dialog, kein Versand</td><td>–</td></tr><tr><td><code>ErrorBoundary</code>, <code>ErrorCenter</code>, <code>AppLog</code></td><td><a href="spec/06-fehler.html">ERR-007, ERR-009, ERR-011</a></td><td><strong>nicht gebaut</strong></td><td>–</td></tr><tr><td>HTTP-Abbildung</td><td><a href="spec/06-fehler.html">ERR-012, ERR-013</a>, <a href="spec/09-build-server.html">BUILD-010</a></td><td><code>json.dart</code>, <code>server.dart</code></td><td><code>api_test.dart</code></td></tr><tr><td>Fehler in Läufen</td><td><a href="spec/06-fehler.html">ERR-018</a>, <a href="spec/19-lauf.html">RUN-005</a>, <a href="spec/19-lauf.html">RUN-015</a>, <a href="spec/19-lauf.html">RUN-018</a></td><td><code>run_contract.dart</code></td><td><code>run_controller_test.dart</code>, <code>run_timeout_test.dart</code></td></tr><tr><td>UI-Sicht</td><td><a href="ui/spec-07-fehler.html">07-fehler.md</a></td><td><a href="ui/50-bildschirme.html">UI-Handbuch: Bildschirme</a></td><td>–</td></tr></tbody></table></div>
 <p>Anforderung: <a href="anforderungen.html">Q1</a>. Das Zusammenspiel mit Tests und Fehler-UI erklärt <a href="60-tests.html">Kapitel 60</a>.</p>
 <h2 id="13-widersprueche-zwischen-den-quellen"><a id="13-widersprüche-zwischen-den-quellen"></a>13. Widersprüche zwischen den Quellen</h2>
-<ul><li>Dieser frühere Widerspruch ist aufgelöst: <a href="spec/06-fehler.html">ERR-020</a> folgt jetzt <a href="../../../ui/doc/spec/06-fehlerbehandlung.md">ERR-38</a>. Zuerst erscheint eine <strong>Snackbar</strong> „Unerwarteter Fehler“ mit „Details“ (höchstens eine je 10 s), erst „Details“ öffnet den Dialog. Der Prototyp setzt das so um.</li><li><a href="spec/06-fehler.html">ERR-001</a> nennt <code>AppException</code> als <code>final class</code> (<code>code</code>, <code>ErrorKind</code>, <code>fields</code>), wie im Prototyp; die UI-Spezifikation (<a href="../../../ui/doc/spec/06-fehlerbehandlung.md">ERR-11</a>) will eine Hierarchie von Untertypen mit <code>messageKey</code>, <code>userAction</code> und <code>severity</code>. Der Prototyp hat eine einzige Klasse mit <code>kind</code>.</li><li>Die UI-Spezifikation (<a href="../../../ui/doc/spec/06-fehlerbehandlung.md">ERR-26</a>) will den Fehlertext aus <strong>einer</strong> Funktion <code>errorMessage(l, e)</code> mit exhaustivem <code>switch</code> beziehen. Der Prototyp übersetzt den Code direkt mit <code>tr(locale, error.code)</code>.</li><li>Das Beispiel unter <a href="spec/06-fehler.html">ERR-005</a> verwendet <code>AppException.validation</code>, das im Prototyp nicht existiert.</li></ul>
+<ul><li>Dieser frühere Widerspruch ist aufgelöst: <a href="spec/06-fehler.html">ERR-020</a> folgt jetzt <a href="ui/spec-07-fehler.html">ERR-38</a>. Zuerst erscheint eine <strong>Snackbar</strong> „Unerwarteter Fehler“ mit „Details“ (höchstens eine je 10 s), erst „Details“ öffnet den Dialog. Der Prototyp setzt das so um.</li><li><a href="spec/06-fehler.html">ERR-001</a> nennt <code>AppException</code> als <code>final class</code> (<code>code</code>, <code>ErrorKind</code>, <code>fields</code>), wie im Prototyp; die UI-Spezifikation (<a href="ui/spec-07-fehler.html">ERR-11</a>) will eine Hierarchie von Untertypen mit <code>messageKey</code>, <code>userAction</code> und <code>severity</code>. Der Prototyp hat eine einzige Klasse mit <code>kind</code>.</li><li>Die UI-Spezifikation (<a href="ui/spec-07-fehler.html">ERR-26</a>) will den Fehlertext aus <strong>einer</strong> Funktion <code>errorMessage(l, e)</code> mit exhaustivem <code>switch</code> beziehen. Der Prototyp übersetzt den Code direkt mit <code>tr(locale, error.code)</code>.</li><li>Das Beispiel unter <a href="spec/06-fehler.html">ERR-005</a> verwendet <code>AppException.validation</code>, das im Prototyp nicht existiert.</li></ul>
 <nav class="pager" aria-label="Seitenfolge"><a class="prev" href="35-navigation.html" rel="prev"><small>Zurück</small><span>35 · Navigation, Deeplinks und Web-Auslieferung</span></a><a class="next" href="45-jobs.html" rel="next"><small>Weiter</small><span>45 · Lauf-Vertrag: ein `run` für jedes Tool</span></a></nav>
   </main>
 </div>

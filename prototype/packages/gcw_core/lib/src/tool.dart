@@ -203,11 +203,15 @@ abstract class CalcTool<M> extends Tool<M> {
 
 /// Encode/Decode-Tool: zwei reine Funktionen. Welche läuft, entscheidet der
 /// Kern anhand des Schlüssels `mode` – das Tool sieht die Richtung nie (T5).
+///
+/// Beide Richtungen haben denselben Lauf-Vertrag wie `CalcTool.run`
+/// (ADR-0044): `FutureOr` und `ctx`. So kann auch nur eine Richtung lange
+/// laufen (z. B. Hash knacken), ohne dass sich die Tool-Art ändert.
 abstract class CodecTool<M> extends Tool<M> {
   const CodecTool();
 
-  Result<ToolOutput> encode(M model);
-  Result<ToolOutput> decode(M model);
+  FutureOr<Result<ToolOutput>> encode(M model, RunContext ctx);
+  FutureOr<Result<ToolOutput>> decode(M model, RunContext ctx);
 }
 
 /// Eintrag in der Registry: ein typgelöschter Adapter um ein Tool.
@@ -334,7 +338,9 @@ final class ToolEntry {
       result = switch (tool) {
         CalcTool<Object?> t => await t.run(model, ctx),
         CodecTool<Object?> t =>
-          valid.mode == 'decode' ? t.decode(model) : t.encode(model),
+          await (valid.mode == 'decode'
+              ? t.decode(model, ctx)
+              : t.encode(model, ctx)),
       };
     } on RunCancelled {
       return;

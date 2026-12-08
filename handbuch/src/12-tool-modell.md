@@ -13,7 +13,7 @@ erklären, warum es keinen eigenen Prüf- und Richtungscode enthält. Das Schrei
 
 ## 1. Die Bausteine auf einen Blick
 
-Alles Wichtige steht in einer Datei, [`gcw_core/lib/src/tool.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/tool.dart)
+Alles Wichtige steht in einer Datei, [`gcw_core/lib/src/tool.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/src/tool.dart)
 (205 Zeilen). Ein Tool-Ordner liefert dazu seine eigenen Dateien:
 
 | Baustein | Wo | Was er enthält | Wird beim App-Start geladen? |
@@ -112,7 +112,7 @@ final class ToolDefinition {
 | `descriptionKey`, `exampleKey`, `tipKey`, `placement` | optional (Zielbild, nicht im Prototyp): Beschreibung und Beispiel in der Listenzeile, Tipp-Karte, Platzierung `catalog` (Standard), `appMenu` oder `linkOnly` | [TOOL-002, TOOL-016](../../spec/02-tool.md), ui:APP-97 |
 
 Ein Beispiel aus dem Prototyp, die Definition von ROT-13
-([`rotation_rot13/definition.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/crypto/rotation_rot13/definition.dart)):
+([`rotation_rot13/definition.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/tools/crypto/rotation_rot13/definition.dart)):
 
 ```dart
 // packages/gcw_core/lib/tools/crypto/rotation_rot13/definition.dart
@@ -223,8 +223,10 @@ abstract class CalcTool<M> extends Tool<M> {
 
 abstract class CodecTool<M> extends Tool<M> {
   const CodecTool();
-  Result<ToolOutput> encode(M model);
-  Result<ToolOutput> decode(M model);
+  // Gleicher Lauf-Vertrag wie CalcTool.run (ADR-0044): auch eine Richtung
+  // allein darf lange laufen, ctx.checkpoint()/progress() stehen bereit.
+  FutureOr<Result<ToolOutput>> encode(M model, RunContext ctx);
+  FutureOr<Result<ToolOutput>> decode(M model, RunContext ctx);
 }
 ```
 
@@ -263,9 +265,9 @@ Result<ToolOutput> run(Map<String, Object?> raw) {
 // RICHTIG: zwei Funktionen, der Kern wählt (packages/gcw_core/lib/tools/crypto/rotation_rot13/run.dart)
 final class Rot13Tool extends CodecTool<Rot13Model> {
   @override
-  Result<ToolOutput> encode(Rot13Model model) => encodeRot13(model);
+  Result<ToolOutput> encode(Rot13Model model, RunContext ctx) => encodeRot13(model);
   @override
-  Result<ToolOutput> decode(Rot13Model model) => decodeRot13(model);
+  Result<ToolOutput> decode(Rot13Model model, RunContext ctx) => decodeRot13(model);
 }
 ```
 
@@ -438,10 +440,10 @@ Die drei Tools unten zeigen jeweils alle Dateien, die für die Art nötig sind. 
 
 ### 8.1 `CodecTool`: ROT-13
 
-Dateien: [`definition.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/crypto/rotation_rot13/definition.dart) (siehe Abschnitt 2),
-[`model.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/crypto/rotation_rot13/model.dart),
-[`codec.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/crypto/rotation_rot13/codec.dart),
-[`run.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/crypto/rotation_rot13/run.dart).
+Dateien: [`definition.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/tools/crypto/rotation_rot13/definition.dart) (siehe Abschnitt 2),
+[`model.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/tools/crypto/rotation_rot13/model.dart),
+[`codec.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/tools/crypto/rotation_rot13/codec.dart),
+[`run.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/tools/crypto/rotation_rot13/run.dart).
 
 ```dart
 // packages/gcw_core/lib/tools/crypto/rotation_rot13/model.dart
@@ -454,7 +456,7 @@ final class Rot13Model {
 
 ```dart
 // packages/gcw_core/lib/tools/crypto/rotation_rot13/codec.dart
-import '../../../src/job.dart';
+import '../../../src/output.dart';
 import '../../../src/result.dart';
 import '../_common/rot13.dart';
 import 'model.dart';
@@ -486,10 +488,10 @@ final class Rot13Tool extends CodecTool<Rot13Model> {
   Rot13Model create(FieldValues values) => Rot13Model(values.text('input'));
 
   @override
-  Result<ToolOutput> encode(Rot13Model model) => encodeRot13(model);
+  Result<ToolOutput> encode(Rot13Model model, RunContext ctx) => encodeRot13(model);
 
   @override
-  Result<ToolOutput> decode(Rot13Model model) => decodeRot13(model);
+  Result<ToolOutput> decode(Rot13Model model, RunContext ctx) => decodeRot13(model);
 }
 
 ToolEntry createEntry() => const ToolEntry(Rot13Tool());
@@ -504,9 +506,9 @@ nimmt den Schlüssel `mode` (`encode` oder `decode`, Standard `encode`) an und `
 
 ### 8.2 `CalcTool`: Division mit Fehlerpfad
 
-Dateien: [`definition.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/math/divide/definition.dart),
-[`model.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/math/divide/model.dart),
-[`run.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/math/divide/run.dart).
+Dateien: [`definition.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/tools/math/divide/definition.dart),
+[`model.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/tools/math/divide/model.dart),
+[`run.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/tools/math/divide/run.dart).
 
 ```dart
 // packages/gcw_core/lib/tools/math/divide/definition.dart
@@ -559,16 +561,16 @@ Der Eintrag `fields: {'field': 'denominator'}` sagt der App, welches Feld sie ma
 !shot[proto](proto-divide-error "Division durch Null: Fehlertext am Feld Denominator und im Ergebnis")
 
 Ein `CalcTool` darf auch asynchron sein: `FlagLookupTool.run` ist `Future<Result<ToolOutput>>` und lädt
-seine Tabelle über `ctx.assets` ([`flag_lookup/run.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/symbols/flag_lookup/run.dart)).
+seine Tabelle über `ctx.assets` ([`flag_lookup/run.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/tools/symbols/flag_lookup/run.dart)).
 Es bleibt ein `CalcTool`, weil es genau ein Ergebnis liefert.
 
 ### 8.3 `CalcTool` mit Fortschritt: Langsamer Zähler
 
 > **Änderung (Review R6):** Der Zähler war ein `JobTool`. Jetzt ist er ein ganz normales `CalcTool`; nur der Körper von `run` unterscheidet sich (`async`, `checkpoint`, `progress`). Das ganze Kapitel zum Lauf: [Kapitel 45](45-jobs.md).
 
-Dateien: [`definition.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/jobs/slow_counter/definition.dart),
-[`model.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/jobs/slow_counter/model.dart),
-[`run.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/jobs/slow_counter/run.dart).
+Dateien: [`definition.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/tools/jobs/slow_counter/definition.dart),
+[`model.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/tools/jobs/slow_counter/model.dart),
+[`run.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/tools/jobs/slow_counter/run.dart).
 
 ```dart
 // packages/gcw_core/lib/tools/jobs/slow_counter/definition.dart

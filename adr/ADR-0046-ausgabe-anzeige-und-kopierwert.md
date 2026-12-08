@@ -23,7 +23,7 @@ Verfeinert: ADR-0020 (`ToolOutput`), ADR-0030 (Server-JSON). Review R6 Punkte 11
 
 ## Kontext
 
-Prototyp heute (`gcw_core/lib/src/job.dart`): `TextOutput(value)`, `NumberOutput(num)`, `TableOutput`, `SectionsOutput`; die App formatiert mit `formatToolOutput` und kopiert den
+Prototyp vor dieser Entscheidung (`gcw_core/lib/src/job.dart`, heute `output.dart`): `TextOutput(value)`, `NumberOutput(num)`, `TableOutput`, `SectionsOutput`; die App formatiert mit `formatToolOutput` und kopiert den
 angezeigten Text. Dadurch kann eine gerundete Anzeige in die Zwischenablage gelangen (Datenverlust). Die UI-Spec kennt Ergebnis-Bausteine mit Kopieren und Teilen, aber nicht die Trennung.
 
 ## Optionen

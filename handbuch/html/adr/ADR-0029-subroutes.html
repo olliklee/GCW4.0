@@ -42,11 +42,11 @@
 <p>Status: Vorschlag   Klasse: C   Datum: 2026-12-01 Betrifft: P3, U1, T1 Ersetzt teilweise: ADR-0005, ADR-0006</p>
 <h2 id="entscheidung">Entscheidung</h2>
 <p>Eine Unterseite (<code>subRoute</code>) ist <strong>keine eigene ToolDefinition</strong>. Sie ist eine View-Variante des Elterntools:</p>
-<details class="code" open><summary><span class="code-lang">Code (dart)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">final class ToolSubRoute {
-  final String segment;      // /tool/&lt;id&gt;/&lt;segment&gt;
-  final String titleKey;
-  final ToolBody&lt;M&gt; body;    // View-Deskriptor, gleiches Modell
-}</code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (dart)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="kd">final</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">ToolSubRoute</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">final</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="n">segment</span><span class="p">;</span><span class="w">      </span><span class="c1">// /tool/&lt;id&gt;/&lt;segment&gt;</span>
+<span class="w">  </span><span class="kd">final</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="n">titleKey</span><span class="p">;</span>
+<span class="w">  </span><span class="kd">final</span><span class="w"> </span><span class="n">ToolBody</span><span class="o">&lt;</span><span class="n">M</span><span class="o">&gt;</span><span class="w"> </span><span class="n">body</span><span class="p">;</span><span class="w">    </span><span class="c1">// View-Deskriptor, gleiches Modell</span>
+<span class="p">}</span></code></pre></div></details>
 <p>Das Elterntool listet <code>subRoutes</code>. Der Router öffnet <code>/tool/&lt;id&gt;/&lt;segment&gt;</code> mit demselben Modell und <code>run</code>; nur der Body wechselt. Der Server nutzt für alle Subroutes das Schema/<code>run</code> des Elterntools (<code>POST /tools/&lt;id&gt;</code>); Subroutes sind kein eigener Server-Endpunkt.</p>
 <h2 id="kontext">Kontext</h2>
 <p>Die UI-Spec verlangt Unterseiten (TL-67: Formelrechner, Zufallslisten, Periodensystem, Multitool- Konfiguration). NAV-002 schloss sie aus. Eine eigene Definition je Unterseite würde Registry, Schema, Server und Tests vervielfachen; die meisten Unterseiten teilen Eingaben und Berechnung.</p>

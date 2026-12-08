@@ -56,77 +56,77 @@
 <h3 id="3-1-der-helfer-runok-und-runerr"><a id="31-der-helfer-runok-und-runerr"></a>3.1 Der Helfer <code>runOk</code> und <code>runErr</code></h3>
 <p>Ein Logiktest soll prüfen, was ein Nutzer oder der Server erlebt, nicht eine interne Funktion. Darum ruft er das Tool über dieselbe Methode auf wie App und Server: <code>ToolEntry.runValues</code>. Diese Methode prüft zuerst die Rohwerte gegen die Feldbeschreibung, baut dann das Modell und führt die Tool-Art aus (<a href="12-tool-modell.html">Kapitel 31</a>). Der Test bekommt dadurch die Feldprüfung geschenkt: Ein Tippfehler im Feldnamen fällt sofort als <code>error_field_unknown</code> auf, statt dass ein Test grün bleibt, der etwas anderes prüft.</p>
 <p>Die Hilfsfunktionen stehen einmal für alle Tests in <code>packages/gcw_core/test/support/run_tool.dart</code>:</p>
-<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/test/support/run_tool.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_core/test/support/run_tool.dart
-/// Führt das Tool aus und liefert das letzte Ereignis.
-Future&lt;RunEvent&gt; runTool(String id, Map&lt;String, Object?&gt; values) async {
-  final entry = toolEntries.firstWhere((e) =&gt; e.id == id);
-  final events = await entry
-      .runValues(values, RunContext(catalogs: catalogs))
-      .toList();
-  return events.last;
-}
+<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/test/support/run_tool.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_core/test/support/run_tool.dart</span>
+<span class="c1">/// Führt das Tool aus und liefert das letzte Ereignis.</span>
+<span class="n">Future</span><span class="o">&lt;</span><span class="n">RunEvent</span><span class="o">&gt;</span><span class="w"> </span><span class="n">runTool</span><span class="p">(</span><span class="kt">String</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">Map</span><span class="o">&lt;</span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="kt">Object</span><span class="o">?&gt;</span><span class="w"> </span><span class="n">values</span><span class="p">)</span><span class="w"> </span><span class="kd">async</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">final</span><span class="w"> </span><span class="n">entry</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">toolEntries</span><span class="p">.</span><span class="n">firstWhere</span><span class="p">((</span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="n">id</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">id</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">final</span><span class="w"> </span><span class="n">events</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kd">await</span><span class="w"> </span><span class="n">entry</span>
+<span class="w">      </span><span class="p">.</span><span class="n">runValues</span><span class="p">(</span><span class="n">values</span><span class="p">,</span><span class="w"> </span><span class="n">RunContext</span><span class="p">(</span><span class="nl">catalogs:</span><span class="w"> </span><span class="n">catalogs</span><span class="p">))</span>
+<span class="w">      </span><span class="p">.</span><span class="n">toList</span><span class="p">();</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">events</span><span class="p">.</span><span class="n">last</span><span class="p">;</span>
+<span class="p">}</span>
 
-/// Erwartet Erfolg und liefert die Ausgabe.
-Future&lt;ToolOutput&gt; runOk(String id, Map&lt;String, Object?&gt; values) async {
-  final event = await runTool(id, values);
-  expect(event, isA&lt;RunDone&gt;(), reason: '$event');
-  return (event as RunDone).output;
-}
+<span class="c1">/// Erwartet Erfolg und liefert die Ausgabe.</span>
+<span class="n">Future</span><span class="o">&lt;</span><span class="n">ToolOutput</span><span class="o">&gt;</span><span class="w"> </span><span class="n">runOk</span><span class="p">(</span><span class="kt">String</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">Map</span><span class="o">&lt;</span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="kt">Object</span><span class="o">?&gt;</span><span class="w"> </span><span class="n">values</span><span class="p">)</span><span class="w"> </span><span class="kd">async</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">final</span><span class="w"> </span><span class="n">event</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kd">await</span><span class="w"> </span><span class="n">runTool</span><span class="p">(</span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">values</span><span class="p">);</span>
+<span class="w">  </span><span class="n">expect</span><span class="p">(</span><span class="n">event</span><span class="p">,</span><span class="w"> </span><span class="n">isA</span><span class="o">&lt;</span><span class="n">RunDone</span><span class="o">&gt;</span><span class="p">(),</span><span class="w"> </span><span class="nl">reason:</span><span class="w"> </span><span class="s1">'</span><span class="si">$</span><span class="n">event</span><span class="s1">'</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span><span class="n">event</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="n">RunDone</span><span class="p">).</span><span class="n">output</span><span class="p">;</span>
+<span class="p">}</span>
 
-/// Erwartet einen erwarteten Fehler und liefert ihn.
-Future&lt;AppException&gt; runErr(String id, Map&lt;String, Object?&gt; values) async {
-  final event = await runTool(id, values);
-  expect(event, isA&lt;RunError&gt;(), reason: '$event');
-  return (event as RunError).error;
-}</code></pre></div></details>
+<span class="c1">/// Erwartet einen erwarteten Fehler und liefert ihn.</span>
+<span class="n">Future</span><span class="o">&lt;</span><span class="n">AppException</span><span class="o">&gt;</span><span class="w"> </span><span class="n">runErr</span><span class="p">(</span><span class="kt">String</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">Map</span><span class="o">&lt;</span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="kt">Object</span><span class="o">?&gt;</span><span class="w"> </span><span class="n">values</span><span class="p">)</span><span class="w"> </span><span class="kd">async</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">final</span><span class="w"> </span><span class="n">event</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kd">await</span><span class="w"> </span><span class="n">runTool</span><span class="p">(</span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">values</span><span class="p">);</span>
+<span class="w">  </span><span class="n">expect</span><span class="p">(</span><span class="n">event</span><span class="p">,</span><span class="w"> </span><span class="n">isA</span><span class="o">&lt;</span><span class="n">RunError</span><span class="o">&gt;</span><span class="p">(),</span><span class="w"> </span><span class="nl">reason:</span><span class="w"> </span><span class="s1">'</span><span class="si">$</span><span class="n">event</span><span class="s1">'</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span><span class="n">event</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="n">RunError</span><span class="p">).</span><span class="n">error</span><span class="p">;</span>
+<span class="p">}</span></code></pre></div></details>
 <p>Zum Lesen: <code>toolEntries</code> ist die generierte Liste aller Tools (<a href="15-generator.html">Kapitel 33</a>). <code>runValues</code> liefert einen <code>Stream&lt;RunEvent&gt;</code>, also eine Folge von Ereignissen. Das Ende ist genau ein Ereignis: <code>RunDone</code> mit der Ausgabe oder <code>RunError</code> mit dem Fehler (<a href="45-jobs.html">Kapitel 45</a>). Darum liest der Helfer <code>events.last</code>. <code>runOk</code> erwartet ein <code>RunDone</code> und gibt die Ausgabe zurück, <code>runErr</code> erwartet ein <code>RunError</code> und gibt die <code>AppException</code> zurück. Der <code>reason</code>-Parameter von <code>expect</code> erscheint in der Fehlermeldung des Tests und zeigt, welches Ereignis stattdessen kam.</p>
 <p>Ein Test sieht damit so aus (aus <code>family_coords_test.dart</code>):</p>
-<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/test/family_coords_test.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_core/test/family_coords_test.dart
-test('Wert nicht in der Folge -&gt; error_value_not_in_sequence', () async {
-  final error = await runErr('number_sequences', {
-    'member': 'primes',
-    'query': 'find',
-    'value': 12,
-  });
-  expect(error.code, 'error_value_not_in_sequence');
-});</code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/test/family_coords_test.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_core/test/family_coords_test.dart</span>
+<span class="n">test</span><span class="p">(</span><span class="s1">'Wert nicht in der Folge -&gt; error_value_not_in_sequence'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="kd">async</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">final</span><span class="w"> </span><span class="n">error</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kd">await</span><span class="w"> </span><span class="n">runErr</span><span class="p">(</span><span class="s1">'number_sequences'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="s1">'member'</span><span class="o">:</span><span class="w"> </span><span class="s1">'primes'</span><span class="p">,</span>
+<span class="w">    </span><span class="s1">'query'</span><span class="o">:</span><span class="w"> </span><span class="s1">'find'</span><span class="p">,</span>
+<span class="w">    </span><span class="s1">'value'</span><span class="o">:</span><span class="w"> </span><span class="m">12</span><span class="p">,</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="w">  </span><span class="n">expect</span><span class="p">(</span><span class="n">error</span><span class="p">.</span><span class="n">code</span><span class="p">,</span><span class="w"> </span><span class="s1">'error_value_not_in_sequence'</span><span class="p">);</span>
+<span class="p">});</span></code></pre></div></details>
 <p>Beachte, was hier <strong>nicht</strong> steht: kein Vergleich mit einem Fehlertext. Ein erwarteter Fehler wird über seinen <code>code</code> geprüft (<a href="spec/08-tests.html">TEST-007</a>). Der Code ist ein stabiler Schlüssel, der Text dagegen hängt von der Sprache ab und ändert sich bei jeder Übersetzungskorrektur. Im UI-Test prüfst du den übersetzten Text am Feld, im Logiktest nur den Code (<a href="spec/08-tests.html">TEST-020</a>: Logiktests kommen ohne Locale aus).</p>
 <p>Ein häufiges Missverständnis: <code>runErr</code> prüft nur <strong>erwartete</strong> Fehler (<code>RunError</code>). Wirft ein Tool unerwartet eine Exception, schlägt der Test mit der Exception selbst fehl, und das ist gewollt, denn eine ungefangene Exception ist ein Programmfehler (<a href="40-fehler.html">Kapitel 42</a>).</p>
 <h3 id="3-2-falltabellen-als-records"><a id="32-falltabellen-als-records"></a>3.2 Falltabellen als Records</h3>
 <p>Viele Tests prüfen dieselbe Funktion mit vielen Eingaben. Dafür schreibt man eine <strong>Falltabelle</strong>: eine Liste, in der jede Zeile Eingabe und erwartetes Ergebnis nebeneinander zeigt. Der Neubau schreibt diese Tabellen mit <strong>Records</strong> (<a href="spec/08-tests.html">TEST-026</a>). Ein Record ist ein kleiner, unveränderlicher Wertverbund mit benannten Feldern (<code>(name: 'x', input: 'y')</code>). Mit einem <code>typedef</code> bekommt er einen Namen:</p>
-<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/test/rot13_test.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_core/test/rot13_test.dart
-typedef Rot13Case = ({String name, String input, String mode, String expected});
+<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/test/rot13_test.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_core/test/rot13_test.dart</span>
+<span class="kd">typedef</span><span class="w"> </span><span class="n">Rot13Case</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">({</span><span class="kt">String</span><span class="w"> </span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="n">input</span><span class="p">,</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="n">mode</span><span class="p">,</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="n">expected</span><span class="p">});</span>
 
-final cases = &lt;Rot13Case&gt;[
-  (name: 'encode: Hello -&gt; Uryyb', input: 'Hello', mode: 'encode', expected: 'Uryyb'),
-  (name: 'decode: Uryyb -&gt; Hello', input: 'Uryyb', mode: 'decode', expected: 'Hello'),
-  (name: 'decode: nop -&gt; abc', input: 'nop', mode: 'decode', expected: 'abc'),
-  (name: 'Sonderzeichen bleiben', input: 'a-b!', mode: 'encode', expected: 'n-o!'),
-];
+<span class="kd">final</span><span class="w"> </span><span class="n">cases</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&lt;</span><span class="n">Rot13Case</span><span class="o">&gt;</span><span class="p">[</span>
+<span class="w">  </span><span class="p">(</span><span class="nl">name:</span><span class="w"> </span><span class="s1">'encode: Hello -&gt; Uryyb'</span><span class="p">,</span><span class="w"> </span><span class="nl">input:</span><span class="w"> </span><span class="s1">'Hello'</span><span class="p">,</span><span class="w"> </span><span class="nl">mode:</span><span class="w"> </span><span class="s1">'encode'</span><span class="p">,</span><span class="w"> </span><span class="nl">expected:</span><span class="w"> </span><span class="s1">'Uryyb'</span><span class="p">),</span>
+<span class="w">  </span><span class="p">(</span><span class="nl">name:</span><span class="w"> </span><span class="s1">'decode: Uryyb -&gt; Hello'</span><span class="p">,</span><span class="w"> </span><span class="nl">input:</span><span class="w"> </span><span class="s1">'Uryyb'</span><span class="p">,</span><span class="w"> </span><span class="nl">mode:</span><span class="w"> </span><span class="s1">'decode'</span><span class="p">,</span><span class="w"> </span><span class="nl">expected:</span><span class="w"> </span><span class="s1">'Hello'</span><span class="p">),</span>
+<span class="w">  </span><span class="p">(</span><span class="nl">name:</span><span class="w"> </span><span class="s1">'decode: nop -&gt; abc'</span><span class="p">,</span><span class="w"> </span><span class="nl">input:</span><span class="w"> </span><span class="s1">'nop'</span><span class="p">,</span><span class="w"> </span><span class="nl">mode:</span><span class="w"> </span><span class="s1">'decode'</span><span class="p">,</span><span class="w"> </span><span class="nl">expected:</span><span class="w"> </span><span class="s1">'abc'</span><span class="p">),</span>
+<span class="w">  </span><span class="p">(</span><span class="nl">name:</span><span class="w"> </span><span class="s1">'Sonderzeichen bleiben'</span><span class="p">,</span><span class="w"> </span><span class="nl">input:</span><span class="w"> </span><span class="s1">'a-b!'</span><span class="p">,</span><span class="w"> </span><span class="nl">mode:</span><span class="w"> </span><span class="s1">'encode'</span><span class="p">,</span><span class="w"> </span><span class="nl">expected:</span><span class="w"> </span><span class="s1">'n-o!'</span><span class="p">),</span>
+<span class="p">];</span>
 
-for (final c in cases) {
-  test(c.name, () async =&gt; expect(await run(c.input, c.mode), c.expected));
-}</code></pre></div></details>
+<span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kd">final</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">cases</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="n">test</span><span class="p">(</span><span class="n">c</span><span class="p">.</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="kd">async</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">expect</span><span class="p">(</span><span class="kd">await</span><span class="w"> </span><span class="n">run</span><span class="p">(</span><span class="n">c</span><span class="p">.</span><span class="n">input</span><span class="p">,</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="n">mode</span><span class="p">),</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="n">expected</span><span class="p">));</span>
+<span class="p">}</span></code></pre></div></details>
 <p>(Der Prototyp bricht die Zeilen für die Formatierung auf mehrere Zeilen um; der Inhalt ist derselbe.)</p>
 <p>Der Vorteil gegenüber dem Bestand zeigt sich an einem Tippfehler. Im Bestand schreibt man <code>{'inpt': 'Hello', 'expected': 'Uryyb'}</code>; der Fehler fällt erst zur Laufzeit auf und sieht dann wie ein Fehler im Tool aus. Bei einem Record meldet schon der Compiler, dass es <code>inpt</code> nicht gibt.</p>
-<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">falsch: untypisierte Tabelle, Tippfehler fällt erst zur Laufzeit auf</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// falsch: untypisierte Tabelle, Tippfehler fällt erst zur Laufzeit auf
-final cases = &lt;Map&lt;String, Object?&gt;&gt;[
-  {'inpt': 'Hello', 'mode': 'encode', 'expected': 'Uryyb'},
-];
+<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">falsch: untypisierte Tabelle, Tippfehler fällt erst zur Laufzeit auf</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// falsch: untypisierte Tabelle, Tippfehler fällt erst zur Laufzeit auf</span>
+<span class="kd">final</span><span class="w"> </span><span class="n">cases</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&lt;</span><span class="n">Map</span><span class="o">&lt;</span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="kt">Object</span><span class="o">?&gt;&gt;</span><span class="p">[</span>
+<span class="w">  </span><span class="p">{</span><span class="s1">'inpt'</span><span class="o">:</span><span class="w"> </span><span class="s1">'Hello'</span><span class="p">,</span><span class="w"> </span><span class="s1">'mode'</span><span class="o">:</span><span class="w"> </span><span class="s1">'encode'</span><span class="p">,</span><span class="w"> </span><span class="s1">'expected'</span><span class="o">:</span><span class="w"> </span><span class="s1">'Uryyb'</span><span class="p">},</span>
+<span class="p">];</span>
 
-// richtig: Record mit Namen, der Compiler prüft Feldnamen und Typen
-final cases = &lt;Rot13Case&gt;[
-  (name: 'encode: Hello -&gt; Uryyb', input: 'Hello', mode: 'encode', expected: 'Uryyb'),
-];</code></pre></div></details>
+<span class="c1">// richtig: Record mit Namen, der Compiler prüft Feldnamen und Typen</span>
+<span class="kd">final</span><span class="w"> </span><span class="n">cases</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&lt;</span><span class="n">Rot13Case</span><span class="o">&gt;</span><span class="p">[</span>
+<span class="w">  </span><span class="p">(</span><span class="nl">name:</span><span class="w"> </span><span class="s1">'encode: Hello -&gt; Uryyb'</span><span class="p">,</span><span class="w"> </span><span class="nl">input:</span><span class="w"> </span><span class="s1">'Hello'</span><span class="p">,</span><span class="w"> </span><span class="nl">mode:</span><span class="w"> </span><span class="s1">'encode'</span><span class="p">,</span><span class="w"> </span><span class="nl">expected:</span><span class="w"> </span><span class="s1">'Uryyb'</span><span class="p">),</span>
+<span class="p">];</span></code></pre></div></details>
 <p>Fünf Regeln gehören zur Falltabelle:</p>
 <div class="table-wrap"><table><thead><tr><th>Regel</th><th>Was sie verlangt</th><th>Warum</th></tr></thead><tbody><tr><td><a href="spec/08-tests.html">TEST-026</a></td><td>Neue oder inhaltlich geänderte Tabellen sind typisiert (Record oder Klasse). Bestehende <code>Map</code>-Tabellen bleiben, bis jemand sie ohnehin anfasst.</td><td>Ein Massenumbau über Hunderte Dateien würde Review-Kapazität verbrennen.</td></tr><tr><td><a href="spec/08-tests.html">TEST-027</a></td><td>Jeder Eintrag ist ein <strong>eigener</strong> <code>test(...)</code>. Eine Schleife <em>innerhalb</em> eines Tests ist unzulässig.</td><td>Bei einem Fehler stoppt sonst der ganze Test, und <code>--plain-name</code> kann einen einzelnen Fall nicht auswählen.</td></tr><tr><td><a href="spec/08-tests.html">TEST-028</a></td><td>Der Testname nennt Fall und Erwartung knapp, zum Beispiel <code>A+B -&gt; 23</code>.</td><td>Die Fehlerliste soll ohne Aufklappen verständlich sein.</td></tr><tr><td><a href="spec/08-tests.html">TEST-029</a></td><td>Widget-Fälle nutzen möglichst <code>testWidgets(..., variant: ValueVariant&lt;T&gt;)</code>.</td><td>Flutter setzt je Variante Baum und Zustand zurück, die Fälle beeinflussen sich nicht.</td></tr><tr><td><a href="spec/08-tests.html">TEST-030</a></td><td>Tabellen über etwa 100 Zeilen liegen als <code>*_cases.dart</code> neben dem Test und enthalten nur Daten.</td><td>Der Test bleibt lesbar, die Daten sind austauschbar (z. B. Bestandsdaten).</td></tr></tbody></table></div>
 <p>Beachte den Unterschied zwischen Schleife außerhalb und innerhalb: <code>for (final c in cases) { test(...) }</code> ist erlaubt, weil jede Runde einen eigenen Test <strong>registriert</strong>. Verboten ist ein einzelnes <code>test(...)</code>, das innen über alle Fälle läuft.</p>
 <p>Die Feldprüfung hat eine eigene Falltabelle, die zeigt, wie man zwei Erwartungen in einem Record trägt (<code>code: null</code> heißt „gültig“):</p>
-<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/test/fields_test.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_core/test/fields_test.dart
-typedef FieldCase = ({String name, FieldKind kind, Object? raw, String? code});
+<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/test/fields_test.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_core/test/fields_test.dart</span>
+<span class="kd">typedef</span><span class="w"> </span><span class="n">FieldCase</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">({</span><span class="kt">String</span><span class="w"> </span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="n">FieldKind</span><span class="w"> </span><span class="n">kind</span><span class="p">,</span><span class="w"> </span><span class="kt">Object</span><span class="o">?</span><span class="w"> </span><span class="n">raw</span><span class="p">,</span><span class="w"> </span><span class="kt">String</span><span class="o">?</span><span class="w"> </span><span class="n">code</span><span class="p">});</span>
 
-(name: 'Integer 1.5', kind: const IntegerFieldKind(), raw: 1.5, code: 'error_field_integer'),
-(name: 'Integer &lt; min', kind: const IntegerFieldKind(min: 0), raw: -1, code: 'error_field_range'),</code></pre></div></details>
+<span class="p">(</span><span class="nl">name:</span><span class="w"> </span><span class="s1">'Integer 1.5'</span><span class="p">,</span><span class="w"> </span><span class="nl">kind:</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">IntegerFieldKind</span><span class="p">(),</span><span class="w"> </span><span class="nl">raw:</span><span class="w"> </span><span class="m">1.5</span><span class="p">,</span><span class="w"> </span><span class="nl">code:</span><span class="w"> </span><span class="s1">'error_field_integer'</span><span class="p">),</span>
+<span class="p">(</span><span class="nl">name:</span><span class="w"> </span><span class="s1">'Integer &lt; min'</span><span class="p">,</span><span class="w"> </span><span class="nl">kind:</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">IntegerFieldKind</span><span class="p">(</span><span class="nl">min:</span><span class="w"> </span><span class="m">0</span><span class="p">),</span><span class="w"> </span><span class="nl">raw:</span><span class="w"> </span><span class="o">-</span><span class="m">1</span><span class="p">,</span><span class="w"> </span><span class="nl">code:</span><span class="w"> </span><span class="s1">'error_field_range'</span><span class="p">),</span></code></pre></div></details>
 <p>Dazu gehören die Tests der Erweiterungspunkte in derselben Datei: Einheiten (<code>100 °C = 212 °F</code>, Faktor plus Offset), Konstanten, Alphabete und die Reihenfolge der Gruppen (<code>order</code>, dann <code>id</code>, <a href="anforderungen.html">T3</a>).</p>
 <h3 id="3-3-tests-die-den-tool-vertrag-belegen"><a id="33-tests-die-den-tool-vertrag-belegen"></a>3.3 Tests, die den Tool-Vertrag belegen</h3>
 <p>Zwei Tests in <code>rot13_test.dart</code> prüfen keine Rechnung, sondern den Vertrag: Das Tool ist ein <code>CodecTool</code> und die Definition erlaubt die Schlüssel <code>input</code> und <code>mode</code> (T5, <a href="12-tool-modell.html">Kapitel 31</a>); ohne <code>mode</code> gilt sichtbar <code>encode</code>. Ein dritter prüft, dass ein Zeitlimit ein typisierter Fehler ist (<code>AppException.limit(kind: LimitKind.time)</code>). <code>base64_test.dart</code> zeigt zusätzlich den Fehlerpfad eines Codecs: Ungültige Eingabe beim Dekodieren liefert <code>error_base64_invalid</code> und wirft nicht.</p>
@@ -138,122 +138,122 @@ typedef FieldCase = ({String name, FieldKind kind, Object? raw, String? code});
 <p>Warum sucht man bevorzugt über <code>Key</code>? Ein Text ändert sich mit der Sprache und mit jeder Umformulierung, ein Schlüssel wie <code>field:input</code> bleibt. Die Konvention des Prototyps: Jedes Eingabefeld hat den Schlüssel <code>field:&lt;id&gt;</code>, der Knopf „Berechnen“ heißt <code>run</code>, „Abbrechen“ heißt <code>cancel</code>, der Stern <code>favorite</code>. Du kannst die Konvention in <code>packages/gcw_app/lib/src/fields/field_renderer.dart</code> nachlesen.</p>
 <h3 id="4-2-der-harnisch-pumptool-und-pumpapp"><a id="42-der-harnisch-pumptool-und-pumpapp"></a>4.2 Der Harnisch <code>pumpTool</code> und <code>pumpApp</code></h3>
 <p>Ein Harnisch (englisch <em>harness</em>) ist eine Hilfsdatei, die den immer gleichen Aufbau für alle Tests enthält. Der Neubau hat genau einen, <code>packages/gcw_app/test/support/pump.dart</code>. Die Regel lautet: UI-Tests eines Tools nutzen <code>pumpTool</code>, Tests des Rahmens nutzen <code>pumpApp</code>, und ein eigenes <code>MaterialApp</code>-Setup im Test ist unzulässig (<a href="spec/08-tests.html">TEST-005</a>).</p>
-<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_app/test/support/pump.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_app/test/support/pump.dart
-/// Startet die ganze App.
-Future&lt;AppServices&gt; pumpApp(
-  WidgetTester tester, {
-  Size size = const Size(500, 1500),
-  AppServices? services,
-}) async {
-  setSurface(tester, size);
-  final used = services ?? inMemoryServices();
-  await tester.pumpWidget(PrototypeApp(services: used));
-  await tester.pumpAndSettle();
-  return used;
-}
+<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_app/test/support/pump.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_app/test/support/pump.dart</span>
+<span class="c1">/// Startet die ganze App.</span>
+<span class="n">Future</span><span class="o">&lt;</span><span class="n">AppServices</span><span class="o">&gt;</span><span class="w"> </span><span class="n">pumpApp</span><span class="p">(</span>
+<span class="w">  </span><span class="n">WidgetTester</span><span class="w"> </span><span class="n">tester</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="n">Size</span><span class="w"> </span><span class="n">size</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">Size</span><span class="p">(</span><span class="m">500</span><span class="p">,</span><span class="w"> </span><span class="m">1500</span><span class="p">),</span>
+<span class="w">  </span><span class="n">AppServices</span><span class="o">?</span><span class="w"> </span><span class="n">services</span><span class="p">,</span>
+<span class="p">})</span><span class="w"> </span><span class="kd">async</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="n">setSurface</span><span class="p">(</span><span class="n">tester</span><span class="p">,</span><span class="w"> </span><span class="n">size</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">final</span><span class="w"> </span><span class="n">used</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">services</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="n">inMemoryServices</span><span class="p">();</span>
+<span class="w">  </span><span class="kd">await</span><span class="w"> </span><span class="n">tester</span><span class="p">.</span><span class="n">pumpWidget</span><span class="p">(</span><span class="n">PrototypeApp</span><span class="p">(</span><span class="nl">services:</span><span class="w"> </span><span class="n">used</span><span class="p">));</span>
+<span class="w">  </span><span class="kd">await</span><span class="w"> </span><span class="n">tester</span><span class="p">.</span><span class="n">pumpAndSettle</span><span class="p">();</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">used</span><span class="p">;</span>
+<span class="p">}</span>
 
-/// Zeigt genau eine Tool-Seite, wie der Rahmen sie zeigen würde.
-Future&lt;void&gt; pumpTool(
-  WidgetTester tester,
-  String id, {
-  Map&lt;String, Object?&gt; values = const {},
-  AppServices? services,
-  String locale = 'en',
-}) async {
-  setSurface(tester, const Size(500, 1400));
-  final used = services ?? inMemoryServices();
-  final entry = await used.loadTool(id);
-  await tester.pumpWidget(
-    AppScope(
-      locale: locale,
-      themeMode: ThemeMode.light,
-      fontLevel: FontSizeLevel.medium,
-      onLocaleChanged: (_) {},
-      onThemeToggled: () {},
-      onFontLevelChanged: (_) {},
-      child: MaterialApp(
-        home: Scaffold(
-          body: ToolPage(entry: entry, services: used, initialValues: values),
-        ),
-      ),
-    ),
-  );
-  await tester.pumpAndSettle();
-}</code></pre></div></details>
+<span class="c1">/// Zeigt genau eine Tool-Seite, wie der Rahmen sie zeigen würde.</span>
+<span class="n">Future</span><span class="o">&lt;</span><span class="kt">void</span><span class="o">&gt;</span><span class="w"> </span><span class="n">pumpTool</span><span class="p">(</span>
+<span class="w">  </span><span class="n">WidgetTester</span><span class="w"> </span><span class="n">tester</span><span class="p">,</span>
+<span class="w">  </span><span class="kt">String</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="n">Map</span><span class="o">&lt;</span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="kt">Object</span><span class="o">?&gt;</span><span class="w"> </span><span class="n">values</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="p">{},</span>
+<span class="w">  </span><span class="n">AppServices</span><span class="o">?</span><span class="w"> </span><span class="n">services</span><span class="p">,</span>
+<span class="w">  </span><span class="kt">String</span><span class="w"> </span><span class="n">locale</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'en'</span><span class="p">,</span>
+<span class="p">})</span><span class="w"> </span><span class="kd">async</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="n">setSurface</span><span class="p">(</span><span class="n">tester</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">Size</span><span class="p">(</span><span class="m">500</span><span class="p">,</span><span class="w"> </span><span class="m">1400</span><span class="p">));</span>
+<span class="w">  </span><span class="kd">final</span><span class="w"> </span><span class="n">used</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">services</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="n">inMemoryServices</span><span class="p">();</span>
+<span class="w">  </span><span class="kd">final</span><span class="w"> </span><span class="n">entry</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kd">await</span><span class="w"> </span><span class="n">used</span><span class="p">.</span><span class="n">loadTool</span><span class="p">(</span><span class="n">id</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">await</span><span class="w"> </span><span class="n">tester</span><span class="p">.</span><span class="n">pumpWidget</span><span class="p">(</span>
+<span class="w">    </span><span class="n">AppScope</span><span class="p">(</span>
+<span class="w">      </span><span class="nl">locale:</span><span class="w"> </span><span class="n">locale</span><span class="p">,</span>
+<span class="w">      </span><span class="nl">themeMode:</span><span class="w"> </span><span class="n">ThemeMode</span><span class="p">.</span><span class="n">light</span><span class="p">,</span>
+<span class="w">      </span><span class="nl">fontLevel:</span><span class="w"> </span><span class="n">FontSizeLevel</span><span class="p">.</span><span class="n">medium</span><span class="p">,</span>
+<span class="w">      </span><span class="nl">onLocaleChanged:</span><span class="w"> </span><span class="p">(</span><span class="n">_</span><span class="p">)</span><span class="w"> </span><span class="p">{},</span>
+<span class="w">      </span><span class="nl">onThemeToggled:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">{},</span>
+<span class="w">      </span><span class="nl">onFontLevelChanged:</span><span class="w"> </span><span class="p">(</span><span class="n">_</span><span class="p">)</span><span class="w"> </span><span class="p">{},</span>
+<span class="w">      </span><span class="nl">child:</span><span class="w"> </span><span class="n">MaterialApp</span><span class="p">(</span>
+<span class="w">        </span><span class="nl">home:</span><span class="w"> </span><span class="n">Scaffold</span><span class="p">(</span>
+<span class="w">          </span><span class="nl">body:</span><span class="w"> </span><span class="n">ToolPage</span><span class="p">(</span><span class="nl">entry:</span><span class="w"> </span><span class="n">entry</span><span class="p">,</span><span class="w"> </span><span class="nl">services:</span><span class="w"> </span><span class="n">used</span><span class="p">,</span><span class="w"> </span><span class="nl">initialValues:</span><span class="w"> </span><span class="n">values</span><span class="p">),</span>
+<span class="w">        </span><span class="p">),</span>
+<span class="w">      </span><span class="p">),</span>
+<span class="w">    </span><span class="p">),</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="w">  </span><span class="kd">await</span><span class="w"> </span><span class="n">tester</span><span class="p">.</span><span class="n">pumpAndSettle</span><span class="p">();</span>
+<span class="p">}</span></code></pre></div></details>
 <p>Der Parameter <code>values</code> setzt Startwerte, so als hätte die Nutzerin sie schon eingegeben (oder als käme ein Deeplink mit Eingaben, <a href="35-navigation.html">Kapitel 41</a>). Bei einer Familie wie den Zahlenfolgen gibst du damit das Mitglied vor (<code>values: {'member': 'fibonacci'}</code>). Die Textsprache ist Englisch (<a href="spec/08-tests.html">TEST-020</a>), damit Tests auf jedem Rechner dieselben Texte sehen.</p>
 <p>Beide Wege bauen ihre Dienste mit <code>inMemoryServices()</code> aus <code>test/support/test_services.dart</code>. Das ist die Test-Variante der <strong>Composition Root</strong>, der einen Stelle, an der die App ihre Dienste zusammensteckt (<a href="10-architektur.html">Kapitel 30</a>). Im Test sind die Dienste durch Fälschungen ersetzt:</p>
-<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_app/test/support/test_services.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_app/test/support/test_services.dart
-AppServices inMemoryServices({
-  Clock? now,
-  IdGenerator? newId,
-  AssetSource? assets,
-  KeyValueStore? storage,
-}) {
-  final store = storage ?? InMemoryKeyValueStore();
-  var counter = 0;
-  return AppServices(
-    history: HistoryStore(store),
-    usage: UsageStore(store),
-    storage: store,
-    assets: assets ?? const InMemoryAssetSource(),
-    now: now ?? () =&gt; DateTime(2026, 1, 1),
-    newId: newId ?? () =&gt; 'id-${++counter}',
-    tools: toolDefinitions,
-    loadTool: (id) async =&gt; toolEntries.firstWhere(
-      (entry) =&gt; entry.id == id,
-      orElse: () =&gt; throw UnknownToolException(id),
-    ),
-  );
-}</code></pre></div></details>
+<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_app/test/support/test_services.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_app/test/support/test_services.dart</span>
+<span class="n">AppServices</span><span class="w"> </span><span class="n">inMemoryServices</span><span class="p">({</span>
+<span class="w">  </span><span class="n">Clock</span><span class="o">?</span><span class="w"> </span><span class="n">now</span><span class="p">,</span>
+<span class="w">  </span><span class="n">IdGenerator</span><span class="o">?</span><span class="w"> </span><span class="n">newId</span><span class="p">,</span>
+<span class="w">  </span><span class="n">AssetSource</span><span class="o">?</span><span class="w"> </span><span class="n">assets</span><span class="p">,</span>
+<span class="w">  </span><span class="n">KeyValueStore</span><span class="o">?</span><span class="w"> </span><span class="n">storage</span><span class="p">,</span>
+<span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">final</span><span class="w"> </span><span class="n">store</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">storage</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="n">InMemoryKeyValueStore</span><span class="p">();</span>
+<span class="w">  </span><span class="kd">var</span><span class="w"> </span><span class="n">counter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span><span class="p">;</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">AppServices</span><span class="p">(</span>
+<span class="w">    </span><span class="nl">history:</span><span class="w"> </span><span class="n">HistoryStore</span><span class="p">(</span><span class="n">store</span><span class="p">),</span>
+<span class="w">    </span><span class="nl">usage:</span><span class="w"> </span><span class="n">UsageStore</span><span class="p">(</span><span class="n">store</span><span class="p">),</span>
+<span class="w">    </span><span class="nl">storage:</span><span class="w"> </span><span class="n">store</span><span class="p">,</span>
+<span class="w">    </span><span class="nl">assets:</span><span class="w"> </span><span class="n">assets</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">InMemoryAssetSource</span><span class="p">(),</span>
+<span class="w">    </span><span class="nl">now:</span><span class="w"> </span><span class="n">now</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">DateTime</span><span class="p">(</span><span class="m">2026</span><span class="p">,</span><span class="w"> </span><span class="m">1</span><span class="p">,</span><span class="w"> </span><span class="m">1</span><span class="p">),</span>
+<span class="w">    </span><span class="nl">newId:</span><span class="w"> </span><span class="n">newId</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="s1">'id-</span><span class="si">${</span><span class="o">++</span><span class="n">counter</span><span class="si">}</span><span class="s1">'</span><span class="p">,</span>
+<span class="w">    </span><span class="nl">tools:</span><span class="w"> </span><span class="n">toolDefinitions</span><span class="p">,</span>
+<span class="w">    </span><span class="nl">loadTool:</span><span class="w"> </span><span class="p">(</span><span class="n">id</span><span class="p">)</span><span class="w"> </span><span class="kd">async</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">toolEntries</span><span class="p">.</span><span class="n">firstWhere</span><span class="p">(</span>
+<span class="w">      </span><span class="p">(</span><span class="n">entry</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">entry</span><span class="p">.</span><span class="n">id</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">id</span><span class="p">,</span>
+<span class="w">      </span><span class="nl">orElse:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="n">UnknownToolException</span><span class="p">(</span><span class="n">id</span><span class="p">),</span>
+<span class="w">    </span><span class="p">),</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span></code></pre></div></details>
 <p>Drei Dinge machen den Test deterministisch, also bei jedem Lauf gleich: ein Speicher im Arbeitsspeicher statt <code>SharedPreferences</code>, eine feste Uhr (1. Januar 2026) und fortlaufende IDs (<code>id-1</code>, <code>id-2</code>, …). Dass diese Datei in <code>test/</code> liegt und nicht in <code>lib/</code>, hat einen Grund, den der Kommentar im Code nennt: Die Produktions-App soll die sofort geladene Registry <code>toolEntries</code> nicht referenzieren, sonst würde sie alle Tools beim Start laden und das Lazy Loading im Web (<a href="35-navigation.html">Kapitel 41</a>) wäre wirkungslos.</p>
 <figure class="diagram"><a class="zoom" href="diagrams/60-tests-2.svg" data-caption="Ablauf von pumpTool. Der Test baut die Dienste im Speicher, lädt den Tool-Eintrag und zeigt nur die Tool-Seite."><img src="diagrams/60-tests-2.svg" alt="Ablauf von pumpTool. Der Test baut die Dienste im Speicher, lädt den Tool-Eintrag und zeigt nur die Tool-Seite."></a><figcaption>Ablauf von pumpTool. Der Test baut die Dienste im Speicher, lädt den Tool-Eintrag und zeigt nur die Tool-Seite.</figcaption></figure>
 <h3 id="4-3-die-kurzhelfer-enter-run-choose"><a id="43-die-kurzhelfer-enter-run-choose"></a>4.3 Die Kurzhelfer <code>enter</code>, <code>run</code>, <code>choose</code></h3>
 <p>Drei kleine Funktionen in <code>pump.dart</code> bedienen die Seite wie ein Mensch. Sie kapseln die Schlüsselkonvention, damit der Test lesbar bleibt:</p>
-<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_app/test/support/pump.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_app/test/support/pump.dart
-/// Text in ein Feld schreiben (Schlüssel `field:&lt;id&gt;`).
-Future&lt;void&gt; enter(WidgetTester tester, String fieldId, String text) =&gt;
-    tester.enterText(find.byKey(ValueKey('field:$fieldId')), text);
+<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_app/test/support/pump.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_app/test/support/pump.dart</span>
+<span class="c1">/// Text in ein Feld schreiben (Schlüssel `field:&lt;id&gt;`).</span>
+<span class="n">Future</span><span class="o">&lt;</span><span class="kt">void</span><span class="o">&gt;</span><span class="w"> </span><span class="n">enter</span><span class="p">(</span><span class="n">WidgetTester</span><span class="w"> </span><span class="n">tester</span><span class="p">,</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="n">fieldId</span><span class="p">,</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="n">text</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span>
+<span class="w">    </span><span class="n">tester</span><span class="p">.</span><span class="n">enterText</span><span class="p">(</span><span class="n">find</span><span class="p">.</span><span class="n">byKey</span><span class="p">(</span><span class="n">ValueKey</span><span class="p">(</span><span class="s1">'field:</span><span class="si">$</span><span class="n">fieldId</span><span class="s1">'</span><span class="p">)),</span><span class="w"> </span><span class="n">text</span><span class="p">);</span>
 
-/// „Berechnen“ drücken und warten, bis alles fertig ist.
-Future&lt;void&gt; run(WidgetTester tester) async {
-  await tester.tap(find.byKey(const ValueKey('run')));
-  await tester.pumpAndSettle();
-}
+<span class="c1">/// „Berechnen“ drücken und warten, bis alles fertig ist.</span>
+<span class="n">Future</span><span class="o">&lt;</span><span class="kt">void</span><span class="o">&gt;</span><span class="w"> </span><span class="n">run</span><span class="p">(</span><span class="n">WidgetTester</span><span class="w"> </span><span class="n">tester</span><span class="p">)</span><span class="w"> </span><span class="kd">async</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">await</span><span class="w"> </span><span class="n">tester</span><span class="p">.</span><span class="n">tap</span><span class="p">(</span><span class="n">find</span><span class="p">.</span><span class="n">byKey</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">ValueKey</span><span class="p">(</span><span class="s1">'run'</span><span class="p">)));</span>
+<span class="w">  </span><span class="kd">await</span><span class="w"> </span><span class="n">tester</span><span class="p">.</span><span class="n">pumpAndSettle</span><span class="p">();</span>
+<span class="p">}</span>
 
-/// Eine Auswahl in einem Dropdown-Feld treffen (Beschriftung der Option).
-Future&lt;void&gt; choose(WidgetTester tester, String fieldId, String label) async { /* ... */ }</code></pre></div></details>
+<span class="c1">/// Eine Auswahl in einem Dropdown-Feld treffen (Beschriftung der Option).</span>
+<span class="n">Future</span><span class="o">&lt;</span><span class="kt">void</span><span class="o">&gt;</span><span class="w"> </span><span class="n">choose</span><span class="p">(</span><span class="n">WidgetTester</span><span class="w"> </span><span class="n">tester</span><span class="p">,</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="n">fieldId</span><span class="p">,</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="n">label</span><span class="p">)</span><span class="w"> </span><span class="kd">async</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="cm">/* ... */</span><span class="w"> </span><span class="p">}</span></code></pre></div></details>
 <p><code>enter</code> schreibt Text in das Feld mit der ID <code>fieldId</code>. <code>run</code> tippt den Knopf mit dem Schlüssel <code>run</code> und wartet dann. <code>choose</code> öffnet ein Auswahlfeld (Dropdown) und tippt die Option mit der angegebenen Beschriftung, zum Beispiel <code>choose(tester, 'category', 'Temperature')</code>.</p>
 <h3 id="4-4-der-generische-test-ein-neues-tool-ist-ohne-testcode-abgedeckt"><a id="44-der-generische-test-ein-neues-tool-ist-ohne-testcode-abgedeckt"></a>4.4 Der generische Test: ein neues Tool ist ohne Testcode abgedeckt</h3>
 <p>Der wichtigste UI-Test des Neubaus steht am Anfang von <code>field_renderer_test.dart</code> und hat keine einzige tool-spezifische Zeile (<a href="spec/08-tests.html">TEST-006</a>). Er geht durch <strong>alle</strong> Tools der Registry, öffnet jedes mit <code>pumpTool</code> und sucht für jedes Feld sein Widget:</p>
-<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_app/test/field_renderer_test.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_app/test/field_renderer_test.dart
-group('jedes Tool rendert jedes Feld', () {
-  for (final entry in toolEntries) {
-    testWidgets(entry.id, (tester) async {
-      final body = entry.definition.body;
-      await pumpTool(
-        tester,
-        entry.id,
-        // Familien: gleich das erste Mitglied öffnen, damit Felder sichtbar sind.
-        values: {if (body is FamilyBody) memberKey: body.members.first.id},
-      );
-      expect(tester.takeException(), isNull);
-      for (final field in body.fields) {
-        final key = field.kind is CoordinateFieldKind
-            ? 'field:format'
-            : 'field:${field.id}';
-        expect(
-          find.byWidgetPredicate(
-            (w) =&gt;
-                w.key is ValueKey&lt;String&gt; &amp;&amp;
-                (w.key! as ValueKey&lt;String&gt;).value.startsWith(key),
-          ),
-          findsWidgets,
-          reason: '${entry.id}: ${field.id}',
-        );
-      }
-    });
-  }
-});</code></pre></div></details>
+<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_app/test/field_renderer_test.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_app/test/field_renderer_test.dart</span>
+<span class="n">group</span><span class="p">(</span><span class="s1">'jedes Tool rendert jedes Feld'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kd">final</span><span class="w"> </span><span class="n">entry</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">toolEntries</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">testWidgets</span><span class="p">(</span><span class="n">entry</span><span class="p">.</span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="n">tester</span><span class="p">)</span><span class="w"> </span><span class="kd">async</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="kd">final</span><span class="w"> </span><span class="n">body</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">entry</span><span class="p">.</span><span class="n">definition</span><span class="p">.</span><span class="n">body</span><span class="p">;</span>
+<span class="w">      </span><span class="kd">await</span><span class="w"> </span><span class="n">pumpTool</span><span class="p">(</span>
+<span class="w">        </span><span class="n">tester</span><span class="p">,</span>
+<span class="w">        </span><span class="n">entry</span><span class="p">.</span><span class="n">id</span><span class="p">,</span>
+<span class="w">        </span><span class="c1">// Familien: gleich das erste Mitglied öffnen, damit Felder sichtbar sind.</span>
+<span class="w">        </span><span class="nl">values:</span><span class="w"> </span><span class="p">{</span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">body</span><span class="w"> </span><span class="k">is</span><span class="w"> </span><span class="n">FamilyBody</span><span class="p">)</span><span class="w"> </span><span class="nl">memberKey:</span><span class="w"> </span><span class="n">body</span><span class="p">.</span><span class="n">members</span><span class="p">.</span><span class="n">first</span><span class="p">.</span><span class="n">id</span><span class="p">},</span>
+<span class="w">      </span><span class="p">);</span>
+<span class="w">      </span><span class="n">expect</span><span class="p">(</span><span class="n">tester</span><span class="p">.</span><span class="n">takeException</span><span class="p">(),</span><span class="w"> </span><span class="n">isNull</span><span class="p">);</span>
+<span class="w">      </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kd">final</span><span class="w"> </span><span class="n">field</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">body</span><span class="p">.</span><span class="n">fields</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">final</span><span class="w"> </span><span class="n">key</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">field</span><span class="p">.</span><span class="n">kind</span><span class="w"> </span><span class="k">is</span><span class="w"> </span><span class="n">CoordinateFieldKind</span>
+<span class="w">            </span><span class="o">?</span><span class="w"> </span><span class="s1">'field:format'</span>
+<span class="w">            </span><span class="o">:</span><span class="w"> </span><span class="s1">'field:</span><span class="si">${</span><span class="n">field</span><span class="p">.</span><span class="n">id</span><span class="si">}</span><span class="s1">'</span><span class="p">;</span>
+<span class="w">        </span><span class="n">expect</span><span class="p">(</span>
+<span class="w">          </span><span class="n">find</span><span class="p">.</span><span class="n">byWidgetPredicate</span><span class="p">(</span>
+<span class="w">            </span><span class="p">(</span><span class="n">w</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span>
+<span class="w">                </span><span class="n">w</span><span class="p">.</span><span class="n">key</span><span class="w"> </span><span class="k">is</span><span class="w"> </span><span class="n">ValueKey</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&amp;&amp;</span>
+<span class="w">                </span><span class="p">(</span><span class="n">w</span><span class="p">.</span><span class="n">key</span><span class="o">!</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="n">ValueKey</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;</span><span class="p">).</span><span class="n">value</span><span class="p">.</span><span class="n">startsWith</span><span class="p">(</span><span class="n">key</span><span class="p">),</span>
+<span class="w">          </span><span class="p">),</span>
+<span class="w">          </span><span class="n">findsWidgets</span><span class="p">,</span>
+<span class="w">          </span><span class="nl">reason:</span><span class="w"> </span><span class="s1">'</span><span class="si">${</span><span class="n">entry</span><span class="p">.</span><span class="n">id</span><span class="si">}</span><span class="s1">: </span><span class="si">${</span><span class="n">field</span><span class="p">.</span><span class="n">id</span><span class="si">}</span><span class="s1">'</span><span class="p">,</span>
+<span class="w">        </span><span class="p">);</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">});</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">});</span></code></pre></div></details>
 <p>Die Schleife läuft über <code>toolEntries</code>. Fügst du einen neuen Tool-Ordner hinzu und läufst den Generator (<a href="15-generator.html">Kapitel 33</a>), erscheint das Tool in dieser Liste, und der Test prüft es automatisch mit. Dasselbe gilt für ein Flutter-Update: Zerstört es ein zentrales Widget, etwa den <code>SegmentedButton</code> für Auswahlfelder, werden alle Tools rot, die ihn nutzen. Das ist die Absicherung, die der Bestand nicht hat (<a href="anforderungen.html">Q2</a>). <code>tester.takeException()</code> liefert eine Exception, die während des Zeichnens aufgetreten ist, und muss <code>null</code> sein.</p>
 <p>Warum <code>startsWith</code> statt Gleichheit? Dropdown-Felder tragen ihren aktuellen Wert im Schlüssel (<code>field:category.length</code>), damit Flutter das Feld neu aufbaut, wenn das Formular den Wert von außen ändert. Das Koordinatenfeld hat statt <code>field:&lt;id&gt;</code> die Teilschlüssel <code>field:format</code> und <code>field:&lt;id&gt;.latDeg</code> (siehe <a href="80-spezial.html">Kapitel 23</a>).</p>
 <h3 id="4-5-fachliche-ui-tests-je-tool"><a id="45-fachliche-ui-tests-je-tool"></a>4.5 Fachliche UI-Tests je Tool</h3>
@@ -265,14 +265,14 @@ group('jedes Tool rendert jedes Feld', () {
 <p><code>tool_form_test.dart</code> prüft die Klasse <code>ToolForm</code> direkt, ohne einen einzigen Widget-Aufbau. <code>ToolForm</code> entscheidet, welche Rohwerte der Kern bekommt. Ein Fehler dort würde in der App wie ein Fehler im Tool aussehen, deshalb hat die Klasse eigene Tests: Startwerte der Definition sind sichtbar gesetzt, ein Kategoriewechsel setzt abhängige Einheiten zurück, ein Komma wird zum Dezimalpunkt (<code>1,5</code> wird <code>1.5</code>), Unsinn (<code>abc</code>) bleibt als Text für den Kern und führt dort zu <code>error_field_type</code>, ein Codec sendet <code>mode</code> und ein anderes Tool nicht (<a href="spec/02-tool.html">TOOL-041</a>), und das Standard-Koordinatenformat aus den Einstellungen gilt beim Öffnen. Faustregel: Alles, was man ohne Flutter prüfen kann, prüft man ohne Flutter, denn der Test ist schneller und zeigt den Fehler genauer.</p>
 <h3 id="4-7-rahmen-tests-mit-pumpapp"><a id="47-rahmen-tests-mit-pumpapp"></a>4.7 Rahmen-Tests mit <code>pumpApp</code></h3>
 <p><code>app_test.dart</code> startet die ganze App und prüft das Zusammenspiel: fünf Navigationsziele auf dem Handy und die ausgeblendete Leiste im Tool, Gruppen in fester Reihenfolge, Öffnen ohne Tab und Kopie als Tab (die Kopie liegt hinter dem Original, die Seite bleibt stehen), Tabs wechseln und schließen, Neustart (Startseite, Tab ist da), Favorit setzen, Standard-Koordinatenformat, Verlauf, Sprache, Theme und Schriftgröße, die Seitenleiste auf breiten Fenstern und den globalen Fehlerhinweis mit Dialog. Den Neustart simuliert der Test, indem er den Widget-Baum durch ein leeres Widget ersetzt und die App mit <strong>denselben</strong> Diensten neu baut:</p>
-<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_app/test/app_test.dart (Ausschnitt aus 'Tab überlebt einen Neustart')</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_app/test/app_test.dart (Ausschnitt aus 'Tab überlebt einen Neustart')
-await tester.pumpWidget(const SizedBox());
-await tester.pumpWidget(PrototypeApp(services: services));
-await tester.pumpAndSettle();
-// ui:ST-113: Startseite, der Tab ist geladen (Zähler 1); danach über „Tabs“ öffnen
-expect(find.byType(NavigationBar), findsOneWidget);
-// … Tabs-Sheet, Tab antippen
-expect(find.text('Hello'), findsOneWidget);</code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_app/test/app_test.dart (Ausschnitt aus 'Tab überlebt einen Neustart')</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_app/test/app_test.dart (Ausschnitt aus 'Tab überlebt einen Neustart')</span>
+<span class="kd">await</span><span class="w"> </span><span class="n">tester</span><span class="p">.</span><span class="n">pumpWidget</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">SizedBox</span><span class="p">());</span>
+<span class="kd">await</span><span class="w"> </span><span class="n">tester</span><span class="p">.</span><span class="n">pumpWidget</span><span class="p">(</span><span class="n">PrototypeApp</span><span class="p">(</span><span class="nl">services:</span><span class="w"> </span><span class="n">services</span><span class="p">));</span>
+<span class="kd">await</span><span class="w"> </span><span class="n">tester</span><span class="p">.</span><span class="n">pumpAndSettle</span><span class="p">();</span>
+<span class="c1">// ui:ST-113: Startseite, der Tab ist geladen (Zähler 1); danach über „Tabs“ öffnen</span>
+<span class="n">expect</span><span class="p">(</span><span class="n">find</span><span class="p">.</span><span class="n">byType</span><span class="p">(</span><span class="n">NavigationBar</span><span class="p">),</span><span class="w"> </span><span class="n">findsOneWidget</span><span class="p">);</span>
+<span class="c1">// … Tabs-Sheet, Tab antippen</span>
+<span class="n">expect</span><span class="p">(</span><span class="n">find</span><span class="p">.</span><span class="n">text</span><span class="p">(</span><span class="s1">'Hello'</span><span class="p">),</span><span class="w"> </span><span class="n">findsOneWidget</span><span class="p">);</span></code></pre></div></details>
 <p>Das ist Szenario 7 der Abnahme (Zustand nach App-Neustart, <a href="30-zustand.html">Kapitel 40</a>). <code>tabs_controller_test.dart</code> prüft den <code>TabsController</code> ohne Widgets (auch Neustart ohne angezeigten Tab, verworfene Vorschau), und <code>tabs_close_regression_test.dart</code> ist ein <strong>Regressionstest</strong>: Er hält einen echten Fehler fest (ein geschlossener Tab überschrieb den Nachbarn, <a href="spec/03-zustand.html">STATE-033</a>), damit er nie wiederkommt. Wenn du einen Fehler findest, schreibe zuerst einen Test, der ihn zeigt, und behebe ihn dann.</p>
 <h2 id="5-architektur-konsistenz-abdeckungs-und-fehlertests"><a id="5-architektur--konsistenz--abdeckungs--und-fehlertests"></a>5. Architektur-, Konsistenz-, Abdeckungs- und Fehlertests</h2>
 <p>Diese Tests prüfen keine Rechnung. Sie prüfen, dass der Code die Regeln der Spezifikation einhält. Sie lesen Quelltexte oder generierte Listen und vergleichen sie mit der Erwartung. Das ist grob, aber billig und zuverlässig, und es ersetzt Review-Aufmerksamkeit, die ein kleines Team nicht hat.</p>
@@ -281,12 +281,12 @@ expect(find.text('Hello'), findsOneWidget);</code></pre></div></details>
 <p><code>packages/gcw_core/test/architecture_test.dart</code> hat drei Tests. Der erste liest jede Dart-Datei unter <code>lib/</code> des Kerns und verlangt, dass sie weder <code>package:flutter</code>, <code>package:material_ui</code>, <code>dart:ui</code>, <code>package:gcw_app</code>, <code>package:gcw_server</code> noch <code>dart:io</code> importiert (<a href="spec/18-architekturqualitaet.html">ARCH-001, ARCH-002</a>). Das ist die <strong>Abhängigkeitsregel</strong> der Clean Architecture als Test (<a href="10-architektur.html">Kapitel 30</a>): Der Kern kennt weder Oberfläche noch Server, darum läuft er im Server und in Tests ohne Flutter. Vor der Prüfung entfernt die Funktion <code>stripComments</code> die Kommentare, damit ein im Kommentar erwähnter Import nicht als Verstoß zählt.</p>
 <p>Der zweite Test verbietet, dass ein Tool ein anderes Tool importiert. Gemeinsamer Code gehört nach <code>_common</code>. Der dritte hält <code>definition.dart</code> logikfrei: Die Datei darf nur <code>dart:</code>, <code>src/tool.dart</code>, <code>src/fields.dart</code>, <code>members_data.dart</code> und die generierten Daten-Register importieren (<a href="spec/02-tool.html">TOOL-002</a>). Der Grund: Die App lädt beim Start alle Definitionen, aber nur ein Tool-Modul beim Öffnen, und das geht nur, wenn die Definition keine Logik mitzieht.</p>
 <p><code>packages/gcw_server/test/architecture_test.dart</code> prüft dasselbe für den Server (<a href="spec/18-architekturqualitaet.html">ARCH-003</a>, <a href="spec/09-build-server.html">BUILD-006</a>). <code>packages/gcw_app/test/architecture_app_test.dart</code> wacht über ein Detail der App: <code>tool_page.dart</code> darf <code>GcwCoordinateField</code> und <code>GcwMultiSelectField</code> nicht kennen, weil die Seite die Feld-Widgets sonst selbst auswählen würde statt über <code>buildField</code> (<a href="55-ui.html">Kapitel 21</a>). Das Muster ist immer dasselbe: eine Regel, ein Test, der den Quelltext liest.</p>
-<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">richtig: Tool-Seite ruft nur buildField, kennt keine Feld-Widgets</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// richtig: Tool-Seite ruft nur buildField, kennt keine Feld-Widgets
-// (architecture_app_test.dart prüft: kein 'GcwCoordinateField' in tool_page.dart)
-final widget = buildField(FieldRenderContext(field: f, form: form, locale: locale));
+<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">richtig: Tool-Seite ruft nur buildField, kennt keine Feld-Widgets</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// richtig: Tool-Seite ruft nur buildField, kennt keine Feld-Widgets</span>
+<span class="c1">// (architecture_app_test.dart prüft: kein 'GcwCoordinateField' in tool_page.dart)</span>
+<span class="kd">final</span><span class="w"> </span><span class="n">widget</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">buildField</span><span class="p">(</span><span class="n">FieldRenderContext</span><span class="p">(</span><span class="nl">field:</span><span class="w"> </span><span class="n">f</span><span class="p">,</span><span class="w"> </span><span class="nl">form:</span><span class="w"> </span><span class="n">form</span><span class="p">,</span><span class="w"> </span><span class="nl">locale:</span><span class="w"> </span><span class="n">locale</span><span class="p">));</span>
 
-// falsch: die Tool-Seite wählt selbst nach Feldart
-if (f.kind is CoordinateFieldKind) { return GcwCoordinateField(/* ... */); }</code></pre></div></details>
+<span class="c1">// falsch: die Tool-Seite wählt selbst nach Feldart</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">f</span><span class="p">.</span><span class="n">kind</span><span class="w"> </span><span class="k">is</span><span class="w"> </span><span class="n">CoordinateFieldKind</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">GcwCoordinateField</span><span class="p">(</span><span class="cm">/* ... */</span><span class="p">);</span><span class="w"> </span><span class="p">}</span></code></pre></div></details>
 <h3 id="5-2-abdeckung-der-generator-darf-nichts-vergessen"><a id="52-abdeckung-der-generator-darf-nichts-vergessen"></a>5.2 Abdeckung: Der Generator darf nichts vergessen</h3>
 <p><code>registry_coverage_test.dart</code> belegt T1 und T2 (<a href="15-generator.html">Kapitel 33</a>). Er vergleicht die Dateien auf der Platte mit der generierten API:</p>
 <ol><li>Jeder Tool-Ordner mit <code>run.dart</code> steckt in <code>toolEntries</code> und in <code>toolDefinitions</code> (gleiche IDs, gleiche Reihenfolge, IDs eindeutig).</li><li>Jede Beitragsdatei <code>contrib/&lt;punkt&gt;.dart</code> (Koordinatenformate, Einheiten, Konstanten, Alphabete) steht in der passenden generierten Register-Datei.</li><li>Jede englische Textquelle (<code>l10n/en.arb</code>, <code>common_en.arb</code>) steht im Katalog <code>englishTexts</code>.</li><li>Jeder Textschlüssel, den Definitionen und Beiträge nennen (Titel, Gruppen, Feldlabels, Optionen, Mitglieder, Einheiten, Konstanten, Alphabete, Formate), hat einen Text.</li><li>Jede Übersetzungsdatei <code>app_&lt;locale&gt;.arb</code> steht in <code>supportedLocales</code>, und ihre Einträge stehen im geladenen Katalog.</li></ol>
@@ -303,47 +303,47 @@ if (f.kind is CoordinateFieldKind) { return GcwCoordinateField(/* ... */); }</co
 <p>Angenommen, du hast ein neues Tool angelegt (<a href="20-neues-tool.html">Kapitel 50</a>). So testest du es. Du fasst dabei nur Dateien unter <code>packages/gcw_core/test/</code> und <code>packages/gcw_app/test/</code> an, keine Produktionsdatei.</p>
 <p><strong>Schritt 1: Prüfe, dass der generische Test dein Tool kennt.</strong> Lasse den Generator laufen (<code>dart run tool/gen.dart</code> im Ordner <code>packages/gcw_core</code>) und starte <code>flutter test packages/gcw_app --plain-name "mein_tool"</code> (die ID ist der Testname). Wird der Test grün, rendert jedes deiner Felder. Mehr braucht ein einfaches Tool für den Smoke-Test nicht (<a href="spec/08-tests.html">TEST-006</a>).</p>
 <p><strong>Schritt 2: Schreibe den Logiktest.</strong> Lege eine Datei <code>packages/gcw_core/test/mein_tool_test.dart</code> an. Nutze <code>runOk</code> und <code>runErr</code> und eine Falltabelle als Record:</p>
-<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/test/mein_tool_test.dart (Vorlage nach rot13_test.dart und family_coords.</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_core/test/mein_tool_test.dart (Vorlage nach rot13_test.dart und family_coords_test.dart)
-import 'package:gcw_core/gcw_core.dart';
-import 'package:test/test.dart';
-import 'support/run_tool.dart';
+<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/test/mein_tool_test.dart (Vorlage nach rot13_test.dart und family_coords.</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_core/test/mein_tool_test.dart (Vorlage nach rot13_test.dart und family_coords_test.dart)</span>
+<span class="k">import</span><span class="w"> </span><span class="s1">'package:gcw_core/gcw_core.dart'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="s1">'package:test/test.dart'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="s1">'support/run_tool.dart'</span><span class="p">;</span>
 
-typedef Case = ({String name, num a, num b, num expected});
+<span class="kd">typedef</span><span class="w"> </span><span class="n">Case</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">({</span><span class="kt">String</span><span class="w"> </span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="kt">num</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">num</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="kt">num</span><span class="w"> </span><span class="n">expected</span><span class="p">});</span>
 
-void main() {
-  final cases = &lt;Case&gt;[
-    (name: '6 / 3 -&gt; 2', a: 6, b: 3, expected: 2),
-    (name: '1 / 4 -&gt; 0.25', a: 1, b: 4, expected: 0.25),
-  ];
-  for (final c in cases) {
-    test(c.name, () async {
-      final output = await runOk('divide', {'numerator': c.a, 'denominator': c.b});
-      expect((output as NumberOutput).value, c.expected);
-    });
-  }
-  test('Nenner 0 -&gt; error_divide_by_zero am Feld denominator', () async {
-    final error = await runErr('divide', {'numerator': 1, 'denominator': 0});
-    expect(error.code, 'error_divide_by_zero');
-    expect(error.fields['field'], 'denominator');
-  });
-}</code></pre></div></details>
+<span class="kt">void</span><span class="w"> </span><span class="n">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">final</span><span class="w"> </span><span class="n">cases</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&lt;</span><span class="n">Case</span><span class="o">&gt;</span><span class="p">[</span>
+<span class="w">    </span><span class="p">(</span><span class="nl">name:</span><span class="w"> </span><span class="s1">'6 / 3 -&gt; 2'</span><span class="p">,</span><span class="w"> </span><span class="nl">a:</span><span class="w"> </span><span class="m">6</span><span class="p">,</span><span class="w"> </span><span class="nl">b:</span><span class="w"> </span><span class="m">3</span><span class="p">,</span><span class="w"> </span><span class="nl">expected:</span><span class="w"> </span><span class="m">2</span><span class="p">),</span>
+<span class="w">    </span><span class="p">(</span><span class="nl">name:</span><span class="w"> </span><span class="s1">'1 / 4 -&gt; 0.25'</span><span class="p">,</span><span class="w"> </span><span class="nl">a:</span><span class="w"> </span><span class="m">1</span><span class="p">,</span><span class="w"> </span><span class="nl">b:</span><span class="w"> </span><span class="m">4</span><span class="p">,</span><span class="w"> </span><span class="nl">expected:</span><span class="w"> </span><span class="m">0.25</span><span class="p">),</span>
+<span class="w">  </span><span class="p">];</span>
+<span class="w">  </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kd">final</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">cases</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">test</span><span class="p">(</span><span class="n">c</span><span class="p">.</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="kd">async</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="kd">final</span><span class="w"> </span><span class="n">output</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kd">await</span><span class="w"> </span><span class="n">runOk</span><span class="p">(</span><span class="s1">'divide'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="s1">'numerator'</span><span class="o">:</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="s1">'denominator'</span><span class="o">:</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="n">b</span><span class="p">});</span>
+<span class="w">      </span><span class="n">expect</span><span class="p">((</span><span class="n">output</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="n">NumberOutput</span><span class="p">).</span><span class="n">value</span><span class="p">,</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="n">expected</span><span class="p">);</span>
+<span class="w">    </span><span class="p">});</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="w">  </span><span class="n">test</span><span class="p">(</span><span class="s1">'Nenner 0 -&gt; error_divide_by_zero am Feld denominator'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="kd">async</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">final</span><span class="w"> </span><span class="n">error</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kd">await</span><span class="w"> </span><span class="n">runErr</span><span class="p">(</span><span class="s1">'divide'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="s1">'numerator'</span><span class="o">:</span><span class="w"> </span><span class="m">1</span><span class="p">,</span><span class="w"> </span><span class="s1">'denominator'</span><span class="o">:</span><span class="w"> </span><span class="m">0</span><span class="p">});</span>
+<span class="w">    </span><span class="n">expect</span><span class="p">(</span><span class="n">error</span><span class="p">.</span><span class="n">code</span><span class="p">,</span><span class="w"> </span><span class="s1">'error_divide_by_zero'</span><span class="p">);</span>
+<span class="w">    </span><span class="n">expect</span><span class="p">(</span><span class="n">error</span><span class="p">.</span><span class="n">fields</span><span class="p">[</span><span class="s1">'field'</span><span class="p">],</span><span class="w"> </span><span class="s1">'denominator'</span><span class="p">);</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="p">}</span></code></pre></div></details>
 <p>Setze für <code>divide</code> die ID deines Tools ein. Die Falltabelle zeigt das Muster; die Zahlen sind ein Beispiel für das vorhandene Divisions-Tool.</p>
 <p><strong>Schritt 3: Schreibe den fachlichen UI-Test.</strong> Ergänze in <code>packages/gcw_app/test/field_renderer_test.dart</code> im Block <code>fachliche UI-Tests</code> einen <code>testWidgets</code>-Aufruf. Das ist der echte Test des Divisions-Tools, den du als Vorlage nutzt:</p>
-<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_app/test/field_renderer_test.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_app/test/field_renderer_test.dart
-testWidgets('Division: Fehler markiert das Feld (ERR-006)', (tester) async {
-  await pumpTool(tester, 'divide');
-  await enter(tester, 'numerator', '1');
-  await enter(tester, 'denominator', '0');
-  await run(tester);
-  // Einmal im Ergebnisbereich, einmal als Fehlertext am Feld „Nenner“.
-  expect(find.text('Division by zero is not allowed.'), findsNWidgets(2));
-});</code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_app/test/field_renderer_test.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_app/test/field_renderer_test.dart</span>
+<span class="n">testWidgets</span><span class="p">(</span><span class="s1">'Division: Fehler markiert das Feld (ERR-006)'</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="n">tester</span><span class="p">)</span><span class="w"> </span><span class="kd">async</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">await</span><span class="w"> </span><span class="n">pumpTool</span><span class="p">(</span><span class="n">tester</span><span class="p">,</span><span class="w"> </span><span class="s1">'divide'</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">await</span><span class="w"> </span><span class="n">enter</span><span class="p">(</span><span class="n">tester</span><span class="p">,</span><span class="w"> </span><span class="s1">'numerator'</span><span class="p">,</span><span class="w"> </span><span class="s1">'1'</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">await</span><span class="w"> </span><span class="n">enter</span><span class="p">(</span><span class="n">tester</span><span class="p">,</span><span class="w"> </span><span class="s1">'denominator'</span><span class="p">,</span><span class="w"> </span><span class="s1">'0'</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">await</span><span class="w"> </span><span class="n">run</span><span class="p">(</span><span class="n">tester</span><span class="p">);</span>
+<span class="w">  </span><span class="c1">// Einmal im Ergebnisbereich, einmal als Fehlertext am Feld „Nenner“.</span>
+<span class="w">  </span><span class="n">expect</span><span class="p">(</span><span class="n">find</span><span class="p">.</span><span class="n">text</span><span class="p">(</span><span class="s1">'Division by zero is not allowed.'</span><span class="p">),</span><span class="w"> </span><span class="n">findsNWidgets</span><span class="p">(</span><span class="m">2</span><span class="p">));</span>
+<span class="p">});</span></code></pre></div></details>
 <p>Der erwartete Text steht in der <code>en.arb</code> deines Tool-Ordners (<code>"error_divide_by_zero": "Division by zero is not allowed."</code>, <a href="50-i18n.html">Kapitel 44</a>). Weil UI-Tests auf Englisch laufen, ändert eine Übersetzung den Test nie.</p>
 <p><strong>Schritt 4: Starte nur deinen Test.</strong> Mit <code>--plain-name</code> wählst du Tests nach dem Namen aus: <code>flutter test packages/gcw_app/test/field_renderer_test.dart --plain-name "Division"</code>. Erst wenn er grün ist, lässt du den ganzen Lauf laufen.</p>
 <p><strong>Schritt 5: Prüfe die Liste der angefassten Dateien.</strong> Es sind höchstens <code>packages/gcw_core/test/mein_tool_test.dart</code> und <code>packages/gcw_app/test/field_renderer_test.dart</code> (oder eine neue Datei neben ihr). In <code>lib/</code> ändert sich nichts (<a href="spec/12-checklisten.html">CHK-028</a>).</p>
 <blockquote class="note">Hinweis zur Ablage: <a href="spec/08-tests.html">TEST-013</a> sieht Tests je Tool unter <code>test/tools/&lt;kategorie&gt;/&lt;tool&gt;/</code> vor. Der Prototyp legt sie flach in <code>test/</code> ab (wenige Tools, ein generischer Test je Tool). Das ist laut TEST-013 für den Prototyp so vorgesehen, im Zielrepository gilt die Ordnerstruktur (Abschnitt 8).</blockquote>
 <h2 id="7-befehle">7. Befehle</h2>
-<p>Alle Befehle laufen im Ordner <code>refactoring/arc/prototype</code>, wenn nichts anderes dasteht. Sie stammen aus <a href="https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/HOWTO.md"><code>HOWTO.md</code></a> und <code>.woodpecker.yml</code> im Prototyp.</p>
+<p>Alle Befehle laufen im Ordner <code>refactoring/arc/prototype</code>, wenn nichts anderes dasteht. Sie stammen aus <a href="https://github.com/S-Man42/GCW4.0/blob/main/prototype/HOWTO.md"><code>HOWTO.md</code></a> und <code>.woodpecker.yml</code> im Prototyp.</p>
 <div class="table-wrap"><table><thead><tr><th>Zweck</th><th>Befehl</th></tr></thead><tbody><tr><td>Einmal einrichten</td><td><code>./tool/setup.ps1</code> (Pakete holen und Generator laufen lassen, <a href="90-build-pipeline.html">Kapitel 63</a>)</td></tr><tr><td>Kern-Tests</td><td><code>dart test packages/gcw_core</code></td></tr><tr><td>Server-Tests</td><td><code>dart test packages/gcw_server</code></td></tr><tr><td>App-Tests</td><td><code>flutter test packages/gcw_app</code></td></tr><tr><td>App-Tests wie die Pipeline</td><td><code>flutter test packages/gcw_app --exclude-tags golden,isolate</code></td></tr><tr><td>Eine Datei</td><td><code>dart test packages/gcw_core/test/rot13_test.dart</code></td></tr><tr><td>Ein Fall nach Name</td><td><code>dart test packages/gcw_core/test/rot13_test.dart --plain-name "decode: nop"</code></td></tr><tr><td>Analyse</td><td><code>flutter analyze</code></td></tr><tr><td>Format prüfen</td><td>siehe die Pfadliste in <code>.woodpecker.yml</code>, <a href="90-build-pipeline.html">Kapitel 63</a></td></tr></tbody></table></div>
 <p>Vor jedem Merge müssen Format, Analyse und Tests grün sein (<a href="spec/08-tests.html">TEST-015</a>, <a href="spec/12-checklisten.html">CHK-024</a>). Ein Test darf nicht ohne Verweis auf ein Issue deaktiviert werden (<a href="spec/08-tests.html">TEST-014</a>).</p>
 <h2 id="8-was-der-prototyp-heute-noch-nicht-zeigt">8. Was der Prototyp heute (noch) nicht zeigt</h2>
@@ -355,22 +355,22 @@ testWidgets('Division: Fehler markiert das Feld (ERR-006)', (tester) async {
 <p>Der Formelrechner ist der wichtigste Einzelfall (<a href="anforderungen.html">U7</a>, <a href="adr/ADR-0016-formelrechner.html">ADR-0016</a>). Parser (<code>formula_parser.dart</code>, 29 KB) und Painter (<code>formula_painter.dart</code>, 30 KB) haben unter <code>test/tools/formula_solver/logic/</code> brauchbare Tests. Das Vorgehen in vier Schritten:</p>
 <ol><li><strong>Tests unverändert mitnehmen.</strong> Kopiere die Testdateien neben den migrierten Parser und führe sie aus. Sie zeigen sofort, welche Imports und Signaturen sich geändert haben.</li><li><strong>Auf <code>package:test</code> umstellen.</strong> Die Logik-Tests des neuen Parsers laufen im Kern und dürfen kein Flutter importieren (<a href="spec/08-tests.html">TEST-003</a>). Aus <code>import 'package:flutter_test/flutter_test.dart'</code> wird <code>import 'package:test/test.dart'</code>. Aufrufe wie <code>i18n(context, ...)</code> sind in der Logik nicht erlaubt; Texte kommen über Schlüssel (<a href="50-i18n.html">Kapitel 44</a>).</li><li><strong>An die neuen Schnittstellen anpassen.</strong> Parser und Evaluator sind reines Dart, der Renderer gehört in das <code>ui_kit</code> (<a href="spec/11-spezialkomponenten.html">COMP-013</a>). Die Tests rufen die neue Schnittstelle auf, die Eingaben und Erwartungen bleiben gleich.</li><li><strong>Korpus als Sicherheitsnetz.</strong> Alte gespeicherte Formeln müssen weiter parsen (<a href="spec/11-spezialkomponenten.html">COMP-014</a>). Lege die Bestandsformeln als Datei <code>*_cases.dart</code> ab (<a href="spec/08-tests.html">TEST-030</a>) und erzeuge daraus je Formel einen Test (<a href="spec/08-tests.html">TEST-027</a>).</li></ol>
 <p>Das Muster für die Umstellung einer Tabelle zeigt der folgende Vorher-Nachher-Vergleich. „Vorher“ ist das Muster, das im Bestand verbreitet ist (<code>List&lt;Map&lt;String, Object?&gt;&gt;</code>, nach <a href="bestand.html"><code>bestand.md</code></a> Abschnitt 5); der Code ist eine Illustration. „Nachher“ ist der Stil von <code>rot13_test.dart</code>:</p>
-<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">vorher (Muster aus dem Bestand, Illustration)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// vorher (Muster aus dem Bestand, Illustration)
-final cases = &lt;Map&lt;String, Object?&gt;&gt;[
-  {'input': 'A+B', 'expected': '23'},
-];
-for (final c in cases) {
-  test(c['input'] as String, () =&gt; expect(evaluate(c['input'] as String), c['expected']));
-}
+<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">vorher (Muster aus dem Bestand, Illustration)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// vorher (Muster aus dem Bestand, Illustration)</span>
+<span class="kd">final</span><span class="w"> </span><span class="n">cases</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&lt;</span><span class="n">Map</span><span class="o">&lt;</span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="kt">Object</span><span class="o">?&gt;&gt;</span><span class="p">[</span>
+<span class="w">  </span><span class="p">{</span><span class="s1">'input'</span><span class="o">:</span><span class="w"> </span><span class="s1">'A+B'</span><span class="p">,</span><span class="w"> </span><span class="s1">'expected'</span><span class="o">:</span><span class="w"> </span><span class="s1">'23'</span><span class="p">},</span>
+<span class="p">];</span>
+<span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kd">final</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">cases</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="n">test</span><span class="p">(</span><span class="n">c</span><span class="p">[</span><span class="s1">'input'</span><span class="p">]</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">expect</span><span class="p">(</span><span class="n">evaluate</span><span class="p">(</span><span class="n">c</span><span class="p">[</span><span class="s1">'input'</span><span class="p">]</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="kt">String</span><span class="p">),</span><span class="w"> </span><span class="n">c</span><span class="p">[</span><span class="s1">'expected'</span><span class="p">]));</span>
+<span class="p">}</span>
 
-// nachher (Stil des Prototyps)
-typedef FormulaCase = ({String name, String input, String expected});
-final cases = &lt;FormulaCase&gt;[
-  (name: 'A+B -&gt; 23', input: 'A+B', expected: '23'),
-];
-for (final c in cases) {
-  test(c.name, () =&gt; expect(evaluate(c.input), c.expected));
-}</code></pre></div></details>
+<span class="c1">// nachher (Stil des Prototyps)</span>
+<span class="kd">typedef</span><span class="w"> </span><span class="n">FormulaCase</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">({</span><span class="kt">String</span><span class="w"> </span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="n">input</span><span class="p">,</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="n">expected</span><span class="p">});</span>
+<span class="kd">final</span><span class="w"> </span><span class="n">cases</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&lt;</span><span class="n">FormulaCase</span><span class="o">&gt;</span><span class="p">[</span>
+<span class="w">  </span><span class="p">(</span><span class="nl">name:</span><span class="w"> </span><span class="s1">'A+B -&gt; 23'</span><span class="p">,</span><span class="w"> </span><span class="nl">input:</span><span class="w"> </span><span class="s1">'A+B'</span><span class="p">,</span><span class="w"> </span><span class="nl">expected:</span><span class="w"> </span><span class="s1">'23'</span><span class="p">),</span>
+<span class="p">];</span>
+<span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kd">final</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">cases</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="n">test</span><span class="p">(</span><span class="n">c</span><span class="p">.</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">expect</span><span class="p">(</span><span class="n">evaluate</span><span class="p">(</span><span class="n">c</span><span class="p">.</span><span class="n">input</span><span class="p">),</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="n">expected</span><span class="p">));</span>
+<span class="p">}</span></code></pre></div></details>
 <p>(<code>evaluate</code> steht hier für die Funktion des Formelrechners; die Namen sind kein Prototyp-Code, weil der Prototyp keinen Formelrechner enthält, siehe <a href="80-spezial.html">Kapitel 23</a>.)</p>
 <h2 id="10-haeufige-fehler"><a id="10-häufige-fehler"></a>10. Häufige Fehler</h2>
 <div class="table-wrap"><table><thead><tr><th>Fehler</th><th>Richtig</th></tr></thead><tbody><tr><td>Ein Test vergleicht den übersetzten Fehlertext.</td><td>Im Logiktest <code>error.code</code> prüfen, im UI-Test den englischen Text (<a href="spec/08-tests.html">TEST-007</a>).</td></tr><tr><td>Ein <code>test</code> enthält eine <code>for</code>-Schleife über alle Fälle.</td><td>Die Schleife steht außen und registriert pro Fall einen Test (<a href="spec/08-tests.html">TEST-027</a>).</td></tr><tr><td>Ein UI-Test baut ein eigenes <code>MaterialApp</code>.</td><td><code>pumpTool</code> oder <code>pumpApp</code> nutzen (<a href="spec/08-tests.html">TEST-005</a>).</td></tr><tr><td>Der Logiktest ruft <code>MyTool().run(model)</code> direkt auf.</td><td><code>runOk</code>/<code>runErr</code> nutzen, damit die Feldprüfung mitläuft.</td></tr><tr><td>Ein Test erzeugt <code>DateTime.now()</code> oder <code>Random()</code>.</td><td>Uhr und IDs aus <code>inMemoryServices</code> verwenden (<a href="spec/18-architekturqualitaet.html">ARCH-013</a>).</td></tr><tr><td>Nach dem Tippen fehlt <code>pumpAndSettle</code>, der Test sieht den alten Zustand.</td><td><code>run(tester)</code> oder <code>await tester.pumpAndSettle()</code> aufrufen.</td></tr><tr><td>Ein Test wird auskommentiert, damit die Pipeline grün wird.</td><td>Ein Issue anlegen und den Test mit dessen Nummer markieren (<a href="spec/08-tests.html">TEST-014</a>).</td></tr></tbody></table></div>

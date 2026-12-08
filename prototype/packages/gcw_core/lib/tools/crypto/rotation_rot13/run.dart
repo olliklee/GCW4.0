@@ -7,6 +7,7 @@ library;
 import '../../../src/fields.dart';
 import '../../../src/output.dart';
 import '../../../src/result.dart';
+import '../../../src/run_contract.dart';
 import '../../../src/tool.dart';
 import 'codec.dart';
 import 'definition.dart';
@@ -23,10 +24,12 @@ final class Rot13Tool extends CodecTool<Rot13Model> {
   Rot13Model create(FieldValues values) => Rot13Model(values.text('input'));
 
   @override
-  Result<ToolOutput> encode(Rot13Model model) => encodeRot13(model);
+  Result<ToolOutput> encode(Rot13Model model, RunContext ctx) =>
+      encodeRot13(model);
 
   @override
-  Result<ToolOutput> decode(Rot13Model model) => decodeRot13(model);
+  Result<ToolOutput> decode(Rot13Model model, RunContext ctx) =>
+      decodeRot13(model);
 }
 
 /// Die Naht zum Generator: genau diese Top-Level-Funktion sucht er (TOOL-038).

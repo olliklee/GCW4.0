@@ -18,10 +18,10 @@ das vier Dinge, und jedes hat einen eigenen Besitzer:
 
 | Zustand | Was gemerkt wird | Besitzer (Datei in `gcw_app/lib/`) | Wo gespeichert |
 |---|---|---|---|
-| Eingaben einer Tool-Seite | Texte, Zahlen, Auswahl, Modus, Koordinatenformat | [`ToolForm`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/tool_form.dart) | im Tab-Datensatz |
-| Tabs | offene Tools mit ihren Eingaben, aktiver Tab, Vorschau | [`TabsController`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/tabs_controller.dart) | `v1/tabs/…` |
-| Verlauf | gespeicherte Stände zum Wiederöffnen | [`HistoryStore`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/history.dart) | `v1/history/index`, `v1/history/<id>` ([STATE-038](../../spec/03-zustand.md)) |
-| Favoriten | Menge von Tool-IDs | [`FavoritesStore`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/favorites.dart) | `v1/favorites` |
+| Eingaben einer Tool-Seite | Texte, Zahlen, Auswahl, Modus, Koordinatenformat | [`ToolForm`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/tool_form.dart) | im Tab-Datensatz |
+| Tabs | offene Tools mit ihren Eingaben, aktiver Tab, Vorschau | [`TabsController`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/tabs_controller.dart) | `v1/tabs/…` |
+| Verlauf | gespeicherte Stände zum Wiederöffnen | [`HistoryStore`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/history.dart) | `v1/history/index`, `v1/history/<id>` ([STATE-038](../../spec/03-zustand.md)) |
+| Favoriten | Menge von Tool-IDs | [`FavoritesStore`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/favorites.dart) | `v1/favorites` |
 
 Dazu kommen kleine Einstellungen (Sprache, Theme, Schriftstufe, Standard-Koordinatenformat) unter `v1/settings/…`.
 Alle vier Besitzer sprechen den Speicher nur über die Schnittstelle `KeyValueStore` an (Abschnitt 4). Kein Tool
@@ -46,7 +46,7 @@ Damit etwas wiederhergestellt werden kann, muss man es wiederfinden. Dafür gibt
   (`ToolDefinition.id`) und ist der Schlüssel für Tabs, Verlauf, Favoriten und Links;
 - die **Feld-ID** je Eingabefeld, zum Beispiel `numerator` und `denominator` bei der Division.
 
-Die Feld-ID steht in der `FieldSpec` ([`fields.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/fields.dart)):
+Die Feld-ID steht in der `FieldSpec` ([`fields.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/src/fields.dart)):
 
 ```dart
 // packages/gcw_core/lib/tools/math/divide/definition.dart
@@ -99,7 +99,7 @@ Die Werte haben zwei Gestalten, und die Trennung ist Absicht:
 
 1. **Roh** in der App: Die Nutzerin tippt „1,5“ in ein Textfeld. Das ist ein Text, kein Zahlenwert.
    Diese Rohwerte hält `ToolForm`.
-2. **Geprüft** im Kern: Die Funktion `validateValues` ([`fields.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/fields.dart))
+2. **Geprüft** im Kern: Die Funktion `validateValues` ([`fields.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/src/fields.dart))
    prüft die Rohwerte gegen die Felddefinitionen und liefert `FieldValues` mit typisierten Gettern
    (`integer`, `decimal`, `text`, …) oder genau einen Fehler. `FieldValues` kann nur der Kern erzeugen.
 
@@ -116,10 +116,10 @@ flowchart TB
   M --> S["snapshot() fuer Tab und Verlauf"]
 ```
 
-`ToolForm` ([`tool_form.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/tool_form.dart), 211 Zeilen) ist ein
+`ToolForm` ([`tool_form.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/tool_form.dart), 211 Zeilen) ist ein
 `ChangeNotifier` pro Tool-Seite. Er übernimmt vier Aufgaben, die früher in jedem Tool-Widget steckten: Startwerte
 setzen, Controller verwalten, Rohwerte für den Kern bauen und einen Schnappschuss für Tab und Verlauf liefern.
-Die Tool-Seite selbst ([`tool_page.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/tool_page.dart)) setzt nur noch
+Die Tool-Seite selbst ([`tool_page.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/tool_page.dart)) setzt nur noch
 `ToolForm`, die Feld-Renderer und die `GcwRunArea` zusammen; der Lauf selbst gehört der `ToolSession` des Tabs.
 
 Die wichtigste Methode ist `values()`:
@@ -140,7 +140,7 @@ Map<String, Object?> values() {
 ```
 
 Drei Eigenschaften dieser Methode sind wichtig und haben Tests in
-[`tool_form_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/test/tool_form_test.dart):
+[`tool_form_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/test/tool_form_test.dart):
 
 - **Nur akzeptierte Schlüssel.** Ein ROT-13-Tool bekommt `mode`, die Division nicht. Das verhindert, dass der
   Kern wegen eines „zu viel“ gesendeten Schlüssels `error_field_unknown` meldet (Test „Codec sendet mode, andere
@@ -165,7 +165,7 @@ wird dieser Text wieder auf die Teilfelder verteilt.
 
 ## 4. Der Speicher-Port: `KeyValueStore` und sein Adapter
 Gespeichert wird nicht direkt mit einem Flutter-Plugin, sondern über eine kleine Schnittstelle im Kern
-([`key_value_store.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/key_value_store.dart)):
+([`key_value_store.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/src/key_value_store.dart)):
 
 ```dart
 // packages/gcw_core/lib/src/key_value_store.dart
@@ -194,14 +194,17 @@ Der Adapter für die App ist eine kurze Datei und die **einzige**, die das Plugi
 ```dart
 // packages/gcw_app/lib/src/prefs_key_value_store.dart
 final class PrefsKeyValueStore implements KeyValueStore {
-  PrefsKeyValueStore({this.prefix = ''});
+  PrefsKeyValueStore({
+    this.prefix = '',
+    Future<SharedPreferencesWithCache> Function()? open,
+  }) : _open = open ?? _openDefault;
 
   /// z. B. `gold/`; leer für die Normal-Variante.
   final String prefix;
-  SharedPreferences? _prefs;
+  final Future<SharedPreferencesWithCache> Function() _open;
+  Future<SharedPreferencesWithCache>? _prefs;
 
-  Future<SharedPreferences> get _instance async =>
-      _prefs ??= await SharedPreferences.getInstance();
+  Future<SharedPreferencesWithCache> get _instance => _prefs ??= _open();
 
   String _key(String key) => '$prefix$key';
 
@@ -223,10 +226,10 @@ wissen müssen, in welcher Variante sie laufen.
 
 Für Tests gibt es `InMemoryKeyValueStore` in derselben Datei: eine `Map`, die beim Ende des Tests verschwindet.
 Dadurch sind Tabs, Verlauf und Favoriten ohne Plugin und ohne Gerät testbar
-([`test_services.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/test/support/test_services.dart)).
+([`test_services.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/test/support/test_services.dart)).
 
 Die Verdrahtung passiert an genau einer Stelle, dem **Composition Root** in
-[`services.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/services.dart): `AppServices.standard()` baut den
+[`services.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/services.dart): `AppServices.standard()` baut den
 `PrefsKeyValueStore` und reicht ihn an `HistoryStore`, `UsageStore` und `FavoritesStore` weiter. Widgets erzeugen
 nie selbst einen Store.
 
@@ -286,14 +289,20 @@ eigentliche Inhalt ([STATE-006](../../spec/03-zustand.md)). So schreibt der Prot
 
 ```dart
 // packages/gcw_app/lib/src/tabs_controller.dart
+/// Schreibt immer `v:2` (nur IDs und Werte, keine Bytes; STATE-043).
+static String _encode(TabSnapshot tab) => jsonEncode({
+  'v': 2,
+  'data': {
+    'frames': [
+      for (final frame in tab.frames)
+        {'toolId': frame.entry.id, 'values': frame.values},
+    ],
+    'resultPreview': ?tab.resultPreview,
+  },
+});
+
 void _persistTab(TabSnapshot tab) {
-  services.storage.writeString(
-    'v1/tabs/${tab.id}',
-    jsonEncode({
-      'v': 1,
-      'data': {'toolId': tab.entry.id, 'values': tab.values},
-    }),
-  );
+  services.storage.writeString('v1/tabs/${tab.id}', _encode(tab));
 }
 ```
 
@@ -301,10 +310,11 @@ Der gespeicherte Text sieht für einen ROT-13-Tab so aus (die Tab-ID steckt im S
 
 ```json
 {
-  "v": 1,
+  "v": 2,
   "data": {
-    "toolId": "rotation_rot13",
-    "values": { "input": "Hello", "mode": "encode" }
+    "frames": [
+      { "toolId": "rotation_rot13", "values": { "input": "Hello", "mode": "encode" } }
+    ]
   }
 }
 ```
@@ -313,8 +323,8 @@ Wozu ist `v` gut? Irgendwann ändert sich das Format von `data`, zum Beispiel we
 bekommt. Mit der Versionsnummer kann der Lesecode erkennen, welche Fassung er vor sich hat, und alte Datensätze
 einzeln umbauen, statt alles auf einmal zu migrieren. Die Spezifikation verlangt, dass eine **unbekannte**
 Version in den Safe-Mode führt, in dem nichts geschrieben wird ([STATE-011](../../spec/03-zustand.md),
-[STATE-019](../../spec/03-zustand.md)). Der Prototyp liest tolerant: `_readRecord` ignoriert einen Datensatz,
-dessen `data` fehlt oder kaputt ist, und prüft `v` noch nicht. Ein Safe-Mode ist im Prototyp nicht gebaut.
+[STATE-019](../../spec/03-zustand.md)). Der Prototyp liest tolerant: `_readRecord` versteht `v:2` und das alte `v:1` (ein Frame) und ignoriert einen Datensatz
+mit unbekannter Version oder kaputtem `data`. Ein Safe-Mode ist im Prototyp nicht gebaut.
 
 ### 5.3 Warum kein großes JSON
 Die naheliegende Alternative wäre eine einzige Datei oder ein einziger Schlüssel `appstate` mit allem darin. Das
@@ -372,8 +382,8 @@ voneinander; beim Kopieren werden die Werte einmal übernommen und danach nicht 
 ([STATE-014](../../spec/03-zustand.md), [NAV-009](../../spec/04-navigation.md)).
 
 Die UI-Spezifikation legt fest, was die Nutzerin davon sieht: eine feste Zielliste mit „Tabs“ als eigenem Ziel,
-einen Zähler dort und die Tabs-Seite (siehe [05-app-rahmen.md](../../../ui/doc/spec/02-framework.md) und
-[06-zustand.md](../../../ui/doc/spec/05-zustand-und-verlauf.md), Abschnitt 9). So sieht das Zielbild auf dem Handy aus:
+einen Zähler dort und die Tabs-Seite (siehe [05-app-rahmen.md](../../../ui/doc/spec/05-app-rahmen.md) und
+[06-zustand.md](../../../ui/doc/spec/06-zustand.md), Abschnitt 9). So sieht das Zielbild auf dem Handy aus:
 
 !shot[ui](tabs-handy "Zielbild der UI-Spezifikation: Tabs auf dem Handy")
 
@@ -404,7 +414,7 @@ auch wenn man mit `leaveTool` zum Ziel zurückgeht (Zustand „Ohne“: kein Too
 da). Nur `closeTab` oder `closeCurrent` löschen ihn samt Datensatz.
 
 ### 7.3 Der `TabsController`
-Der Rahmen `TabHost` ([`tab_host.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/tab_host.dart)) ist nur Darstellung.
+Der Rahmen `TabHost` ([`tab_host.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/tab_host.dart)) ist nur Darstellung.
 Alles, was zu Tabs gehört, liegt in `TabsController` ([STATE-032](../../spec/03-zustand.md), 250 Zeilen). Das hat
 zwei Vorteile: Die Logik ist ohne Widgets testbar (`tabs_controller_test.dart` hat neun Tests), und mehrere
 Teile der Oberfläche (untere Leiste, Seitenleiste, Tabs-Sheet) lesen dieselbe Quelle. Der Zähler am Ziel „Tabs“
@@ -478,7 +488,7 @@ Dasselbe gilt für die Widgets. Der Rahmen gibt jeder Tool-Seite einen `ValueKey
 Flutter, welches Widget zu welchem Objekt gehört. Ohne Key ordnet Flutter nach Position zu: Nach dem Schließen
 eines Tabs bekäme der Nachbar den Zustand des geschlossenen. Die Regel steht in
 [STATE-033](../../spec/03-zustand.md); den Fall schützt der Test
-[`tabs_close_regression_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/test/tabs_close_regression_test.dart):
+[`tabs_close_regression_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/test/tabs_close_regression_test.dart):
 Er legt zwei Tabs mit „AAA“ und „BBB“ an, schließt den ersten und prüft, dass der übrig gebliebene Datensatz
 „BBB“ enthält. Das Entladen der geschlossenen Seite ruft intern noch `snapshotTab` mit der alten ID auf. Weil
 diese ID nicht mehr existiert, passiert nichts.
@@ -545,14 +555,21 @@ Future<void> load() async {
   final ids = await storage.readStringList('v1/tabs/index') ?? const [];
   final loaded = <TabSnapshot>[];
   for (final id in ids) {
-    final record = await _readRecord('v1/tabs/$id');
+    final record = _readRecord(await services.storage.readString('v1/tabs/$id'));
     if (record == null) continue;
     try {
-      final entry = await services.loadTool(record.$1);
-      loaded.add(TabSnapshot(id, entry, record.$2));
+      final frames = <TabFrame>[];
+      for (final (toolId, values) in record.frames) {
+        frames.add(TabFrame('f${frames.length}', await services.loadTool(toolId), values));
+      }
+      loaded.add(TabSnapshot.frames(id, frames,
+          resultPreview: record.resultPreview, assets: _newStore(id)));
     } on UnknownToolException {
       continue;
     }
+  }
+  for (final old in tabs) {
+    _disposeSessions(old);
   }
   tabs..clear()..addAll(loaded);
   // ui:ST-113: Tabs sind da, aber keiner wird angezeigt (Startseite).
@@ -595,7 +612,7 @@ sequenceDiagram
 Nach dem Neustart steht die App auf der **Startseite**: Die Tabs sind geladen, aber keiner wird angezeigt, und eine
 Vorschau wird verworfen ([STATE-036](../../spec/03-zustand.md), ui:ST-113). Die Tests „Neustart: Tabs da, keiner
 angezeigt“ und „Neustart verwirft die Vorschau“ in
-[`tabs_controller_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/test/tabs_controller_test.dart) bauen dazu einen
+[`tabs_controller_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/test/tabs_controller_test.dart) bauen dazu einen
 zweiten `TabsController` auf demselben Speicher. Das ist das Szenario 7 der Abnahme: dasselbe Tool in zwei Tabs,
 Werte kopieren, App neu starten, Zustand ist da.
 
@@ -622,8 +639,9 @@ Future<void> _saveOnLeave() async {
   // Tab-Stand immer melden, damit ein Neustart ihn hat.
   widget.onSnapshot?.call(_form.snapshot());
 
-  final output = _job.output;
-  final error = _job.error;
+  final state = _session.controller.state;
+  final output = state.output;
+  final error = state.error;
   if (!_form.hasInput && output == null && error == null) return;
   final onSaved = widget.onSaved;
   if (onSaved == null) return;
@@ -649,7 +667,7 @@ Speichern, wenn die Seite mehrfach verlassen wird; jede neue Eingabe setzt ihn z
 (`_onFormChanged`). Die Zusammenfassung (`summary`) ist das Ergebnis, auf 80 Zeichen gekürzt, oder bei einem Fehler
 der Fehlercode.
 
-`HistoryStore` ([`history.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/history.dart)) schreibt einen Datensatz je
+`HistoryStore` ([`history.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/history.dart)) schreibt einen Datensatz je
 Eintrag (`v1/history/<id>`, Umschlag `{v, data}`) und einen Index `v1/history/index` für die Reihenfolge. Er behält
 alle Einträge ohne Obergrenze ([STATE-038](../../spec/03-zustand.md)):
 
@@ -665,7 +683,7 @@ final ids = [entry.id, ...previous.where((id) => id != entry.id)];
 Der neue Eintrag steht vorn. Beim Lesen (`load`) überspringt der Store Datensätze, die sich nicht als JSON lesen
 lassen oder keinen gültigen Umschlag haben. Auch `HistoryEntry.fromJson` liefert bei unvollständigen Daten `null`
 statt erfundener Werte ([ERR-004](../../spec/06-fehler.md)). Der Test
-[`history_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/test/history_test.dart) prüft die Reihenfolge
+[`history_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/test/history_test.dart) prüft die Reihenfolge
 (neueste zuerst), die Schlüssel mit Umschlag und den übersprungenen kaputten Datensatz.
 
 Der Rahmen erhöht beim Speichern auch den **Nutzungszähler** (`UsageStore.increment`), aus dem die Sortierung
@@ -687,7 +705,7 @@ Es gibt keine feste Obergrenze für Einträge oder Größe ([STATE-010](../../sp
 
 ## 9. Favoriten und Nutzungszähler
 Favoriten sind eine **Menge von Tool-IDs** ohne eigene Reihenfolge unter `v1/favorites`; angezeigt wird alphabetisch
-nach Titel ([STATE-034](../../spec/03-zustand.md), [ST-121](../../../ui/doc/spec/05-zustand-und-verlauf.md)). Der Speicher
+nach Titel ([STATE-034](../../spec/03-zustand.md), [ST-121](../../../ui/doc/spec/06-zustand.md)). Der Speicher
 schreibt die IDs als Stringliste. Der Stern in der Tool-Kopfzeile, die Favoritenseite und die Seitenleiste
 lesen dieselbe Quelle, `FavoritesStore`:
 
@@ -729,7 +747,7 @@ da ist.
 !shots[proto](proto-favorites "Favoritenseite im Prototyp"; proto-nav-tools "Tools-Seite mit Gruppen, aus der man Favoriten setzt")
 
 > Früher widersprachen sich Architektur und UI-Spezifikation (geordnete Liste gegen Menge). Das ist entschieden:
-> [STATE-034](../../spec/03-zustand.md) folgt jetzt [ST-121](../../../ui/doc/spec/05-zustand-und-verlauf.md), eine Menge ohne
+> [STATE-034](../../spec/03-zustand.md) folgt jetzt [ST-121](../../../ui/doc/spec/06-zustand.md), eine Menge ohne
 > `reorder`. `FavoritesPage` sortiert die Anzeige alphabetisch nach Titel.
 
 ## 10. Das Standard-Koordinatenformat (STATE-035)
@@ -808,7 +826,7 @@ einen Tab schließt, bevor ein Rückruf mit dessen ID ankommt (Vorbild: `tabs_cl
 | Verlauf, Zähler | [STATE-041](../../spec/03-zustand.md), [STATE-015](../../spec/03-zustand.md), [STATE-023](../../spec/03-zustand.md), [STATE-025](../../spec/03-zustand.md) | `history.dart`, `usage.dart`, `tool_page.dart` | `history_test.dart`, `app_test.dart` |
 | Favoriten | [STATE-034](../../spec/03-zustand.md) | `favorites.dart` | `app_test.dart` |
 | Standardformat | [STATE-035](../../spec/03-zustand.md) | `tool_form.dart`, `tab_host.dart` | `tool_form_test.dart`, `app_test.dart` |
-| UI-Sicht | [06-zustand.md](../../../ui/doc/spec/05-zustand-und-verlauf.md) (ST-100 bis ST-137) | [UI-Handbuch: Bildschirme](ui/50-bildschirme.html) | – |
+| UI-Sicht | [06-zustand.md](../../../ui/doc/spec/06-zustand.md) (ST-100 bis ST-137) | [UI-Handbuch: Bildschirme](ui/50-bildschirme.html) | – |
 
 Anforderungen: [U2, U3, U4](../../anforderungen.md). Weiter mit [Kapitel 35](35-navigation.md): Wie kommt ein
 Link in genau diese Werte-Map hinein?
@@ -910,7 +928,7 @@ sequenceDiagram
 Geschrieben wird nicht bei jedem Tastendruck, sondern nach einer kurzen Pause ([Abschnitt 7.5](#75-eingabe-speichern-entprellt-nicht-bei-jedem-tastendruck)). Beim Wechsel der App in den Hintergrund (`paused`, `hidden`, `detached`) schreibt der Host offene Änderungen noch einmal ([STATE-022](../../spec/03-zustand.md)).
 
 ### 15.6 Migration der Legacy-Schlüssel
-Die Version 3 speichert mit der **alten** API `SharedPreferences.getInstance()`; die neue API (`SharedPreferencesWithCache`) liest dieselben Daten nicht automatisch. Beim ersten Öffnen läuft deshalb **einmal** `migrateLegacyPrefs()` ([`prefs_key_value_store.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/prefs_key_value_store.dart), [STATE-046](../../spec/03-zustand.md)):
+Die Version 3 speichert mit der **alten** API `SharedPreferences.getInstance()`; die neue API (`SharedPreferencesWithCache`) liest dieselben Daten nicht automatisch. Beim ersten Öffnen läuft deshalb **einmal** `migrateLegacyPrefs()` ([`prefs_key_value_store.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/prefs_key_value_store.dart), [STATE-046](../../spec/03-zustand.md)):
 
 1. Die Paketfunktion kopiert alle alten Schlüssel in die neue API und setzt den Marker `gcw.legacy_migration_done` (sie ist dadurch wiederholbar und kopiert nur, sie löscht nichts).
 2. `migrateLegacyPrefs` **prüft** danach jeden alten Wert gegen die neue API und liefert einen `LegacyMigrationReport` (`legacyKeys`, `missing`, `removed`).
@@ -926,7 +944,7 @@ Verlauf und App-Zwischenablage haben **keine** feste Obergrenze ([ADR-0043](../.
 | `keepDays` | älter als X Tage fällt weg | Verlauf 30, Zwischenablage 7 |
 | `keepEntries` | jenseits der neuesten Y Einträge fällt weg | 0 (aus) |
 
-`0` heißt „dieses Kriterium aus“. Ein Eintrag wird entfernt, wenn er zu alt **oder** nicht unter den neuesten Y ist. Die Regel ist die reine Funktion `retentionDrops(...)` im Kern ([`retention.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/retention.dart)) mit injizierbarer Uhr, deshalb ohne echte Wartezeit testbar. Aufgerufen wird sie **beim App-Start** und **nach einer Änderung der Einstellung** (ANNAHME [A-26](../../offene-fragen.md)), nicht bei jedem Hinzufügen (`AppServices.cleanUp`, `saveRetention`). Tabs werden nie aufgeräumt ([STATE-016](../../spec/03-zustand.md) ENTFALLEN). Die Schlüssel der Einstellungen stehen in 15.2.
+`0` heißt „dieses Kriterium aus“. Ein Eintrag wird entfernt, wenn er zu alt **oder** nicht unter den neuesten Y ist. Die Regel ist die reine Funktion `retentionDrops(...)` im Kern ([`retention.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/src/retention.dart)) mit injizierbarer Uhr, deshalb ohne echte Wartezeit testbar. Aufgerufen wird sie **beim App-Start** und **nach einer Änderung der Einstellung** (ANNAHME [A-26](../../offene-fragen.md)), nicht bei jedem Hinzufügen (`AppServices.cleanUp`, `saveRetention`). Tabs werden nie aufgeräumt ([STATE-016](../../spec/03-zustand.md) ENTFALLEN). Die Schlüssel der Einstellungen stehen in 15.2.
 
 `HistoryStore.add` lädt dabei **nicht** den ganzen Verlauf neu ([STATE-047](../../spec/03-zustand.md)): Er hält den Index im Speicher und schreibt nur den neuen Satz plus den Index. Der Grund sind die Messungen aus S-13 (10.000 Einträge: 1,4 bis 3,5 s je `add` bei Voll-Reload).
 

@@ -59,7 +59,7 @@ und kein Sonderfall in der ersten ([EXT-015](../../spec/17-erweiterungen.md)). M
 
 ## 2. Wie es gebaut ist: Daten und Funktionen in getrennten Dateien
 
-Der Ordner [`tools/numbers/number_sequences/`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/numbers/number_sequences/run.dart)
+Der Ordner [`tools/numbers/number_sequences/`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/tools/numbers/number_sequences/run.dart)
 enthält die üblichen Dateien eines Tools (siehe [Kapitel 20](20-neues-tool.md)) und zwei zusätzliche:
 
 | Datei | Inhalt | Darf importieren |
@@ -314,7 +314,7 @@ vergessen, zeigte die App das Label `member.squares` im Klartext, und der Test
 
 **Schritt 5: Tests.** Eine Falltabelle als Records ([TEST-026](../../spec/08-tests.md)), jeder Fall ein eigener
 Test ([TEST-027](../../spec/08-tests.md)). Der Prototyp hat eine solche Tabelle schon in
-[`family_coords_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/test/family_coords_test.dart); du ergänzt dort Zeilen
+[`family_coords_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/test/family_coords_test.dart); du ergänzt dort Zeilen
 oder legst eine eigene Datei an:
 
 ```dart
@@ -424,7 +424,7 @@ still: `1.5` als `IntegerFieldKind` ist ein Fehler und wird nicht zu `1` ([TOOL-
 ## 6. Der Konsistenztest: Daten und Funktionen bleiben gleich
 
 Zwei Dateien für eine Sache bergen ein Risiko: Man trägt die ID in der einen ein und vergisst die andere. Dagegen
-gibt es [`members_consistency_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/test/members_consistency_test.dart)
+gibt es [`members_consistency_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/test/members_consistency_test.dart)
 ([EXT-037](../../spec/17-erweiterungen.md)). Er prüft für jede Familie zwei Dinge:
 
 1. Die IDs in den Daten sind eindeutig, und die Funktionen-Map hat **genau dieselben** IDs.
@@ -488,7 +488,7 @@ vorhanden) das Mitglied, sonst gilt der Parameter `?member=`. Alle anderen Query
 Beachte: Werte aus einem Link sind **Text** (`'10'`, nicht `10`). Der Rahmen (`tab_host.dart`) ruft die Funktion mit
 `Uri.base` auf, öffnet das Tool und übergibt die Werte als Startwerte. Ein Link auf eine unbekannte Tool-ID wird im
 Prototyp ohne Meldung ignoriert. Der Test dazu ist
-[`deeplink_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/test/deeplink_test.dart).
+[`deeplink_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/test/deeplink_test.dart).
 
 ```mermaid
 %% caption: Deeplink auf ein Familienmitglied: von der URL zur offenen Tool-Seite

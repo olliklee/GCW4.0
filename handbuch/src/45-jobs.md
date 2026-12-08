@@ -48,7 +48,7 @@ flowchart LR
 Ein Tool wie ROT-13 gibt sein Ergebnis direkt zurück. Es schreibt nichts von `ctx` und braucht nichts zu wissen. Der Rückgabetyp ist `FutureOr<Result<ToolOutput>>`: Das ist „entweder ein Wert oder ein `Future` mit dem Wert“. Ein Tool darf also synchron antworten und später `async` werden, ohne dass sich die Signatur ändert.
 
 ### 2.2 Ein langsames Tool: vier Zeilen mehr
-Der Beispiel-Zähler ([`tools/jobs/slow_counter/run.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/jobs/slow_counter/run.dart)) ist ein ganz normales `CalcTool`:
+Der Beispiel-Zähler ([`tools/jobs/slow_counter/run.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/tools/jobs/slow_counter/run.dart)) ist ein ganz normales `CalcTool`:
 
 ```dart
 final class SlowCounterTool extends CalcTool<SlowCounterModel> {
@@ -94,7 +94,7 @@ const slowCounterDefinition = ToolDefinition(
 Die Spezifikation erlaubt auch `Stream<RunEvent>` als Rückgabe (ein `Stream` ist eine Folge von Ereignissen über die Zeit, hier: Fortschritt, Teilergebnisse, Ende). Der Prototyp nutzt das **nicht**: `Tool.run` liefert dort nur `FutureOr<Result<ToolOutput>>`, Fortschritt und Teilergebnis gehen über `ctx` (ANNAHME [A-29](../../offene-fragen.md)). Der `RunController` kann beides ausführen, weil das die Spezifikation ([RUN-005](../../spec/19-lauf.md)) verlangt; wer einen Strom liefert, muss genau mit einem `RunDone` oder `RunError` enden.
 
 ## 3. `RunEvent`: was ein Lauf melden kann
-`RunEvent` ist eine `sealed class` (feste Variantenliste, der Compiler prüft jeden `switch` auf Vollständigkeit; [RUN-003](../../spec/19-lauf.md)). Datei: [`gcw_core/lib/src/run_contract.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/run_contract.dart).
+`RunEvent` ist eine `sealed class` (feste Variantenliste, der Compiler prüft jeden `switch` auf Vollständigkeit; [RUN-003](../../spec/19-lauf.md)). Datei: [`gcw_core/lib/src/run_contract.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/src/run_contract.dart).
 
 | Variante | Felder | Bedeutung |
 |---|---|---|
@@ -173,7 +173,7 @@ flowchart TD
 **Kein Zurückschalten.** Ein Wechsel zurück auf live innerhalb der Sitzung ist **nicht** vorgesehen ([RUN-024](../../spec/19-lauf.md), Q-33 entschieden). Der Grund ist Verlässlichkeit: Ein Knopf, der mal da ist und mal nicht, verwirrt mehr, als er hilft. Wer ein Tool kennt, das immer langsam ist, setzt `runMode: manual` in der Definition und spart den Umweg.
 
 ## 6. Darstellung: `GcwRunArea`
-Die App hat **eine** zentrale Fläche im Ergebnisbereich ([`gcw_app/lib/src/run_area.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/run_area.dart)), kein Dialog, kein eigener Balken im Tool ([RUN-025](../../spec/19-lauf.md)):
+Die App hat **eine** zentrale Fläche im Ergebnisbereich ([`gcw_app/lib/src/run_area.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/run_area.dart)), kein Dialog, kein eigener Balken im Tool ([RUN-025](../../spec/19-lauf.md)):
 
 | Zustand | Anzeige |
 |---|---|
@@ -247,7 +247,7 @@ Der Tool-Autor tut dafür **nichts**; es ist derselbe `run` wie in der App. Deta
 | Was | Wie | ID |
 |---|---|---|
 | `RunController` (500 ms, Abbruch, neuester Lauf) | `fake_async`, keine echten Wartezeiten über 50 ms | [TEST-031](../../spec/08-tests.md) |
-| Widget-Tests der Läufe | `FakeRunController` ([`test/support/fake_run_controller.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/test/support/fake_run_controller.dart)): Der Test sagt `emit(...)` oder `becomeVisible`, die Oberfläche zeigt den Zustand. Echte Isolates sind hier unzulässig. | [TEST-032](../../spec/08-tests.md) |
+| Widget-Tests der Läufe | `FakeRunController` ([`test/support/fake_run_controller.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/test/support/fake_run_controller.dart)): Der Test sagt `emit(...)` oder `becomeVisible`, die Oberfläche zeigt den Zustand. Echte Isolates sind hier unzulässig. | [TEST-032](../../spec/08-tests.md) |
 | `GcwRunArea` alle Zustände, Abbruch | Widget-Test; Goldens nur für `runningVisible` | [TEST-033](../../spec/08-tests.md) |
 | Server `200`, `202`, `DELETE`, `409` | `api_test`, `isolate_test`, `jobs_timeout_test` | [TEST-034](../../spec/08-tests.md) |
 | Kooperativer Abbruch im Web | `dart test -p chrome` | [TEST-036](../../spec/08-tests.md), im Prototyp **nicht gelaufen** (kein passender Browser, siehe Übergabe 4c) |
@@ -288,9 +288,9 @@ expect(find.byKey(const ValueKey('run.progress')), findsOneWidget);
 ## 14. Wo steht was
 | Thema | Datei |
 |---|---|
-| Ereignisse, Kontext, Controller, Sitzung | [`gcw_core/lib/src/run_contract.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/run_contract.dart) |
-| Ausgabetypen (`ToolOutput`, `copy`, `display`) | [`gcw_core/lib/src/output.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/output.dart) |
-| Sitzung je Tab, `GcwRunArea` | [`gcw_app/lib/src/run_session.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/run_session.dart), [`run_area.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/run_area.dart) |
+| Ereignisse, Kontext, Controller, Sitzung | [`gcw_core/lib/src/run_contract.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/src/run_contract.dart) |
+| Ausgabetypen (`ToolOutput`, `copy`, `display`) | [`gcw_core/lib/src/output.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/src/output.dart) |
+| Sitzung je Tab, `GcwRunArea` | [`gcw_app/lib/src/run_session.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/run_session.dart), [`run_area.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/run_area.dart) |
 | Server-Jobs und Isolate | `gcw_server/lib/src/jobs.dart`, `isolate_run.dart` |
 | Regeln | [`spec/19-lauf.md`](../../spec/19-lauf.md), [`spec/20-ausgabe-body.md`](../../spec/20-ausgabe-body.md) |
 

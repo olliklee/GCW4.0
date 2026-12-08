@@ -36,10 +36,10 @@ Widersprüche. Darum hat jedes Dokument eine klare Rolle und eine klare Rangfolg
 | **ADR** (Architecture Decision Record) | Warum wurde **diese** Option gewählt und welche wurden verworfen? | eine bis zwei Seiten je Entscheidung | [`adr/`](../../adr/README.md) |
 | **Zielbild** | Wie sieht die fertige Architektur als Ganzes aus? | Überblick mit Diagrammen | [`zielbild.md`](../../zielbild.md) |
 | **Anforderungen** | Welche Forderung der Maintainer (T1 … P6) wird wo erfüllt? | Tabelle zur Rückverfolgung | [`anforderungen.md`](../../anforderungen.md) |
-| **UI-Spezifikation** | Was sieht und bedient die Nutzerin? Screens, Bausteine, Navigation | detaillierter Katalog | [`ui/doc/spec/`](../../../ui/doc/spec/00-plan-und-entscheidungen.md) |
+| **UI-Spezifikation** | Was sieht und bedient die Nutzerin? Screens, Bausteine, Navigation | detaillierter Katalog | [`ui/doc/spec/`](../../../ui/doc/spec/README.md) |
 | **UI-Handbuch** | Dasselbe, erklärt für Einsteiger | ausführlich | [`ui/00-start.html`](ui/00-start.html) (eingebettet) |
 | **Papier-Prototyp (HTML)** | Wie fühlt sich die Oberfläche an? | klickbar, nur Ansicht | [`ui/prototyp/`](https://s-man42.de/gcwizard/ui/prototyp/gcw-paper-prototype.html) |
-| **Lauffähiger Prototyp (Flutter)** | Wie sieht die **Architektur** als Code aus? | echter Code und Tests | [`prototype/`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/README.md), Repository: [GitHub S-Man42/GCW4.0](https://github.com/S-Man42/GCW4.0) |
+| **Lauffähiger Prototyp (Flutter)** | Wie sieht die **Architektur** als Code aus? | echter Code und Tests | [`prototype/`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/README.md), Repository: [GitHub S-Man42/GCW4.0](https://github.com/S-Man42/GCW4.0) |
 
 ### 2.1 Wer hat das letzte Wort?
 
@@ -52,7 +52,7 @@ Zwei Regeln lösen fast alle Widersprüche:
    Widerspruch ist ein Fehler im Handbuch, den du melden darfst.
 
 Wo der Prototyp bewusst vom Zielbild abweicht, steht das im jeweiligen Fachkapitel unter „Wo Spezifikation
-und Prototyp auseinanderlaufen“ und in [`prototype/README.md`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/README.md).
+und Prototyp auseinanderlaufen“ und in [`prototype/README.md`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/README.md).
 
 ### 2.2 Wie Regel-IDs aussehen
 
@@ -105,6 +105,26 @@ dunklen Fassung; welche du siehst, richtet sich nach dem Farbschema deines Brows
 
 Du musst das Handbuch nicht von vorn bis hinten lesen. Wähle den Pfad, der zu deiner Aufgabe passt.
 
+### 4.0 Pflicht-Lesepfad: sechs Entscheidungen für alle
+
+Es gibt über 50 Architekturentscheidungen (ADRs). Die meisten sind Begründungen, Korrekturen nach Reviews oder
+Details. **Sechs davon tragen die heutige Architektur.** Wer sie kennt, versteht jede andere Stelle schneller; wer sie
+nicht kennt, findet sich in den übrigen kaum zurecht. Deshalb ist dieser Pfad für jede Rolle der erste Schritt, vor den
+Pfaden unten. Die Liste steht verbindlich im [ADR-Index](../../adr/README.md) (Abschnitt 2a) und ist eine Anforderung
+([`anforderungen.md`](../../anforderungen.md), Abschnitt 13): höchstens sechs, und ersetzt ein neuer ADR einen davon, rückt
+er an dessen Stelle.
+
+| Reihenfolge | Entscheidung | Was du danach weißt |
+|---|---|---|
+| 1 | [ADR-0002 Schichten und Pakete](../../adr/ADR-0002-schichten-pakete.md) | Warum es drei Pakete gibt, warum der Kern kein Flutter kennt (der Server braucht ihn) und in welche Richtung Abhängigkeiten zeigen dürfen. |
+| 2 | [ADR-0042 Feldmodell und Tool-Arten](../../adr/ADR-0042-feldmodell-tool-arten.md) | Ein Tool ist eine Beschreibung (Felder als Daten) plus Verhalten; der Kern prüft alle Eingaben zentral. |
+| 3 | [ADR-0044 Einheitlicher Lauf-Vertrag](../../adr/ADR-0044-einheitlicher-lauf-vertrag.md) | Jedes Tool läuft gleich: kurz oder lang entscheidet die Laufzeit, nicht der Autor. Fortschritt nach 500 ms, Abbruch, der Lauf gehört dem Tab. |
+| 4 | [ADR-0045 Ordner pro Tool und Paketschnitt](../../adr/ADR-0045-ordner-pro-tool-paketschnitt.md) | Wo ein neues Tool hinkommt und in welchem seltenen Fall (eigene View) ein zweiter Ort in der App nötig ist. |
+| 5 | [ADR-0047 Komplexe Ein- und Ausgaben](../../adr/ADR-0047-body-varianten-komplexe-ein-ausgabe.md) | Standardformular, eigene Ein-/Ausgabe-Views (`CustomBody`) und die Form für Symboltabellen. |
+| 6 | [ADR-0048 Navigation von Tool zu Tool](../../adr/ADR-0048-navigation-von-tool-zu-tool.md) | Wie ein Tool ein anderes im selben Tab öffnet (Navigationsstapel) und wann ein neuer Tab entsteht. |
+
+Danach reicht es, die ADRs zu lesen, die dein Thema betreffen; der [ADR-Index](../../adr/README.md) ordnet sie nach Thema.
+
 ### 4.1 Einsteiger (wenig Flutter-Erfahrung)
 
 Du willst verstehen, was gebaut wird, bevor du Code liest.
@@ -132,7 +152,7 @@ Du willst ein bestehendes Tool übertragen oder ein neues schreiben.
 2. [21 UI-Technik](55-ui.md) und [20 UI-Handbuch und Architektur](57-ui-und-architektur.md): Wo gilt die UI-Quelle, wo die Architektur?
 3. [40 Zustand](30-zustand.md) und [41 Navigation](35-navigation.md); dazu die Lauf-Fläche in [13](07-ui-tool-seite.md), Abschnitt 7.2, und das Tabs-Sheet in [15](08-ui-tabs-menue.md), Abschnitt 4.
 4. Neu seit R6: [45 Lauf-Vertrag](45-jobs.md) (was die Lauf-Fläche anzeigt), [25 Views und Maler](25-views-und-maler.md) (eigene Eingaben werden erst beim Öffnen geladen), [26 Dateien, Bilder, Teilergebnisse](26-dateien-bilder-teilergebnisse.md).
-5. Quellen: [UI-Spezifikation](../../../ui/doc/spec/00-plan-und-entscheidungen.md) und [UI-Handbuch](ui/00-start.html).
+5. Quellen: [UI-Spezifikation](../../../ui/doc/spec/README.md) und [UI-Handbuch](ui/00-start.html).
 
 ### 4.4 Maintainer (du prüfst und entscheidest)
 
@@ -156,7 +176,7 @@ Ein Agent lädt nur, was er für die Aufgabe braucht, und hält sich an die Rege
 Der Prototyp ist ein Dart-**Workspace** mit drei Paketen (`gcw_core`, `gcw_app`, `gcw_server`). Ein Workspace
 löst die Abhängigkeiten aller Pakete gemeinsam auf. Alle Befehle laufen in PowerShell unter Windows; unter
 Linux und macOS nutzt du `sh tool/setup.sh` statt `./tool/setup.ps1`. Eine ausführliche Anleitung mit
-Fehlerbildern steht in [`prototype/HOWTO.md`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/HOWTO.md).
+Fehlerbildern steht in [`prototype/HOWTO.md`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/HOWTO.md).
 
 **Voraussetzung:** Flutter 3.50 oder neuer mit der zugehörigen Dart-Version (die Anleitung wurde mit
 Flutter 3.50.0 und Dart 3.14.0 geprüft). Du prüfst deine Version mit `flutter --version`.
@@ -169,7 +189,7 @@ cd refactoring/arc/prototype
 ```
 
 Das Skript führt `flutter pub get` aus und startet danach den Generator
-([`gen.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/tool/gen.dart)). Der Generator schreibt die Dateien `*.g.dart`, die nicht
+([`gen.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/tool/gen.dart)). Der Generator schreibt die Dateien `*.g.dart`, die nicht
 eingecheckt sind. **Nach jedem frischen Checkout** musst du das Skript einmal ausführen, sonst fehlen
 `tool_summaries.g.dart`, `texts.g.dart` und andere Dateien, und nichts lässt sich übersetzen. Das Kapitel [33](15-generator.md)
 erklärt den Generator, das Kapitel [63](90-build-pipeline.md) das Skript.

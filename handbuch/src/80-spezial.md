@@ -48,7 +48,7 @@ trennt drei Fragen: Wie **erkennt und liest** man den Text (Parser), wie **schre
 
 ### 2.2 Das Datenmodell im Kern
 Im Kern steht eine Klasse, die ein Format beschreibt, `CoordinateFormatInfo`. Sie liegt in
-[`coords_types.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/coords_types.dart):
+[`coords_types.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/src/coords_types.dart):
 
 ```dart
 // packages/gcw_core/lib/src/coords_types.dart
@@ -141,7 +141,7 @@ classDiagram
 
 ### 2.4 Die Oberfläche liest nur die Daten
 Das Eingabe-Widget `GcwCoordinateField` in
-[`coordinate_field.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/fields/coordinate_field.dart) kennt **kein einziges Format
+[`coordinate_field.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/fields/coordinate_field.dart) kennt **kein einziges Format
 namentlich**. Es liest `coordinateFormats` und zeigt eine Formatwahl (Dropdown) und, je nach Format, einen Untertyp
 und die Teilfelder:
 
@@ -175,7 +175,7 @@ else
 Hat ein Format keine Teilfelder, gibt es ein einziges Textfeld (so bei Dezimalgrad). Hat es Teilfelder, entsteht je
 `CoordinatePart` ein Feld mit dem Schlüssel `field:<id>.<teil>` (zum Beispiel `field:input.latDeg`). Zahlfelder sind
 schmaler (`96` statt `120`) und zeigen die Zifferntastatur. Ein neues Format braucht also **keine Änderung am Widget**
-([UI-Spezifikation UI-160](../../../ui/doc/spec/03-objektkatalog.md): Das Widget enthält keine Formatliste).
+([UI-Spezifikation UI-160](../../../ui/doc/spec/04-ui-kit.md): Das Widget enthält keine Formatliste).
 
 Die Auswahl der Feldart passiert im Renderer-`switch` über die `sealed`-Klasse `FieldKind`: `CoordinateFieldKind()`
 führt auf `GcwCoordinateField` ([Kapitel 55](55-ui.md)). Für den Kern ist die Koordinate nur ein Textfeld mit den
@@ -275,7 +275,7 @@ falschen Ausgabe. Das ausdrückliche Limit verhindert stilles Abschneiden: Wer z
 ([COMP-011](../../spec/11-spezialkomponenten.md)). Und weil `TableData` reines Dart ist, kann der Server eine Tabelle als
 JSON ausgeben, ohne ein Widget zu kennen ([BUILD-009](../../spec/09-build-server.md): `ToolOutput` soll Tabellen kennen).
 
-Das Aussehen und Verhalten legt die UI-Spezifikation fest ([`04-ui-kit.md`](../../../ui/doc/spec/03-objektkatalog.md), Abschnitt 4.2
+Das Aussehen und Verhalten legt die UI-Spezifikation fest ([`04-ui-kit.md`](../../../ui/doc/spec/04-ui-kit.md), Abschnitt 4.2
 `GcwTable`): Die Kopfzeile bleibt beim Scrollen stehen (UI-175), ab 20 Zeilen erscheint ein Filter (UI-181), der Zähler zeigt
 „M von N Einträgen“ (UI-182), jede Spalte mit `copy: true` erscheint im Menü der Ergebniskarte (UI-183), und bei zu
 schmalen Spalten scrollt die Tabelle waagerecht (UI-184). Eine `GcwTable` in einem `GcwResult` zeichnet keine eigene Karte
@@ -361,7 +361,7 @@ Die beiden Erweiterungspunkte aus [T4](../../anforderungen.md) sind im Prototyp 
 |---|---|---|---|---|---|
 | Spezifikation ([COMP](../../spec/11-spezialkomponenten.md)) | 001 bis 005 | 006 bis 009 | 010, 011 | 012 | 013, 014 |
 | ADR | [0012](../../adr/ADR-0012-koordinaten.md) | [0013](../../adr/ADR-0013-karte.md) | [0014](../../adr/ADR-0014-tabelle.md) | [0015](../../adr/ADR-0015-painter.md) | [0016](../../adr/ADR-0016-formelrechner.md) |
-| UI-Spezifikation ([04-ui-kit.md](../../../ui/doc/spec/03-objektkatalog.md)) | `GcwCoordinateInput` §3.14, `GcwCoordinateOutput` §4.10 | `GcwMapView` (Katalog 48) | `GcwTable` §4.2 | `GcwPainterView` (Katalog 48) | `FormulaText` (Katalog 48) |
+| UI-Spezifikation ([04-ui-kit.md](../../../ui/doc/spec/04-ui-kit.md)) | `GcwCoordinateInput` §3.14, `GcwCoordinateOutput` §4.10 | `GcwMapView` (Katalog 48) | `GcwTable` §4.2 | `GcwPainterView` (Katalog 48) | `FormulaText` (Katalog 48) |
 | Prototyp | `coords_types.dart`, `contrib/coordinate_formats.dart`, `coordinate_field.dart` | – | – | – | – |
 | Tests im Prototyp | `family_coords_test.dart`, `field_renderer_test.dart` | – | – | – | – |
 

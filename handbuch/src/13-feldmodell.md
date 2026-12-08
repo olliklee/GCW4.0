@@ -45,7 +45,7 @@ der API ab, liegt es nicht an einem vergessenen Feld in einem Tool, sondern an e
 Renderer oder Schema.
 
 Die vier Begriffe, um die es geht, stehen alle in
-[`gcw_core/lib/src/fields.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/fields.dart) (304 Zeilen):
+[`gcw_core/lib/src/fields.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/src/fields.dart) (304 Zeilen):
 
 | Begriff | Was es ist | Wer erzeugt es |
 |---|---|---|
@@ -174,8 +174,8 @@ classDiagram
 
 Die Tabelle fasst alle neun zusammen. Die Spalten „Wertetyp“ und „Getter“ gelten **nach** der Prüfung, die
 Spalte „OpenAPI“ stammt aus
-[`fieldSchema`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_server/lib/src/openapi.dart), die Spalte „Widget“ aus
-[`buildField`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/fields/field_renderer.dart):
+[`fieldSchema`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_server/lib/src/openapi.dart), die Spalte „Widget“ aus
+[`buildField`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/fields/field_renderer.dart):
 
 | Feldart | Wertetyp | Getter in `FieldValues` | Widget (App) | UI-Baustein ([UI-023](../../spec/05-ui.md)) | OpenAPI (Server) |
 |---|---|---|---|---|---|
@@ -440,7 +440,7 @@ for (final field in fields) {
   if (value == null) return _error('error_field_missing', field.id);
   // `out` statt `raw`: So sieht ein Einheitenfeld die schon geprüfte (oder
   // per Startwert gesetzte) Kategorie aus einem früheren Feld.
-  final checked = _check(field, value, out);
+  final checked = _check(field, value, out, catalogs);
   if (checked case Err(:final error)) return Err(error);
   out[field.id] = (checked as Ok<Object>).value;
 }
@@ -483,7 +483,7 @@ Wert: aus einer ganzen Zahl für ein `DecimalFieldKind` wird `2.0`, aus einer JS
 ### 6.1 Die Fehlercodes
 
 Alle Fehler haben den Typ `AppException` mit Art `ErrorKind.input`. Der Server macht daraus HTTP 422
-(`statusFor` in [`json.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_server/lib/src/json.dart)). Der Code ist zugleich
+(`statusFor` in [`json.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_server/lib/src/json.dart)). Der Code ist zugleich
 der Textschlüssel für die Übersetzung.
 
 | Code | Auslöser | `fields` | Englischer Text im Prototyp |
@@ -498,7 +498,7 @@ der Textschlüssel für die Übersetzung.
 | `error_coordinate_format` | unbekanntes Koordinatenformat | `field` = `format` | Unknown coordinate format. |
 
 Die Codes stammen aus [TOOL-039](../../spec/02-tool.md) und stehen in
-[`common_en.arb`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/l10n/common_en.arb). Die Fehlerbehandlung in der UI
+[`common_en.arb`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/l10n/common_en.arb). Die Fehlerbehandlung in der UI
 (Feld markieren, Meldung im Ergebnis) beschreibt [Kapitel 40](40-fehler.md).
 
 !shots[proto](proto-sequence-error "Position 1.5: Der Kern meldet error_field_integer, die UI markiert das Feld"; proto-divide-error "Fehler aus dem Tool, nicht aus der Prüfung: error_divide_by_zero am Feld Denominator")
@@ -549,7 +549,7 @@ sofort beim ersten Test:
 
 Das ist bewusst ein **Programmierfehler**, kein Nutzerfehler. Er soll in der Entwicklung laut werden und
 nicht als „stiller Defaultwert“ in die Produktion kommen. Deshalb führt jeder Logiktest über
-`runOk`/`runErr` ([`test/support/run_tool.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/test/support/run_tool.dart))
+`runOk`/`runErr` ([`test/support/run_tool.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/test/support/run_tool.dart))
 durch `ToolEntry.runValues`, also auch durch `create` ([Kapitel 60](60-tests.md)).
 
 ## 8. `Choice`: auswählbare Werte
@@ -621,7 +621,7 @@ Daraus folgt eine Regel, die man leicht übersieht:
 > `error_choice_unknown` abgelehnt. Es gibt dafür keine eigene Fehlermeldung. Im Prototyp stehen
 > `category`, `value`, `from`, `to` in dieser Reihenfolge.
 
-Der Test in [`fields_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/test/fields_test.dart) belegt das Verhalten:
+Der Test in [`fields_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/test/fields_test.dart) belegt das Verhalten:
 
 ```dart
 // packages/gcw_core/test/fields_test.dart
@@ -727,7 +727,7 @@ Klasse bricht der **Build**, wenn eine Art fehlt. Eine `Map` würde erst zur Lau
 Server in [Kapitel 65](65-server.md).
 
 Der Zustand der Eingabefelder (Texte in den Controllern, die gewählte Option) liegt **nicht** im Kern,
-sondern in `ToolForm` ([`tool_form.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/tool_form.dart)). Das ist
+sondern in `ToolForm` ([`tool_form.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/tool_form.dart)). Das ist
 ein `ChangeNotifier` der App. Er wandelt Controller und Auswahl über `values()` in die Rohwerte um und
 prüft **nichts**. Der Kommentar dort sagt es deutlich: `1,5` wird zu `1.5`, `abc` bleibt Text, und der Kern
 meldet dann `error_field_type` für genau dieses Feld.
@@ -783,7 +783,7 @@ type 'FieldKind' is not exhaustively matched`). Das sind in der App `ToolForm` (
 
 **Stelle 3, App-Widget.** Ein Fall in `buildField`, möglichst mit einer eigenen kleinen Datei unter
 `gcw_app/lib/src/fields/`, damit `field_renderer.dart` kurz bleibt. Die Tool-Seite selbst darf dabei nicht
-angefasst werden, das prüft [`architecture_app_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/test/architecture_app_test.dart).
+angefasst werden, das prüft [`architecture_app_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/test/architecture_app_test.dart).
 
 **Stelle 4, Server.** Ein Fall in `fieldSchema`.
 
@@ -820,7 +820,7 @@ Kern braucht keine Beobachtung: Er bekommt fertige Werte und rechnet.
 Was die Nutzerin sieht, bleibt dasselbe. Die Widgets sind die der UI-Spezifikation, nur der Ort des
 Zustands ist ein anderer: nicht im Feld, sondern in `ToolForm` der App. Diese Abweichung ist als
 [DELTA-032](../../spec/13-ui-delta.md) festgehalten. `ToolForm` ist dabei **ohne Widget testbar**
-([`tool_form_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/test/tool_form_test.dart)). Das war auch ein Ziel
+([`tool_form_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/test/tool_form_test.dart)). Das war auch ein Ziel
 ([Q2](../../anforderungen.md)).
 
 ## 13. Wo Spezifikation und Prototyp auseinanderlaufen

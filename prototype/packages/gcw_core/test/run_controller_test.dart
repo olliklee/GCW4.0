@@ -218,6 +218,23 @@ void main() {
     });
   });
 
+  // R6-3: Auch ein Codec kann (nur in einer Richtung) lange laufen. Er bekommt
+  // denselben ctx wie ein CalcTool; die Tool-Art ändert sich dafür nicht.
+  test('Codec: langsame Richtung wird sichtbar und ist abbrechbar (ADR-0044)', () {
+    fake((fa, c, seen) {
+      const entry = ToolEntry(_SlowDecodeCodec());
+      c.start((ctx) => entry.runValues({'input': 'x', 'mode': 'decode'}, ctx));
+      fa.elapse(ms(600));
+      expect(c.state.phase, RunPhase.runningVisible);
+      c.cancel();
+      fa.elapse(ms(100));
+      expect(c.state.phase, isNot(RunPhase.error));
+      c.start((ctx) => entry.runValues({'input': 'x', 'mode': 'encode'}, ctx));
+      fa.flushMicrotasks();
+      expect((c.state.output as TextOutput).value, 'enc:x'); // schnelle Richtung
+    });
+  });
+
   test('Lauf eines ToolEntry: Fortschritt über ctx, Ende über den Strom', () {
     fake((fa, c, seen) {
       final entry = toolEntries.firstWhere((e) => e.id == 'slow_counter');
@@ -227,4 +244,35 @@ void main() {
       expect((c.state.output as NumberOutput).value, 2500);
     });
   });
+}
+
+/// Nur für den Test: Encode ist sofort fertig, Decode rechnet „lange“ und
+/// prüft dabei `ctx.checkpoint()` (kooperativer Abbruch, RUN-007).
+final class _SlowDecodeCodec extends CodecTool<String> {
+  const _SlowDecodeCodec();
+
+  @override
+  ToolDefinition get definition => const ToolDefinition(
+    id: 'test_slow_codec',
+    titleKey: 'tool.test_slow_codec',
+    category: 'test',
+    codec: true,
+    body: FormBody([FieldSpec('input', 'input', TextFieldKind())]),
+  );
+
+  @override
+  String create(FieldValues values) => values.text('input');
+
+  @override
+  Result<ToolOutput> encode(String model, RunContext ctx) =>
+      Ok(TextOutput('enc:$model'));
+
+  @override
+  Future<Result<ToolOutput>> decode(String model, RunContext ctx) async {
+    for (var i = 0; i < 1000; i++) {
+      await Future<void>.delayed(ms(10));
+      await ctx.checkpoint();
+    }
+    return Ok(TextOutput('dec:$model'));
+  }
 }

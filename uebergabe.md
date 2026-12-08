@@ -11,6 +11,87 @@ gelten vollständig. Hier steht nur, was du wissen musst, um ohne Rückfragen we
 Übergabedatei anlegen. `README.md` verweist nur hierher; [`umsetzungsplan.md`](umsetzungsplan.md) enthält den Plan, keinen Stand.
 Wer einen Schritt abschließt, ergänzt **hier** die Tabelle, die Ergebnisse und die offenen Punkte.
 
+### 0.0 Cross-Check durch die Vor-AI (2026-12-08, nur prüfend, nichts geändert)
+
+**Lauf (Flutter 3.50, Windows):** Setup (`tool/setup.ps1`) ok, Generator `--check` ok (13 Tools, 209 Texte). Server 50 Tests grün,
+App 191 grün, `dart analyze` Kern/Server sauber. Builds: Web (normal, gold) ok, Android-Debug-APK normal/gold/nightly ok
+(gebaut, nicht auf Gerät). Server live: `/health` 200, `/openapi.json` 200, ROT-13 200 (`sections`), Division/0 422,
+Koordinate 200, `slow_counter` 200 (synchron unter `GCW_RUN_SYNC_MS`), `flag_lookup` 404 (`omitted`), unbekannt 404. iOS nicht prüfbar.
+
+**Befund (wichtig):** Im Arbeitsordner liegen fünf **ungetrackte Altdateien** aus der Zeit vor R6, die im Commit `R6` gelöscht sind,
+aber auf der Platte wieder auftauchten (Zeitstempel 2026-12-08 10:40, vermutlich IDE-/Lokalhistorie):
+`gcw_core/lib/src/job.dart`, `gcw_core/lib/src/secrets.dart`, `gcw_app/lib/src/job_controller.dart`, `gcw_app/lib/src/job_area.dart`,
+`gcw_app/lib/src/secret_store.dart`. Mit ihnen schlagen 2 Kern-Tests fehl (RUN-002 `forbidden_api_test`, ARCH-023 Wrapper) und
+`flutter analyze` meldet 18 Fehler. **Ohne sie** (testweise verschoben, danach zurückgelegt): Kern 266 grün, App-Analyse sauber.
+Ein frischer Clone von GitHub ist also grün. **Empfehlung:** die fünf Dateien löschen (`git status` zeigt sie als `??`); nicht von mir
+gelöscht, weil nicht von mir angelegt. Dasselbe Muster zeigen weitere `??`-Einträge (u. a. alte `handbuch/html/*.html` mit den
+Nummern vor der Umnummerierung, `proto-tabs-page*.png`, `.gitignore` in `refactoring/arc/`): vor dem Aufräumen mit `git status` gegen
+den Commit `R6` abgleichen; nur `.gitignore` ist gewollt (vom Maintainer angefordert, noch nicht eingecheckt).
+
+**Architektur, Richtung (Plausibilität, nicht Vollprüfung):** stimmt.
+- ADR-0044 (ein `run`-Vertrag, `FutureOr`/`Stream`, Fortschritt erst nach 500 ms, bestimmt/unbestimmt, kooperativer Abbruch über
+  `checkpoint()`, Lauf gehört dem Tab) beantwortet R6-2/3/10/17 sauber und entfernt die Art-Trennung Calc/Job, die ich selbst als
+  Schwäche gemeldet hatte (R5 B-06). Grenze bleibt: synchroner Code ohne `checkpoint()` ist in der App nicht unterbrechbar (Isolate nur
+  im Server, ADR-0053); das ist ehrlich dokumentiert und vertretbar.
+- ADR-0045 (Ordner pro Tool bleibt im Kern, GUI als Daten; eigene Views gespiegelt in der App, V5-Pakete erst nach Spike S-14) ist
+  die ehrliche Antwort auf R6-8: Kern flutterfrei für den Server hat Vorrang. Kostenpunkt: Tools mit eigener View haben zwei Orte.
+- ADR-0046 (`display`/`copy`), ADR-0047 (`CustomBody input/output/full`, `SymbolTableBody` mit Hooks), ADR-0048 (Frame-Stapel je Tab,
+  `opensTools` statisch geprüft), ADR-0049 (Tabs-Sheet), ADR-0050 (eine Persistenz über `SharedPreferencesWithCache`),
+  ADR-0051 (generierte, deferred Views), ADR-0053 (Server-Isolate) sind in sich schlüssig und halten die Abhängigkeitsregel.
+- Zu beobachten: Anzahl Konzepte und ADRs (53) wächst weiter; für Neueinsteiger braucht es einen kurzen Pflicht-Lesepfad (≤ 6 ADRs).
+
+**Tests, Sinnhaftigkeit:** gut. Es gibt je Konzept Verhaltenstests (Lauf: Controller, Checkpoint, Timeout, Teilergebnis, Auto/Manuell;
+Tabs: Stapel, Sheet, Neustart; Tool→Tool; Dateien; Symboltabellen; Persistenz-Migration; Server inkl. Isolate-Abbruch und
+Body-Grenze) und eine eigene Architektur-Testsuite mit Selbsttests (`architecture_rules_test`, `arch_scan`). Lücken (bekannt, siehe
+oben): kein echter Web-Testlauf (TEST-036), keine Gerätetests, Persistenz nur gegen die Mock-Plattform (Q-32).
+
+**Nächster Schritt:** die fünf Altdateien entfernen, dann weiter nach dem bestehenden Plan (HTML-Bau, offene Fragen in 0.6).
+
+**Nachtrag 2026-12-08 (Vor-AI, nach Maintainer-Freigabe):**
+- Die fünf Altdateien sind gelöscht (nirgends referenziert). Kern 266 → **267**, Server 50, App 191 grün, Analyse sauber.
+- **Lücke im Lauf-Vertrag geschlossen:** `CodecTool.encode/decode` waren synchron und ohne `ctx`, also konnte ein Codec nicht lange
+  laufen (Widerspruch zu R6-3/ADR-0044). Jetzt `FutureOr<Result<ToolOutput>> encode(M model, RunContext ctx)` (ebenso `decode`),
+  `ToolEntry.runValues` wartet darauf; ROT-13 und Base64 angepasst. Neuer Test „Codec: langsame Richtung wird sichtbar und ist
+  abbrechbar“ in `gcw_core/test/run_controller_test.dart`. Signaturen in Handbuch 07, 12, 20, 85 nachgezogen.
+- **Pflicht-Lesepfad:** `adr/README.md` §2a (ADR-0002, 0042, 0044, 0045, 0047, 0048), Anforderung in `anforderungen.md` §13,
+  Erklärung in Handbuch Kapitel 00 §4.0.
+- **Handbuch-Prüfung (build.py ok, check.py/check_html.py nicht ok):**
+  (a) Im Arbeitsordner liegen ~200 **ungetrackte Altdateien** der früheren Umnummerierung (`handbuch/src/01-konzepte.md` …
+  `91-dart-flutter-referenz.md`, dazu `handbuch/html/<neue Nummern>.html`, `diagrams/*.svg`, `proto-tabs-page*.png`). Sie stehen nicht in
+  `nav.json`, verfälschen aber `check.py`/`check_html.py` und führen leicht zum Bearbeiten der falschen Datei. **Gültig sind die
+  getrackten Dateien mit den alten Nummern** (Commit R6). Löschen war mir per Werkzeugregel nicht erlaubt → Maintainer.
+  (b) ~70 Links zeigen auf UI-Spec-Dateien, die es in `refactoring/ui/doc/spec/` dieses Arbeitsordners **nicht** gibt
+  (`02-framework.md`, `01-grundlagen.md`, `04-tool-abdeckung.md`, `00-plan-und-entscheidungen.md`, `05-zustand-und-verlauf.md`,
+  `03-objektkatalog.md`, `06-fehlerbehandlung.md`, `07-gui-tests.md`; vorhanden sind die alten Namen `05-app-rahmen.md` usw.).
+  Entscheidung Maintainer offen: neue UI-Spec einspielen oder Links auf die alten Namen zurückbilden.
+  **Erledigt:** Die Dateinamen gab es nirgends (weder in `ui/` noch in `arc/`), die Links waren also falsch. 269 Links in getrackten
+  `.md` auf den vorhandenen Namen zurückgesetzt, je Link aus dem Stand vor R6 (Commit `74bf803`, gleicher Linktext und Anker).
+  Danach 0 tote UI-Spec-Links (eine Fundstelle in `handbuch/autoren-brief.md` ist ein Syntaxbeispiel in Backticks).
+  Zu (a): Die getrackten Dateien sind die neueren (z. B. `07-ui-tool-seite.md` 2026-12-08 mit R6-Inhalt, das ungetrackte
+  `13-ui-tool-seite.md` 2026-12-02 ohne). Die R6-AI hat von `origin/main` vor der Umnummerierung weitergearbeitet; die Umnummerierung
+  ist dadurch verloren, der Inhalt nicht. Empfehlung: ungetrackte Altdateien löschen, Umnummerierung später mechanisch wiederholen.
+  **Erledigt (Maintainer-Freigabe):** 199 ungetrackte Altdateien unter `handbuch/` gelöscht (37 `src`, 160 `html`, 2 Bilder). Danach
+  `build.py` ok, `check.py` ok, `check_html.py` ok: keine toten Links, keine kaputten Tabellen. Einziger ungetrackter Rest:
+  `.gitignore` (gewollt). Offen: Umnummerierung der Kapitel (optional).
+  **Erledigt:** Code-Ausschnitte und Texte mit der entfernten `src/job.dart` und dem alten `RunContext`-Konstruktor (`pause`/`_noop`)
+  korrigiert (Handbuch 10, 12, 16, 20, 22, 24, 96; ADR-0046 als „vor dieser Entscheidung“ markiert): Importe jetzt `output.dart` bzw.
+  `run_contract.dart`, Ausschnitt `RunContext` wie im Code. Handbuch neu gebaut, `check.py`/`check_html.py` ok.
+  (c) Einige Code-Ausschnitte nennen noch `src/job.dart` (heute `output.dart`/`run_contract.dart`), keine Links, nicht angefasst.
+  **Erledigt (Abgleich Schnipsel ↔ Prototyp, Option B):** Wegwerf-Scan über 305 Dart-Blöcke mit Pfadkommentar: 151 identisch,
+  ~45 bewusst gekürzt (≥ 80 %), 27 auf nicht existierende Dateien (fast alle fiktive HowTo-Beispiele, belassen), ~25 vor R6 veraltet.
+  Die veralteten aus dem echten Code nachgezogen: `AppDestination` mit `menu` und `lastUsed`/`infoOf` (02, 05, 35, 96),
+  `_job` → `_session.controller.state`/`GcwRunArea`/`dispose` (05, 07, 30, 40, 55, 96), `HistoryStore.add` ohne `_maxEntries` (07),
+  Tab-Record `v:2` mit `frames` und `_readRecord` (08, 30, 96, JSON-Beispiel in 30), `PrefsKeyValueStore` mit
+  `SharedPreferencesWithCache` (10, 30, 75), `_check(…, catalogs)` (13), `ClipboardStore.add` mit `_cache` und `copyResultText` (31),
+  `formatNumber` → `displayNumber` in `output.dart` (07). Veraltete Zeilennummern in Schnipsel-Köpfen entfernt (09, 16, 55).
+  Offen (bewusst): fiktive HowTo-Dateien sind nicht als „nicht im Prototyp“ markiert. Build/check/check_html ok.
+  **Erledigt (Links):** Repo-Wurzel von `GCW4.0` ist `arc/`. 1091 GitHub-Links in 77 getrackten Dateien von
+  `…/blob/main/refactoring/arc/<Pfad>` auf `…/blob/main/<Pfad>` gekürzt (alle 1092 Ziele existieren lokal). `build.py` leitet Links auf
+  `../../../ui/doc/spec/*.md` (außerhalb des Repos, lokal = `C:/workspace/...`) jetzt auf die eingebettete Kopie `html/ui/spec-*.html`
+  um (auch `ai/ENTSCHEIDUNGEN.md`). `autoren-brief.md` Zeile 24 (falsche Tiefe) und Crowdin-Link (jetzt Codeberg, Branch `4.0.0`)
+  korrigiert. Gebautes HTML: 15.579 Links, keine toten, keine absoluten. **Offen:** In den Markdown-Quellen bleiben die
+  UI-Spec-Links relativ (`../../../ui/…`); auf GitHub laufen sie ins Leere, solange `refactoring/ui/` nicht im Repo liegt.
+
 Status: **Schritte 0, 1, 1b, 2 und 3 erledigt (3 als Vorschlag, wartet auf Bestätigung der Fragen in 0.6). Schritt 4 (Kern im Prototyp) ist der nächste.** Datum: 2026-12-07.
 
 **Schritt 4a erledigt (ADR-0044, ADR-0046 im Kern):** analyze sauber; Kern 164, Server 25, App 80 Tests grün. Neu: `gcw_core/lib/src/{run_contract,output}.dart` (`job.dart` entfällt; Datei heißt nicht `run.dart`, weil `registry_coverage_test` alle `/run.dart` zählt), `RunEvent`/`RunContext`/`RunController`/`ToolSession`/`shouldSwitchToManual`, `ToolOutput.copy/display`, `CustomOutput`. Abweichungen: (1) `RunContext.cancel()` ist öffentlich (nur Host), RUN-006 nennt es nicht; (2) `Tool.run` liefert nur `FutureOr<Result<ToolOutput>>`, kein `Stream<RunEvent>` (A-29), `RunPartial` hat im Tool keinen Erzeuger (nur Controller/Server verarbeiten es); (3) RUN-019 (30-s-Limit, `timeLimit`) noch nicht umgesetzt; (4) Server: `POST /tools/<id>` antwortet 200 oder 202 (RUN-028, `GCW_RUN_SYNC_MS`), `/tools/<id>/jobs` entfällt, `ServerConfig.syncTimeout` ist ohne Wirkung; (5) `TableOutput.copy` nutzt in der Kopfzeile die Textschlüssel (Kern kennt keine Übersetzung); (6) App nur Adapter: `JobController` umhüllt `RunController`, Fortschritt sofort statt ab 500 ms, `GcwJobArea` bleibt bis Schritt 5; Test „Job: Fortschritt und Abbruch“ nutzt `pump()` statt `pump(50 ms)` (Zero-Delay-Timer laufen unter `pump(Dauer)` endlos in der gefälschten Zeit); (7) Web-Test (TEST-036) noch nicht gelaufen; (8) Generator unverändert nötig? Nein, kannte `longRunning` nicht.
@@ -44,7 +125,7 @@ Status: **Schritte 0, 1, 1b, 2 und 3 erledigt (3 als Vorschlag, wartet auf Best�
 - **Das HTML-Handbuch wird nur einmal gebaut, in Schritt 8** (`handbuch/tool/build.py`). Bis dahin nur `handbuch/src/*.md` ändern.
 - Änderungen sind im Handbuch **hervorzuheben**: Marker `> **Änderung (Review R6):** …`, Übersicht in `handbuch/src/00-aenderungen-r6.md`.
 - Nur in `refactoring/arc/` schreiben. `refactoring/ui/` bleibt unverändert (Konflikte nur in `ui-abgleich.md`).
-- Links auf Code im Handbuch: `https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/<Pfad>` (auch für noch nicht vorhandene Dateien).
+- Links auf Code im Handbuch: `https://github.com/S-Man42/GCW4.0/blob/main/<Pfad>` (auch für noch nicht vorhandene Dateien).
 - **Keine `sleep`/Warteschleifen/Polling**, außer technisch zwingend und dann minimal. Befehle laufen im Vordergrund und kehren selbst zurück.
   Browser-Läufe nur über selbstbeendende Testläufer (`dart test -p chrome` mit `CHROME_EXECUTABLE`), nie ein fremdes `msedge` anfassen.
 - Prototyp muss in allen Varianten kompilieren und alle Tests bestehen; Handbuch ohne tote Links und Darstellungsfehler. Minimal-invasiv, Budget knapp.

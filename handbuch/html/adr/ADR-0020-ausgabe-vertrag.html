@@ -43,20 +43,20 @@
 <p>Nachtrag (Runde 4.4): <code>run()</code> ist durch ADR-0024 async-fähig; seit ADR-0034 gilt für lange Läufe <code>runJob</code> als <code>Stream&lt;JobEvent&gt;</code>. Die Ausgabe bleibt <code>ToolOutput</code>. Nachtrag (Runde 4.5): <code>run</code>/<code>codec</code> liegen in <code>run.dart</code>; <code>definition.dart</code> ist metadaten-only (ADR-0028).</p>
 <h2 id="entscheidung">Entscheidung</h2>
 <p>Jede Tool-Definition MUSS Ausführung und Ergebnis beschreiben:</p>
-<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">definition.dart: nur Metadaten (ADR-0028)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// definition.dart: nur Metadaten (ADR-0028)
-abstract interface class ToolDefinition&lt;M extends ToolModel&gt; {
-  String get id;
-  ToolSchema describe();                       // Eingabeschema aus ToolField
-  ToolBody&lt;M&gt; get body;                        // FormBody-Deskriptor oder CustomBody
-  bool get longRunning;                        // true ⇒ runJob (ADR-0034)
-}
+<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">definition.dart: nur Metadaten (ADR-0028)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// definition.dart: nur Metadaten (ADR-0028)</span>
+<span class="kd">abstract</span><span class="w"> </span><span class="n">interface</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">ToolDefinition</span><span class="o">&lt;</span><span class="n">M</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">ToolModel</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kt">String</span><span class="w"> </span><span class="kd">get</span><span class="w"> </span><span class="n">id</span><span class="p">;</span>
+<span class="w">  </span><span class="n">ToolSchema</span><span class="w"> </span><span class="n">describe</span><span class="p">();</span><span class="w">                       </span><span class="c1">// Eingabeschema aus ToolField</span>
+<span class="w">  </span><span class="n">ToolBody</span><span class="o">&lt;</span><span class="n">M</span><span class="o">&gt;</span><span class="w"> </span><span class="kd">get</span><span class="w"> </span><span class="n">body</span><span class="p">;</span><span class="w">                        </span><span class="c1">// FormBody-Deskriptor oder CustomBody</span>
+<span class="w">  </span><span class="kt">bool</span><span class="w"> </span><span class="kd">get</span><span class="w"> </span><span class="n">longRunning</span><span class="p">;</span><span class="w">                        </span><span class="c1">// true ⇒ runJob (ADR-0034)</span>
+<span class="p">}</span>
 
-// run.dart: Ausführung
-abstract interface class ToolRunner&lt;M extends ToolModel&gt; {
-  FutureOr&lt;Result&lt;ToolOutput&gt;&gt; run(M model, RunContext ctx);   // kurz
-  // oder: Stream&lt;JobEvent&gt; runJob(M model, RunContext ctx);   // lang
-  ToolCodec&lt;M&gt;? get codec;                     // optional, encode/decode
-}</code></pre></div></details>
+<span class="c1">// run.dart: Ausführung</span>
+<span class="kd">abstract</span><span class="w"> </span><span class="n">interface</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">ToolRunner</span><span class="o">&lt;</span><span class="n">M</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">ToolModel</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="n">FutureOr</span><span class="o">&lt;</span><span class="n">Result</span><span class="o">&lt;</span><span class="n">ToolOutput</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">run</span><span class="p">(</span><span class="n">M</span><span class="w"> </span><span class="n">model</span><span class="p">,</span><span class="w"> </span><span class="n">RunContext</span><span class="w"> </span><span class="n">ctx</span><span class="p">);</span><span class="w">   </span><span class="c1">// kurz</span>
+<span class="w">  </span><span class="c1">// oder: Stream&lt;JobEvent&gt; runJob(M model, RunContext ctx);   // lang</span>
+<span class="w">  </span><span class="n">ToolCodec</span><span class="o">&lt;</span><span class="n">M</span><span class="o">&gt;?</span><span class="w"> </span><span class="kd">get</span><span class="w"> </span><span class="n">codec</span><span class="p">;</span><span class="w">                     </span><span class="c1">// optional, encode/decode</span>
+<span class="p">}</span></code></pre></div></details>
 <p><code>ToolOutput</code> ist <code>sealed</code> und hat genau diese Varianten: <code>Text</code>, <code>Number</code>, <code>Boolean</code>, <code>Table(TableData)</code>, <code>Coordinate</code>, <code>List</code>, <code>PainterScene</code>, <code>Bytes</code>, <code>Empty</code>. <code>ToolCodec</code> heißt nicht <code>Codec</code> (Kollision mit <code>dart:convert</code>).</p>
 <h2 id="kontext">Kontext</h2>
 <p>Bisher beschreibt <code>ToolDefinition</code> nur Eingaben; <code>FormBody</code> liefert kein Ergebnis, <code>execute(fields, mode)</code> im Zielbild ist nirgends definiert. Ohne Ausgabevertrag gibt es kein generisches Rendering, kein REST-Ausgabeschema (BUILD-009), keine Contract-Tests (TEST-004) und kein <code>resultSummary</code> (Review B2).</p>

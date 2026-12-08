@@ -294,7 +294,7 @@ Vertiefen in: Kapitel [15 Generator](15-generator.md), [20 Neues Tool](20-neues-
 Der Prototyp ist ein **Pub-Workspace**: ein Wurzel-Projekt, das mehrere Pakete bündelt, die gemeinsam
 aufgelöst werden. So liegt nur eine `pubspec.lock` im Wurzelordner und alle Pakete nutzen dieselben
 Versionen von Fremdbibliotheken ([ARC-001](../../spec/01-architektur.md)). Die Wurzel
-[`pubspec.yaml`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/pubspec.yaml) enthält nur die Liste der Pakete:
+[`pubspec.yaml`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/pubspec.yaml) enthält nur die Liste der Pakete:
 
 ```yaml
 # prototype/pubspec.yaml
@@ -324,9 +324,9 @@ flowchart TB
 
 | Paket | Aufgabe | Abhängigkeiten laut `pubspec.yaml` |
 |---|---|---|
-| [`gcw_core`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/pubspec.yaml) | Tool-Ordner, Verträge (`ToolDefinition`, `Tool<M>`, `ToolEntry`), Feldmodell, Fehlertypen, Ports, Generator | **keine** (nur `test` zum Entwickeln) |
-| [`gcw_app`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/pubspec.yaml) | Rahmen, Tool-Seite, Feld-Renderer, Tabs, Verlauf, Adapter für Plattform | `flutter`, `gcw_core`, `shared_preferences`, `material_ui` |
-| [`gcw_server`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_server/pubspec.yaml) | HTTP-Einstieg, Abbildung auf JSON und Statuscodes, Jobs, OpenAPI | nur `gcw_core` |
+| [`gcw_core`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/pubspec.yaml) | Tool-Ordner, Verträge (`ToolDefinition`, `Tool<M>`, `ToolEntry`), Feldmodell, Fehlertypen, Ports, Generator | **keine** (nur `test` zum Entwickeln) |
+| [`gcw_app`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/pubspec.yaml) | Rahmen, Tool-Seite, Feld-Renderer, Tabs, Verlauf, Adapter für Plattform | `flutter`, `gcw_core`, `shared_preferences`, `material_ui` |
+| [`gcw_server`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_server/pubspec.yaml) | HTTP-Einstieg, Abbildung auf JSON und Statuscodes, Jobs, OpenAPI | nur `gcw_core` |
 
 Dass `gcw_core` **gar keine** Laufzeit-Abhängigkeit hat, ist kein Zufall, sondern die stärkste
 Absicherung der Regel: Selbst wenn jemand im Kern `import 'package:flutter/widgets.dart';` schreibt, findet
@@ -348,7 +348,7 @@ Dogma. Abweichungen sind erlaubt, wenn sie begründet sind (Kapitel [16](16-arch
 | Ring (Clean Architecture) | Was liegt dort im Projekt | Paket und Ort |
 |---|---|---|
 | **Entitäten / Domäne** | Modelle und Fachfunktionen der Tools, `Result`, `AppException`, `FieldSpec` | `gcw_core/lib/tools/**`, `src/result.dart`, `src/fields.dart` |
-| **Anwendungsfälle** | „Werte prüfen, Modell bauen, Tool ausführen“ als `ToolEntry.runValues`, Job-Ereignisse | `gcw_core/lib/src/tool.dart`, `src/job.dart` |
+| **Anwendungsfälle** | „Werte prüfen, Modell bauen, Tool ausführen“ als `ToolEntry.runValues`, Job-Ereignisse | `gcw_core/lib/src/tool.dart`, `src/run_contract.dart` |
 | **Ports** | schmale Schnittstellen zur Außenwelt: `KeyValueStore`, `AssetSource` | `gcw_core/lib/src/key_value_store.dart`, `assets.dart` |
 | **Adapter / Darstellung** | Widgets, Renderer, `ToolForm`, JSON-Abbildung, HTTP-Routen | `gcw_app/lib/src/**`, `gcw_server/lib/**` |
 | **Frameworks** | Flutter, `material_ui`, `shared_preferences`, `dart:io` | Fremdcode, nur in den Adaptern |
@@ -391,11 +391,11 @@ Die Regel besteht aus wenigen Sätzen und ist in der Spezifikation mehrfach fest
 
 Ein Beispiel für „Tool importiert Tool“ zeigt der Prototyp absichtlich nicht. Er zeigt den erlaubten Weg:
 ROT-13 wird vom Einzeltool und vom Multitool gebraucht, deshalb liegt die Funktion `rotate13` in
-[`crypto/_common/rot13.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/crypto/_common/rot13.dart):
+[`crypto/_common/rot13.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/tools/crypto/_common/rot13.dart):
 
 ```dart
 // packages/gcw_core/lib/tools/crypto/rotation_rot13/codec.dart
-import '../../../src/job.dart';
+import '../../../src/output.dart';
 import '../../../src/result.dart';
 import '../_common/rot13.dart';
 import 'model.dart';
@@ -435,14 +435,15 @@ deshalb als Controller in der App (`ToolForm`), der Kern kennt nur die *Beschrei
 [Kapitel 13](13-feldmodell.md).
 
 Die öffentliche Oberfläche des Kerns ist eine einzige Datei,
-[`gcw_core.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/gcw_core.dart). App und Server importieren nur
+[`gcw_core.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/gcw_core.dart). App und Server importieren nur
 diese ([TOOL-036](../../spec/02-tool.md)):
 
 ```dart
 // packages/gcw_core/lib/gcw_core.dart (Auszug)
 // Verträge
 export 'src/fields.dart';
-export 'src/job.dart';
+export 'src/output.dart';
+export 'src/run_contract.dart';
 export 'src/result.dart';
 export 'src/tool.dart';
 export 'src/groups.dart';
@@ -485,7 +486,7 @@ abstract interface class KeyValueStore {
 
 `abstract interface class` bedeutet: nur der Vertrag, keine Umsetzung. Jede Klasse, die ihn mit
 `implements` übernimmt, muss alle sechs Methoden liefern. Der Adapter der App ist die **einzige** Datei
-mit dem Plugin ([`prefs_key_value_store.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/prefs_key_value_store.dart)):
+mit dem Plugin ([`prefs_key_value_store.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/prefs_key_value_store.dart)):
 
 ```dart
 // packages/gcw_app/lib/src/prefs_key_value_store.dart (Auszug)
@@ -493,14 +494,17 @@ import 'package:gcw_core/gcw_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 final class PrefsKeyValueStore implements KeyValueStore {
-  PrefsKeyValueStore({this.prefix = ''});
+  PrefsKeyValueStore({
+    this.prefix = '',
+    Future<SharedPreferencesWithCache> Function()? open,
+  }) : _open = open ?? _openDefault;
 
   /// z. B. `gold/`; leer für die Normal-Variante.
   final String prefix;
-  SharedPreferences? _prefs;
+  final Future<SharedPreferencesWithCache> Function() _open;
+  Future<SharedPreferencesWithCache>? _prefs;
 
-  Future<SharedPreferences> get _instance async =>
-      _prefs ??= await SharedPreferences.getInstance();
+  Future<SharedPreferencesWithCache> get _instance => _prefs ??= _open();
 
   String _key(String key) => '$prefix$key';
 
@@ -535,12 +539,12 @@ final class InMemoryAssetSource implements AssetSource {
 }
 ```
 
-Der Server-Adapter [`FileAssetSource`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_server/lib/file_asset_source.dart)
+Der Server-Adapter [`FileAssetSource`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_server/lib/file_asset_source.dart)
 (`File('$root/$path').readAsString()`) wirft bei einer fehlenden Datei eine `FileSystemException`, der
 Flutter-Adapter einen `FlutterError`, der Test-Ersatz einen `StateError`. Die Ausnahmetypen sind also
 verschieden. Das Tool `flag_lookup` fängt deshalb bewusst `on Object` und meldet **einen** typisierten
 Fehler (`error_symbol_asset`, Art `io`), siehe
-[`flag_lookup/run.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/symbols/flag_lookup/run.dart). So
+[`flag_lookup/run.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/tools/symbols/flag_lookup/run.dart). So
 bleibt das Verhalten unabhängig vom Adapter.
 
 ### 6.3 Ein Port mit einem einzigen Verbraucher
@@ -563,7 +567,7 @@ Ein Port braucht einen echten Verbraucher (YAGNI). Der frühere `SecretStore` mi
 Wer erzeugt den `PrefsKeyValueStore`? Nicht ein Widget, nicht ein Tool, sondern genau eine Stelle am Rand
 der Anwendung: die **Composition Root**. Sie baut alle Dienste und reicht sie nach innen weiter
 ([ARCH-007](../../spec/18-architekturqualitaet.md), [ARC-005](../../spec/01-architektur.md)). Für die App
-ist das [`services.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/services.dart):
+ist das [`services.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/services.dart):
 
 ```dart
 // packages/gcw_app/lib/src/services.dart (Auszug)
@@ -615,7 +619,7 @@ Was hier zu sehen ist:
 - **`factory`** ist ein Konstruktor, der erst Teile baut und dann das fertige Objekt zurückgibt. Mehr dazu
   steht in der [Referenz](96-dart-flutter-referenz.md).
 
-Der Aufruf selbst steht in [`main.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/main.dart):
+Der Aufruf selbst steht in [`main.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/main.dart):
 
 ```dart
 // packages/gcw_app/lib/main.dart
@@ -627,7 +631,7 @@ Future<void> main() async {
 ```
 
 Im Test baut stattdessen
-[`test_services.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/test/support/test_services.dart) dieselbe Klasse
+[`test_services.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/test/support/test_services.dart) dieselbe Klasse
 mit Ersatzteilen:
 
 ```dart
@@ -692,14 +696,14 @@ sequenceDiagram
 
 Die einzelnen Schritte im Code:
 
-1. **Eingabe sammeln.** `ToolForm.values()` ([`tool_form.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/tool_form.dart))
+1. **Eingabe sammeln.** `ToolForm.values()` ([`tool_form.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/tool_form.dart))
    macht aus den Controllern eine `Map<String, Object?>`. Es prüft nichts und korrigiert nichts außer dem
    Dezimalkomma. Leere Zahlenfelder fehlen in der Map, damit der Kern `error_field_missing` meldet statt
    still eine `0` zu erfinden.
-2. **Lauf starten.** `ToolSession.runNow` ([`run_contract.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/run_contract.dart))
+2. **Lauf starten.** `ToolSession.runNow` ([`run_contract.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/src/run_contract.dart))
    startet über den `RunController` `entry.runValues(values, ctx)` und hört den Ereignisstrom ab.
 3. **Prüfen, Modell bauen, ausführen.** Das ist `ToolEntry.runValues` im Kern
-   ([`tool.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/tool.dart)). Genau diesen einen Einstieg nutzen
+   ([`tool.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/src/tool.dart)). Genau diesen einen Einstieg nutzen
    App, Server und Tests. Details dazu in [Kapitel 12](12-tool-modell.md) und [Kapitel 13](13-feldmodell.md).
 4. **Anzeigen.** Der `RunController` setzt den Zustand `done` oder `error` im `RunState`. Die
    `GcwRunArea` hört den Strom, die `ToolPage` baut sich neu und `GcwResultView` zeigt das Ergebnis oder markiert das Feld, das der Kern im
@@ -717,11 +721,11 @@ Quelltext lesen. Das ist robust und braucht keine Zusatzwerkzeuge:
 
 | Test | Datei | Was er prüft |
 |---|---|---|
-| Kern ohne Flutter | [`gcw_core/test/architecture_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/test/architecture_test.dart) | kein `package:flutter`, `package:material_ui`, `dart:ui`, `package:gcw_app`, `package:gcw_server`, kein `import 'dart:io'` in `lib/` |
+| Kern ohne Flutter | [`gcw_core/test/architecture_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/test/architecture_test.dart) | kein `package:flutter`, `package:material_ui`, `dart:ui`, `package:gcw_app`, `package:gcw_server`, kein `import 'dart:io'` in `lib/` |
 | Tool importiert kein Tool | gleiche Datei | Zielordner eines Imports ist der eigene oder `_common` ([ARC-008](../../spec/01-architektur.md)) |
 | `definition.dart` ohne Logik | gleiche Datei | nur `dart:`, `src/tool.dart`, `src/fields.dart`, `members_data.dart`, `*_registry.g.dart` ([TOOL-023](../../spec/02-tool.md)) |
-| Server ohne Flutter und App | [`gcw_server/test/architecture_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_server/test/architecture_test.dart) | kein `package:flutter`, `material_ui`, `gcw_app` ([ARCH-003](../../spec/18-architekturqualitaet.md)) |
-| Tool-Seite ohne Feld-Widgets | [`gcw_app/test/architecture_app_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/test/architecture_app_test.dart) | `tool_page.dart` enthält keinen Feld-Widget-Namen |
+| Server ohne Flutter und App | [`gcw_server/test/architecture_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_server/test/architecture_test.dart) | kein `package:flutter`, `material_ui`, `gcw_app` ([ARCH-003](../../spec/18-architekturqualitaet.md)) |
+| Tool-Seite ohne Feld-Widgets | [`gcw_app/test/architecture_app_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/test/architecture_app_test.dart) | `tool_page.dart` enthält keinen Feld-Widget-Namen |
 
 Ein Ausschnitt zeigt das Prinzip:
 
@@ -742,7 +746,7 @@ for (final file in files) {
 Verstoß zählt. Der Test ist bewusst einfach und hat Grenzen: Er sucht den Text `import 'dart:io'` mit
 einfachen Anführungszeichen. Ein `import "dart:io"` oder ein `export` würde er nicht finden. Der
 Review fängt das ab. Die Lints zu [ARC-011](../../spec/01-architektur.md) (`prefer_relative_imports`, `avoid_relative_lib_imports`) stehen
-in [`analysis_options.yaml`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/analysis_options.yaml) des Prototyps nicht ausdrücklich; die Regel hält der Code
+in [`analysis_options.yaml`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/analysis_options.yaml) des Prototyps nicht ausdrücklich; die Regel hält der Code
 trotzdem ein (innerhalb eines Pakets relativ, paketübergreifend `package:`).
 
 > **Wo `dart:io` doch vorkommt.** Der Test liest nur `lib/`. Der Generator liegt in

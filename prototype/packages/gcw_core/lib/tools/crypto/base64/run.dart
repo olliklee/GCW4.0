@@ -4,6 +4,7 @@ library;
 import '../../../src/fields.dart';
 import '../../../src/output.dart';
 import '../../../src/result.dart';
+import '../../../src/run_contract.dart';
 import '../../../src/tool.dart';
 import 'codec.dart';
 import 'definition.dart';
@@ -19,10 +20,12 @@ final class Base64Tool extends CodecTool<Base64Model> {
   Base64Model create(FieldValues values) => Base64Model(values.text('input'));
 
   @override
-  Result<ToolOutput> encode(Base64Model model) => encodeBase64(model);
+  Result<ToolOutput> encode(Base64Model model, RunContext ctx) =>
+      encodeBase64(model);
 
   @override
-  Result<ToolOutput> decode(Base64Model model) => decodeBase64(model);
+  Result<ToolOutput> decode(Base64Model model, RunContext ctx) =>
+      decodeBase64(model);
 }
 
 ToolEntry createEntry() => const ToolEntry(Base64Tool());

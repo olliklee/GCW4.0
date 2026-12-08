@@ -1,6 +1,6 @@
 // RUN-002: „lang laufend“ ist weder Tool-Art noch Definitionsfeld. Die alten
-// Namen dürfen in Kern und Server nicht mehr vorkommen. (Die App behält
-// `JobController`/`GcwJobArea` bis zur UI-Arbeit in Schritt 5.)
+// Namen dürfen in Kern und Server nicht mehr vorkommen. (`JobController` und
+// `GcwJobArea` der App sind seit Schritt 5a ebenfalls entfernt.)
 import 'dart:io';
 
 import 'package:test/test.dart';

@@ -66,12 +66,12 @@ Bericht:   Liste der geänderten Dateien, getestete Regeln, nicht ausgeführte P
 <h2 id="5-ergebnisse-pruefen"><a id="5-ergebnisse-prüfen"></a>5. Ergebnisse prüfen</h2>
 <p>Ein Agent-Ergebnis prüfst du in drei Schritten. Du brauchst nicht jede Zeile zu lesen, sondern die Stellen, an denen Fehler wahrscheinlich sind.</p>
 <ol><li><strong>Der Bericht.</strong> Nennt er Dateien, Regeln und Prüfungen (AI-006, AI-010)? Steht dort ein „nicht ausgeführt“, begründe es dir. Ein Bericht ohne Prüfungen ist unvollständig.</li><li><strong>Die Dateiliste.</strong> Liegen alle Änderungen im erlaubten Bereich? Für ein neues Tool darf nur der Tool-Ordner (plus Tests und generierte Dateien) betroffen sein (<a href="spec/12-checklisten.html">CHK-028</a>). Eine geänderte <code>pubspec.yaml</code>, eine geänderte Registry oder eine angefasste <code>*.g.dart</code> ist ein Befund. Mit <code>git status</code> und <code>git diff</code> siehst du das in Sekunden.</li><li><strong>Die Befehle selbst.</strong> Lass die Prüfungen laufen, statt dem Bericht zu glauben:</li></ol>
-<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl">cd refactoring/arc/prototype
-dart run tool/gen.dart --check   # im Ordner packages/gcw_core
-flutter analyze
-dart test packages/gcw_core
-dart test packages/gcw_server
-flutter test packages/gcw_app</code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl"><span class="nb">cd </span><span class="n">refactoring</span><span class="p">/</span><span class="n">arc</span><span class="p">/</span><span class="n">prototype</span>
+<span class="n">dart</span> <span class="n">run</span> <span class="n">tool</span><span class="p">/</span><span class="n">gen</span><span class="p">.</span><span class="n">dart</span> <span class="p">-</span><span class="n">-check</span>   <span class="c"># im Ordner packages/gcw_core</span>
+<span class="n">flutter</span> <span class="n">analyze</span>
+<span class="n">dart</span> <span class="n">test</span> <span class="n">packages</span><span class="p">/</span><span class="n">gcw_core</span>
+<span class="n">dart</span> <span class="n">test</span> <span class="n">packages</span><span class="p">/</span><span class="n">gcw_server</span>
+<span class="n">flutter</span> <span class="n">test</span> <span class="n">packages</span><span class="p">/</span><span class="n">gcw_app</span></code></pre></div></details>
 <p>Der Generator-Aufruf muss im Ordner <code>packages/gcw_core</code> stehen (<a href="90-build-pipeline.html">Kapitel 90</a>). Bei Handbuch-Kapiteln prüft <code>python handbuch/tool/check.py</code> Codeblöcke, Links und Diagramme (<a href="spec/12-checklisten.html">CHK-039, CHK-041</a>).</p>
 <h2 id="6-lehren-aus-den-reviews">6. Lehren aus den Reviews</h2>
 <p>Der Neubau wurde in mehreren Runden von unabhängigen Reviews begleitet (Dateien unter <a href="review/review-extern-r4.html"><code>review/</code></a>). Die Reviews haben nachweislich Fehler gefunden, die ein Agent oder ein Mensch beim Schreiben übersehen hat. Die folgende Tabelle ist die wichtigste Lernquelle dieses Kapitels. Sie nennt den Fehler, die Ursache und die Gegenmaßnahme.</p>

@@ -98,7 +98,7 @@ legt man eine Variante an, ohne Code anzufassen: nur Dateien in einen Ordner ste
 Prototyp umgesetzt** (siehe Abschnitt 8).
 
 ### iOS
-Der Prototyp enthält keinen Ordner `ios/` und wurde nicht auf iOS geprüft ([`prototype/README.md`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/README.md)).
+Der Prototyp enthält keinen Ordner `ios/` und wurde nicht auf iOS geprüft ([`prototype/README.md`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/README.md)).
 Nach ADR-0022 entsprechen den Android-Flavors drei Build-Konfigurationen mit eigenen Schemes, Bundle-IDs, Anzeigenamen und
 `AppIcon`-Sets. Da es keinen macOS-Runner gibt, wird iOS manuell gebaut; der Verzicht ist zu dokumentieren
 ([CI-012](../../spec/14-build-pipeline.md)).

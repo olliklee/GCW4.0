@@ -8,7 +8,7 @@ frischen Checkout und automatisch in der Build-Pipeline auf dem Server des Proje
 ausgecheckte Kopie des Prototyps zuerst nicht kompiliert und was `tool/setup.ps1` dagegen tut, welche Stufen (Stages)
 die Pipeline hat und was in jeder Stufe läuft (Format, Analyse, Tests, Generator, Web-Build, Server-Binary, APK), und
 du bekommst die Befehle, um dieselbe Kette lokal auszuführen. Aktueller Stand des Prototyps (Review R6, Schritt 6b-C): **13 Tools**, Tests
-**Kern 266, Server 50, App 184**. (Das `README.md` und das [`HOWTO.md`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/HOWTO.md) des Prototyps nennen noch ältere Zahlen, siehe
+**Kern 266, Server 50, App 184**. (Das `README.md` und das [`HOWTO.md`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/HOWTO.md) des Prototyps nennen noch ältere Zahlen, siehe
 Abschnitt 9.) Den Generator erklärt [Kapitel 15](15-generator.md), die Tests [Kapitel 60](60-tests.md), die Varianten
 [Kapitel 70](70-varianten.md), den Server [Kapitel 65](65-server.md).
 
@@ -217,7 +217,7 @@ Tests grün sind. Schlägt `verify` fehl, wird nicht gebaut: Das spart Laufzeit 
 
 ## 4. Die Befehle einzeln
 Alle Befehle laufen im Ordner `refactoring/arc/prototype` (Wurzel des Workspaces), wenn nichts anderes dasteht. Sie
-stammen aus `.woodpecker.yml`, [`HOWTO.md`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/HOWTO.md) und `README.md` des Prototyps.
+stammen aus `.woodpecker.yml`, [`HOWTO.md`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/HOWTO.md) und `README.md` des Prototyps.
 
 ### 4.1 Format
 ```powershell
@@ -338,7 +338,7 @@ analysiert, spart die Wartezeit der Tests, wenn schon die Analyse einen Fehler z
    Flutter-SDK unter *Settings, Languages & Frameworks, Flutter*. Grund: Das Wurzelpaket ist nur ein Workspace ohne Flutter-
    Abhängigkeit, und `packages` enthält kein `pubspec.yaml`.
 
-Häufige Stolpersteine (aus [`HOWTO.md`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/HOWTO.md)):
+Häufige Stolpersteine (aus [`HOWTO.md`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/HOWTO.md)):
 
 | Meldung | Lösung |
 |---|---|
@@ -396,9 +396,9 @@ Umsetzung:
 | [CI-024](../../spec/14-build-pipeline.md) | zwei Images: reines Dart (Kern, Server) und Flutter (App, Web) | ein Flutter-Image für alle Schritte |
 | [TEST-015](../../spec/08-tests.md) | `dart format -l 120` | `dart format` ohne `-l 120` |
 | [CI-011](../../spec/14-build-pipeline.md) | die drei Flavors auflösbar | nur `--flavor normal` im Pipeline-Lauf |
-| Pipeline-Lauf | läuft in der Codeberg-CI | wurde dort **nicht ausgeführt**; die Stufen wurden lokal nachgestellt (laut [`HOWTO.md`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/HOWTO.md)) |
+| Pipeline-Lauf | läuft in der Codeberg-CI | wurde dort **nicht ausgeführt**; die Stufen wurden lokal nachgestellt (laut [`HOWTO.md`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/HOWTO.md)) |
 
-**Veraltete Dokumente im Prototyp.** `README.md` und [`HOWTO.md`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/HOWTO.md) im Ordner `prototype/` nennen noch die Testzahlen **76/20/58**; der Code hat
+**Veraltete Dokumente im Prototyp.** `README.md` und [`HOWTO.md`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/HOWTO.md) im Ordner `prototype/` nennen noch die Testzahlen **76/20/58**; der Code hat
 **78/22/62** Tests (Kern/Server/App, [Kapitel 60](60-tests.md)). Der Abschnitt „Etwas
 hinzufügen“ im HOWTO (Zahlenfolge in `sequence_family.dart`, Koordinatenformat in `coords.dart`) beschreibt eine frühere Struktur; die
 heutige steht in den Kapiteln [21](21-familien.md) und [23](23-coord-multitool.md). Das HOWTO sagt außerdem,

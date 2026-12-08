@@ -42,37 +42,37 @@
 <p>Status: Ersetzt durch ADR-0044 (zuvor: Vorschlag)    Klasse: C   Datum: 2026-12-01 Betrifft: Q2, U3, P2, P4 Ersetzt teilweise: ADR-0020</p>
 <h2 id="entscheidung">Entscheidung</h2>
 <p>Die Ausführung wird asynchron-fähig:</p>
-<details class="code" open><summary><span class="code-lang">Code (dart)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">FutureOr&lt;Result&lt;ToolOutput&gt;&gt; run(M model, RunContext ctx);
+<details class="code" open><summary><span class="code-lang">Code (dart)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="n">FutureOr</span><span class="o">&lt;</span><span class="n">Result</span><span class="o">&lt;</span><span class="n">ToolOutput</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">run</span><span class="p">(</span><span class="n">M</span><span class="w"> </span><span class="n">model</span><span class="p">,</span><span class="w"> </span><span class="n">RunContext</span><span class="w"> </span><span class="n">ctx</span><span class="p">);</span>
 
-final class RunContext {
-  final AssetSource assets;
-  final JobSink sink;          // Fortschritt/Checkpoint (UI ERR-77–88)
-  final CancellationToken cancel;
-  final Duration? deadline;
-}</code></pre></div></details>
+<span class="kd">final</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">RunContext</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">final</span><span class="w"> </span><span class="n">AssetSource</span><span class="w"> </span><span class="n">assets</span><span class="p">;</span>
+<span class="w">  </span><span class="kd">final</span><span class="w"> </span><span class="n">JobSink</span><span class="w"> </span><span class="n">sink</span><span class="p">;</span><span class="w">          </span><span class="c1">// Fortschritt/Checkpoint (UI ERR-77–88)</span>
+<span class="w">  </span><span class="kd">final</span><span class="w"> </span><span class="n">CancellationToken</span><span class="w"> </span><span class="n">cancel</span><span class="p">;</span>
+<span class="w">  </span><span class="kd">final</span><span class="w"> </span><span class="n">Duration</span><span class="o">?</span><span class="w"> </span><span class="n">deadline</span><span class="p">;</span>
+<span class="p">}</span></code></pre></div></details>
 <p><code>ToolJobController</code> und <code>JobSink</code> werden aus der UI-Spezifikation übernommen; der Kern nutzt <code>GcwObservable</code>, die App adaptiert an Flutter. Der Server bildet Abbruch/Zeitlimit auf 504 ab; Web läuft ohne Isolate (Kooperativ, Chunking). Synchrone Tools dürfen weiterhin direkt <code>Ok(...)</code> liefern.</p>
 <h2 id="detailvertrag">Detailvertrag</h2>
-<details class="code"><summary><span class="code-lang">Code (dart)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">final class RunContext {
-  final AssetSource assets;
-  final JobSink sink;
-  final CancellationToken cancel;
-  final Duration? timeout;
-}
+<details class="code"><summary><span class="code-lang">Code (dart)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="kd">final</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">RunContext</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">final</span><span class="w"> </span><span class="n">AssetSource</span><span class="w"> </span><span class="n">assets</span><span class="p">;</span>
+<span class="w">  </span><span class="kd">final</span><span class="w"> </span><span class="n">JobSink</span><span class="w"> </span><span class="n">sink</span><span class="p">;</span>
+<span class="w">  </span><span class="kd">final</span><span class="w"> </span><span class="n">CancellationToken</span><span class="w"> </span><span class="n">cancel</span><span class="p">;</span>
+<span class="w">  </span><span class="kd">final</span><span class="w"> </span><span class="n">Duration</span><span class="o">?</span><span class="w"> </span><span class="n">timeout</span><span class="p">;</span>
+<span class="p">}</span>
 
-abstract interface class JobSink {
-  void progress(double? fraction, {String? labelKey});
-  Future&lt;void&gt; checkpoint();          // yield/abbrechen prüfen
-}
+<span class="kd">abstract</span><span class="w"> </span><span class="n">interface</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">JobSink</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="n">progress</span><span class="p">(</span><span class="kt">double</span><span class="o">?</span><span class="w"> </span><span class="n">fraction</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="kt">String</span><span class="o">?</span><span class="w"> </span><span class="n">labelKey</span><span class="p">});</span>
+<span class="w">  </span><span class="n">Future</span><span class="o">&lt;</span><span class="kt">void</span><span class="o">&gt;</span><span class="w"> </span><span class="n">checkpoint</span><span class="p">();</span><span class="w">          </span><span class="c1">// yield/abbrechen prüfen</span>
+<span class="p">}</span>
 
-abstract interface class CancellationToken {
-  bool get isCancelled;
-  void throwIfCancelled();
-}
+<span class="kd">abstract</span><span class="w"> </span><span class="n">interface</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">CancellationToken</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kt">bool</span><span class="w"> </span><span class="kd">get</span><span class="w"> </span><span class="n">isCancelled</span><span class="p">;</span>
+<span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="n">throwIfCancelled</span><span class="p">();</span>
+<span class="p">}</span>
 
-abstract interface class AssetSource {
-  Future&lt;Uint8List&gt; load(String path);
-  Future&lt;String&gt; loadString(String path);
-}</code></pre></div></details>
+<span class="kd">abstract</span><span class="w"> </span><span class="n">interface</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">AssetSource</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="n">Future</span><span class="o">&lt;</span><span class="n">Uint8List</span><span class="o">&gt;</span><span class="w"> </span><span class="n">load</span><span class="p">(</span><span class="kt">String</span><span class="w"> </span><span class="n">path</span><span class="p">);</span>
+<span class="w">  </span><span class="n">Future</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;</span><span class="w"> </span><span class="n">loadString</span><span class="p">(</span><span class="kt">String</span><span class="w"> </span><span class="n">path</span><span class="p">);</span>
+<span class="p">}</span></code></pre></div></details>
 <ul><li><code>NoopJobSink</code>/<code>NoopCancellation</code> sind Defaults für sync-Tools.</li><li><strong>Keine Locale im RunContext:</strong> Logik und <code>run.dart</code> kennen keine UI-Sprache. Sprachabhängige Werkzeuge (z. B. Zahlwörter) führen die Sprache als <strong>Eingabefeld</strong>, nicht als Kontext. Fehlertexte werden außerhalb der Logik (UI/Server) lokalisiert.</li><li><code>checkpoint()</code> ist der einzige Punkt, an dem ein langer Lauf unterbrochen wird; auf Web gibt es kein Isolate, also muss die Logik in Chunks arbeiten.</li><li>Fortschritt ist optional (<code>fraction == null</code> = unbestimmt); der Rahmen zeigt ihn nur, wenn vorhanden.</li><li>Der Server nutzt einen No-op-Sink, eine Deadline und keine Fortschrittsausgabe; <code>Cancelled</code>/ <code>Timeout</code> → 504.</li><li><code>ToolJobController</code> lebt in der App, hält den Token und drosselt Fortschritt; der Kern kennt ihn nicht.</li></ul>
 <h2 id="kontext">Kontext</h2>
 <p>Der bisherige Vertrag <code>Result&lt;ToolOutput&gt; run(M model)</code> ist synchron. Im Bestand laufen <strong>233 Registry-Einträge</strong> über <code>GCWAsyncExecuter</code> (185 Zahlenfolgen, 24 Prüfziffern, 7 Basen …), 44 Logikdateien nutzen <code>Future</code>, 26 <code>SendPort</code>/<code>GCWAsyncExecuterParameters</code>. Assets sind nur asynchron ladbar; NAV-011 verlangt Job-Abbruch beim Tab-Wechsel. Die UI-Spec hat das Job-Modell bereits (ERR-77–88), der Arc-Entwurf nicht (Review B1).</p>

@@ -13,7 +13,7 @@ Teile Zielbild sind.
 
 > Alle Bilder stammen aus dem laufenden Prototyp, in Hell und Dunkel; welche Fassung du siehst, hängt von
 > deinem Browser ab. Der Prototyp ist bewusst schlichter als das Zielbild der Oberfläche in
-> [`refactoring/ui/`](../../../ui/doc/spec/00-plan-und-entscheidungen.md). Die Unterschiede stehen in [Kapitel 05](05-ui-ueberblick.md) und [57](57-ui-und-architektur.md).
+> [`refactoring/ui/`](../../../ui/doc/spec/README.md). Die Unterschiede stehen in [Kapitel 05](05-ui-ueberblick.md) und [57](57-ui-und-architektur.md).
 
 ## 1. Start und Toolliste
 
@@ -28,8 +28,8 @@ zeigt, wie viele Tools gerade geöffnet sind.
 
 Dahinter stecken drei Konzepte:
 
-- **Ein Rahmen für alle Tools.** Die Seite ist in [`tab_host.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/tab_host.dart) und
-  [`home_page.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/home_page.dart) gebaut. Kein Tool zeichnet Kopf, Leiste oder Kachel; die Tools sind nur Daten
+- **Ein Rahmen für alle Tools.** Die Seite ist in [`tab_host.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/tab_host.dart) und
+  [`home_page.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/home_page.dart) gebaut. Kein Tool zeichnet Kopf, Leiste oder Kachel; die Tools sind nur Daten
   ([Kapitel 05](05-ui-ueberblick.md), [12](12-tool-modell.md)).
 - **Die Liste kommt aus dem Generator.** Die App kennt `toolDefinitions` und zeigt sie an, ohne ein Tool zu laden
   ([Kapitel 15](15-generator.md)).
@@ -58,14 +58,14 @@ Code als Text (`'start'`), nie zusammengesetzt, damit man Verwendungsstellen fin
 Das Ziel „Tools“ zeigt dieselben Tools **nach Gruppen** sortiert (Calculators, Coordinates, Letter codes, Numbers,
 Science and technology). Gruppe und Reihenfolge stehen als Daten in der Tool-Definition (`groups`, `order`). Eine
 Zufallsreihenfolge wie bei einer automatisch erzeugten Liste gibt es nicht: erst `order`, dann ID ([T3](../../anforderungen.md),
-[Kapitel 06](06-ui-start-listen.md) §5, [15](15-generator.md), Datei [`groups.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/groups.dart)).
+[Kapitel 06](06-ui-start-listen.md) §5, [15](15-generator.md), Datei [`groups.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/src/groups.dart)).
 
 ### 1.5 Favoriten
 
 !shot[proto](proto-favorites "Favoriten: drei Tools, ROT-13, Unit converter und Division")
 
 Ein Stern am Tool merkt es sich. Die Seite listet die gemerkten Tools. Gespeichert wird eine Liste von Tool-IDs
-unter einem versionierten Schlüssel ([`favorites.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/favorites.dart), [STATE-034](../../spec/03-zustand.md), [Kapitel 30](30-zustand.md)).
+unter einem versionierten Schlüssel ([`favorites.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/favorites.dart), [STATE-034](../../spec/03-zustand.md), [Kapitel 30](30-zustand.md)).
 
 ### 1.6 Aktionsspalte und „Fortsetzen“ in jeder Listenzeile
 
@@ -81,7 +81,7 @@ unter einem versionierten Schlüssel ([`favorites.dart`](https://github.com/S-Ma
 !wide[proto](proto-tool-medium "ROT-13 in 900 dp Breite: links Eingabe, rechts Ergebnis")
 
 Hat der Inhaltsbereich mindestens 600 dp Breite, stehen Eingabe und Ergebnis nebeneinander, darunter einspaltig
-([`tool_page.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/tool_page.dart), `LayoutBuilder`, [Kapitel 55](55-ui.md) §6). Die Seite
+([`tool_page.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/tool_page.dart), `LayoutBuilder`, [Kapitel 55](55-ui.md) §6). Die Seite
 zeichnet **nur das, was die Definition beschreibt**: Das Tool liefert Felder als Daten, die Seite macht Widgets daraus.
 
 ### 2.2 Ein Codec: ROT-13 und Base64
@@ -100,7 +100,7 @@ verschieden; bei ROT-13 ist es dieselbe Rechnung.
 Die Division durch null ist ein **Logikfehler**, kein Absturz. Der Kern liefert ein `Err` mit Code und benennt das
 Feld, das schuld ist. Die Seite markiert genau dieses Feld und zeigt den übersetzten Text im Ergebnis. Die **Logik
 entscheidet nicht über die Darstellung**; das tut die Oberfläche ([Q1](../../anforderungen.md), [Kapitel 40](40-fehler.md), [07](07-ui-tool-seite.md) §6,
-[ERR-001–021](../../spec/06-fehler.md)). Das Ergebnis kommt aus [`divide/run.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/math/divide/run.dart).
+[ERR-001–021](../../spec/06-fehler.md)). Das Ergebnis kommt aus [`divide/run.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/tools/math/divide/run.dart).
 
 ### 2.4 Eine Familie: Zahlenfolgen
 
@@ -115,7 +115,7 @@ entsteht automatisch ([T4](../../anforderungen.md), [Kapitel 21](21-familien.md)
 
 Die Abfrage „Find value“ sucht ein Vorkommen. Eine ungültige Position (1,5 statt einer ganzen Zahl) weist die
 **zentrale Prüfung** ab, bevor das Tool sie sieht: „Please enter a whole number.“ am Feld
-([Kapitel 13](13-feldmodell.md) §6, Datei [`fields.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/fields.dart)).
+([Kapitel 13](13-feldmodell.md) §6, Datei [`fields.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/src/fields.dart)).
 
 ### 2.5 Koordinaten
 
@@ -125,7 +125,7 @@ Die Koordinateneingabe wechselt je nach **Format**: DMM hat Teilfelder für Grad
 einen Untertyp. Die Felder sind Daten des Formats, nicht Code der Seite. Ein neues Format ist eine Datei im
 Beitragsordner ([T4](../../anforderungen.md), [U7](../../anforderungen.md), [Kapitel 23](23-coord-multitool.md), [80](80-spezial.md)). Das
 Standardformat ist eine Einstellung ([STATE-035](../../spec/03-zustand.md), [Abschnitt 4.3](#43-einstellungen)). Das Beispiel
-für die Liste der Formate steht in [`coordinate_formats.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/coords/coordinate_format/contrib/coordinate_formats.dart).
+für die Liste der Formate steht in [`coordinate_formats.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/tools/coords/coordinate_format/contrib/coordinate_formats.dart).
 
 ### 2.6 Multitool
 
@@ -154,7 +154,7 @@ aus dem Feld `AlphabetFieldKind` ([T4](../../anforderungen.md), [Kapitel 24](24-
 
 Der langsame Zähler läuft, bis er fertig ist. Ein Balken zeigt den Fortschritt, „Cancel“ bricht ab. Das Tool meldet
 nur per `ctx.progress(...)` den Fortschritt und ruft `await ctx.checkpoint()`; **Abbruch, Balken und Wiederaufnahme gehören dem Rahmen**
-([`run_contract.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/run_contract.dart), [`run_area.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/run_area.dart), [Kapitel 45](45-jobs.md)). Es ist ein ganz normales Tool: Dauert der Lauf im Server länger als 500 ms, antwortet derselbe Endpunkt `POST /tools/<id>` mit `202` und einer Job-Adresse ([Kapitel 65](65-server.md)).
+([`run_contract.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/src/run_contract.dart), [`run_area.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/run_area.dart), [Kapitel 45](45-jobs.md)). Es ist ein ganz normales Tool: Dauert der Lauf im Server länger als 500 ms, antwortet derselbe Endpunkt `POST /tools/<id>` mit `202` und einer Job-Adresse ([Kapitel 65](65-server.md)).
 
 > **Änderung (Review R6):** Es gibt kein „Job-Tool“ mehr; jedes Tool hat denselben `run` ([Kapitel 45](45-jobs.md)).
 
@@ -180,7 +180,7 @@ Mehrere Tools sind **gleichzeitig offen**, jedes mit eigenem Stand. Der Prototyp
 
 Das Ziel „Tabs“ listet alle offenen Tools mit einem Knopf zum Schließen. Ein Tab hat eine **ID** und einen
 Eingabestand; er überlebt einen Neustart, die App beginnt dann aber auf der Startseite und zeigt keinen Tab
-([`tabs_controller.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/tabs_controller.dart),
+([`tabs_controller.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/tabs_controller.dart),
 [STATE-033](../../spec/03-zustand.md), [STATE-036](../../spec/03-zustand.md), [U3](../../anforderungen.md), [Kapitel 08](08-ui-tabs-menue.md), [30](30-zustand.md)).
 
 ### 3.2 Ein geöffneter Tab auf dem Handy
@@ -215,7 +215,7 @@ Unter manchen Ergebnissen stehen Aktionsknöpfe wie „In ROT-13 öffnen“ (Alp
 
 Der Verlauf listet, was du zuletzt gerechnet hast: Tool, Zeit und eine Kurzfassung des Ergebnisses. Der Pfeil rechts
 stellt die Eingaben wieder her. Gespeichert wird **beim Verlassen** des Tools, nicht bei jeder Eingabe
-([`history.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/history.dart), [STATE-015](../../spec/03-zustand.md), [Kapitel 30](30-zustand.md) §8). Der Titel
+([`history.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/history.dart), [STATE-015](../../spec/03-zustand.md), [Kapitel 30](30-zustand.md) §8). Der Titel
 kommt aus dem Textschlüssel der Definition, nicht aus der technischen ID.
 
 ### 4.2 Menü
@@ -224,7 +224,7 @@ kommt aus dem Textschlüssel der Definition, nicht aus der technischen ID.
 !shots[proto](leiste-fuenf-ziele-handy "Ziel Tools gewählt: untere Leiste mit fünf Zielen bis Menu"; teilen-dialog-qr "Teilen-Dialog von ROT-13: Link, Link kopieren, Text kopieren und QR-Code")
 
 Der Knopf mit den drei Punkten oben rechts (Handy, früherer Stand) oder „Menu“ in der Seitenleiste öffnet ein Blatt (Bottom Sheet) mit Verlauf, Einstellungen,
-Sprache und Theme ([`tab_host.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/tab_host.dart), `_openMenu`). Das Menü des Zielbilds ist größer
+Sprache und Theme ([`tab_host.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/tab_host.dart), `_openMenu`). Das Menü des Zielbilds ist größer
 ([Kapitel 08](08-ui-tabs-menue.md) §8).
 
 ### 4.3 Einstellungen
@@ -234,7 +234,7 @@ Sprache und Theme ([`tab_host.dart`](https://github.com/S-Man42/GCW4.0/blob/main
 Die Einstellungen enthalten Sprache (EN oder DE), Theme (Anzeige des Modus, Standard „system“), das **Standard-Koordinatenformat**,
 die Textgröße (Small, Medium, Large) und zwei Aufräum-Aktionen. Alle Eingaben der Nutzerin gelten als öffentlich; es gibt keinen Speicher für vertrauliche Werte ([ADR-0043](../../adr/ADR-0043-vereinfachungen-ohne-limits-und-geheimnisse.md)). Sprache, Theme und Schriftstufe wirken **sofort**
 ([U8](../../anforderungen.md)): Der oberste Zustandshalter `PrototypeApp` hält sie, und `AppScope` reicht sie nach unten
-([`app_scope.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/app_scope.dart), [`settings_page.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/settings_page.dart), [Kapitel 08](08-ui-tabs-menue.md) §9).
+([`app_scope.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/app_scope.dart), [`settings_page.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/settings_page.dart), [Kapitel 08](08-ui-tabs-menue.md) §9).
 
 > **Änderung (Review R6):** Die frühere Karte „Demo-Token (geheim)“ entfällt, weil alle Nutzereingaben öffentlich sind und es keinen `SecretStore` mehr gibt ([ADR-0043](../../adr/ADR-0043-vereinfachungen-ohne-limits-und-geheimnisse.md)).
 
@@ -253,7 +253,7 @@ Bildern in den Kapiteln 05 bis 09 erklärt, dort als „Zielbild“ gekennzeichn
 | Symboltabellen-Raster | [22](22-symboltabellen.md) |
 | Design-Tokens und Typografie | [09](09-ui-design.md) |
 
-Vorbild für alles Sichtbare ist die [UI-Spezifikation](../../../ui/doc/spec/00-plan-und-entscheidungen.md) und das [UI-Handbuch](ui/00-start.html). Wo du
+Vorbild für alles Sichtbare ist die [UI-Spezifikation](../../../ui/doc/spec/README.md) und das [UI-Handbuch](ui/00-start.html). Wo du
 die Konzepte dieses Rundgangs in einer Tabelle mit allen Fundstellen findest, zeigt [Kapitel 03](03-konzepte.md).
 
 ## 6. Weiter

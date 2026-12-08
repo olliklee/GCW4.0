@@ -5,7 +5,7 @@ Verbindlich: [`spec/ui/20-theme.md`](../../spec/ui/20-theme.md) (UIX-THM-001–0
 
 Dieses Kapitel erklärt, wie das Aussehen von GC Wizard 4.0 so im Code steht, dass kein Tool-Ordner eine Farbe, einen Abstand oder eine Schriftgröße kennt. Du lernst, was ein **Design-Token** ist, wie die Palette (hell und dunkel) in ein Flutter-`ThemeData` übersetzt wird, wie die drei Schriftstufen mit der Systemskala zusammenspielen, was `style: auto` bedeutet und warum ein Tippziel mindestens 48 dp groß ist. Am Ende weißt du, welche Datei du ändern musst, wenn das ganze Design wechselt (Szenario 13), und wo der Prototyp noch hinter dem Zielbild zurückbleibt.
 
-Die Optik ist Sache der UI-Spezifikation und des UI-Prototyps (Rang 1, siehe [Kapitel 05](05-ui-ueberblick.md)). Dieses Kapitel beschreibt nur die **Technik** dahinter. Die Gestaltungsregeln selbst (warum Orange, welche Radien) stehen im [UI-Handbuch: Design](ui/20-design.html) und in [`02-theme-schrift-sprache.md`](../../../ui/doc/spec/01-grundlagen.md).
+Die Optik ist Sache der UI-Spezifikation und des UI-Prototyps (Rang 1, siehe [Kapitel 05](05-ui-ueberblick.md)). Dieses Kapitel beschreibt nur die **Technik** dahinter. Die Gestaltungsregeln selbst (warum Orange, welche Radien) stehen im [UI-Handbuch: Design](ui/20-design.html) und in [`02-theme-schrift-sprache.md`](../../../ui/doc/spec/02-theme-schrift-sprache.md).
 
 ## 1. Das Problem: feste Werte im Widget
 
@@ -52,7 +52,7 @@ Die Kette hat vier Stationen. **Palette:** Konstanten für jede Rolle, einmal f�
 
 ## 3. Die Palette
 
-Die Rollen und ihre Werte stammen aus der UI-Spezifikation ([02, §1.1](../../../ui/doc/spec/01-grundlagen.md)). Orange ist ein Signal (Auswahl, Hauptaktion, Fokus), nie Dekoration. Orange Flächen tragen dunkle Schrift (`on-accent`). Orange **Schrift** ist immer `accent-text`, weil {{sw:#FF9800}} `#FF9800` auf Weiß nur ein Kontrastverhältnis von 2,16:1 erreicht (Mindestwert 4,5:1, [UIX-THM-003](../../spec/ui/20-theme.md)).
+Die Rollen und ihre Werte stammen aus der UI-Spezifikation ([02, §1.1](../../../ui/doc/spec/02-theme-schrift-sprache.md)). Orange ist ein Signal (Auswahl, Hauptaktion, Fokus), nie Dekoration. Orange Flächen tragen dunkle Schrift (`on-accent`). Orange **Schrift** ist immer `accent-text`, weil {{sw:#FF9800}} `#FF9800` auf Weiß nur ein Kontrastverhältnis von 2,16:1 erreicht (Mindestwert 4,5:1, [UIX-THM-003](../../spec/ui/20-theme.md)).
 
 | Rolle | Aufgabe | Hell | Dunkel |
 |---|---|---|---|
@@ -70,7 +70,7 @@ Die Rollen und ihre Werte stammen aus der UI-Spezifikation ([02, §1.1](../../..
 | `accent-soft` | Hintergrund ausgewählter Elemente | {{sw:#FFE8C7}} `#FFE8C7` | {{sw:#4A3D2A}} `#4A3D2A` |
 | `error` | Fehler | {{sw:#C62828}} `#C62828` | {{sw:#FF8A80}} `#FF8A80` |
 
-Dazu kommen drei Rollen, die nur in einer bestimmten Situation gebraucht werden. Die Palette ist damit vollständig (18 Rollen, [THM-1](../../../ui/doc/spec/01-grundlagen.md)):
+Dazu kommen drei Rollen, die nur in einer bestimmten Situation gebraucht werden. Die Palette ist damit vollständig (18 Rollen, [THM-1](../../../ui/doc/spec/02-theme-schrift-sprache.md)):
 
 | Rolle | Aufgabe | Hell | Dunkel |
 |---|---|---|---|
@@ -82,7 +82,7 @@ Die beiden Scrim-Werte haben acht Hexziffern. Die ersten zwei Ziffern sind der A
 
 ### 3.1 Von der Rolle zum Flutter-Objekt: Tabelle 1.2
 
-Eine Rolle der Palette ist zunächst nur ein Name mit zwei Farbwerten. Damit ein Widget sie benutzen kann, muss sie an einer Stelle des `ThemeData` landen. Manche Rollen haben im Material-`ColorScheme` einen passenden Platz (`accent` ist `primary`), andere nicht (die Feldfüllung). Die UI-Spezifikation legt für jede Rolle genau ein Ziel fest ([02, §1.2](../../../ui/doc/spec/01-grundlagen.md), [THM-8](../../../ui/doc/spec/01-grundlagen.md)):
+Eine Rolle der Palette ist zunächst nur ein Name mit zwei Farbwerten. Damit ein Widget sie benutzen kann, muss sie an einer Stelle des `ThemeData` landen. Manche Rollen haben im Material-`ColorScheme` einen passenden Platz (`accent` ist `primary`), andere nicht (die Feldfüllung). Die UI-Spezifikation legt für jede Rolle genau ein Ziel fest ([02, §1.2](../../../ui/doc/spec/02-theme-schrift-sprache.md), [THM-8](../../../ui/doc/spec/02-theme-schrift-sprache.md)):
 
 | Rolle | Ziel im Theme |
 |---|---|
@@ -106,11 +106,11 @@ Eine Rolle der Palette ist zunächst nur ein Name mit zwei Farbwerten. Damit ein
 | `scrim` | `GcwTokens.scrim` |
 | `formula-variable` | `GcwTokens.formulaVariable` |
 
-Zwei Besonderheiten erklären sich aus dieser Tabelle. Erstens steht `text` an zwei Stellen: Dieselbe Farbe ist Haupttext und, auf der Snackbar, Hintergrund. Die Snackbar ist deshalb auf hellem Theme dunkel und auf dunklem Theme hell, ohne dass dafür eine eigene Rolle nötig wäre ([THM-12](../../../ui/doc/spec/01-grundlagen.md)). Zweitens bleiben `colorScheme.secondary` und `colorScheme.tertiary` im Zielbild die Werte aus `ColorScheme.fromSeed`. Sie färben nur Operator und Zahl im Formeltext und müssen auf `surface` mindestens 4,5:1 erreichen ([THM-13](../../../ui/doc/spec/01-grundlagen.md)). Der Prototyp weicht hier ab und benutzt `secondary` für `accent-text` (siehe Abschnitt 4).
+Zwei Besonderheiten erklären sich aus dieser Tabelle. Erstens steht `text` an zwei Stellen: Dieselbe Farbe ist Haupttext und, auf der Snackbar, Hintergrund. Die Snackbar ist deshalb auf hellem Theme dunkel und auf dunklem Theme hell, ohne dass dafür eine eigene Rolle nötig wäre ([THM-12](../../../ui/doc/spec/02-theme-schrift-sprache.md)). Zweitens bleiben `colorScheme.secondary` und `colorScheme.tertiary` im Zielbild die Werte aus `ColorScheme.fromSeed`. Sie färben nur Operator und Zahl im Formeltext und müssen auf `surface` mindestens 4,5:1 erreichen ([THM-13](../../../ui/doc/spec/02-theme-schrift-sprache.md)). Der Prototyp weicht hier ab und benutzt `secondary` für `accent-text` (siehe Abschnitt 4).
 
 ### 3.2 Kontrast, Fokus und Auswahl: Tabelle 1.3
 
-Kontrast ist das Helligkeitsverhältnis zweier Farben, gemessen nach WCAG als Zahl zu 1. Normaler Text braucht mindestens 4,5, Rahmen und Symbole mindestens 3,0. Die Palette ist so gewählt, dass jedes Paar besteht. Die Zahlen sind berechnet ([02, §1.3](../../../ui/doc/spec/01-grundlagen.md)):
+Kontrast ist das Helligkeitsverhältnis zweier Farben, gemessen nach WCAG als Zahl zu 1. Normaler Text braucht mindestens 4,5, Rahmen und Symbole mindestens 3,0. Die Palette ist so gewählt, dass jedes Paar besteht. Die Zahlen sind berechnet ([02, §1.3](../../../ui/doc/spec/02-theme-schrift-sprache.md)):
 
 | Paar | Hell | Dunkel | Anforderung |
 |---|---|---|---|
@@ -153,7 +153,7 @@ Container(color: Color(0xFFFF9800));
 
 ### 3.4 Die alten `ThemeColors` (R1 bis R31)
 
-Die Altapp kennt eine Klasse `ThemeColors` mit 31 Rollen, abgerufen über `themeColors()` (240 Aufrufe in `lib/`). Im Neubau gibt es weder die Klasse noch die Funktion ([THM-23](../../../ui/doc/spec/01-grundlagen.md)). Jede alte Rolle hat genau ein Ziel. Die Tabelle fasst gleichartige Rollen zusammen. Wer ein Tool migriert, sucht hier den alten Namen und nimmt das Ziel. Die vollständige Zeilenliste steht in [02, §1.5](../../../ui/doc/spec/01-grundlagen.md).
+Die Altapp kennt eine Klasse `ThemeColors` mit 31 Rollen, abgerufen über `themeColors()` (240 Aufrufe in `lib/`). Im Neubau gibt es weder die Klasse noch die Funktion ([THM-23](../../../ui/doc/spec/02-theme-schrift-sprache.md)). Jede alte Rolle hat genau ein Ziel. Die Tabelle fasst gleichartige Rollen zusammen. Wer ein Tool migriert, sucht hier den alten Namen und nimmt das Ziel. Die vollständige Zeilenliste steht in [02, §1.5](../../../ui/doc/spec/02-theme-schrift-sprache.md).
 
 | Alt (Nummer, Name) | Neu | Bemerkung |
 |---|---|---|
@@ -176,7 +176,7 @@ Die Altapp kennt eine Klasse `ThemeColors` mit 31 Rollen, abgerufen über `theme
 | R30 `formulaVariable` | `GcwTokens.formulaVariable` | Variable im Formeltext |
 | R31 `formulaError` | `colorScheme.error` | Fehler im Formeltext |
 
-Die Abbildung wird beim Aufbau des Themes gegen die Altthemes (13 verschiedene Farben je Thema) und gegen die Kontrasttabelle geprüft ([THM-24](../../../ui/doc/spec/01-grundlagen.md), Spike S2). Der Prototyp migriert keine Tools aus dem Bestand und enthält diese Abbildung deshalb nicht.
+Die Abbildung wird beim Aufbau des Themes gegen die Altthemes (13 verschiedene Farben je Thema) und gegen die Kontrasttabelle geprüft ([THM-24](../../../ui/doc/spec/02-theme-schrift-sprache.md), Spike S2). Der Prototyp migriert keine Tools aus dem Bestand und enthält diese Abbildung deshalb nicht.
 
 !shots[ui](tool-caesar-handy "Zielbild hell und dunkel: Karten auf canvas, Hauptaktion in Akzentfarbe"; tool-caesar-einstellungen-handy "Zielbild: ausgeklappte Optionen mit Feldern auf der Fläche field")
 
@@ -184,7 +184,7 @@ Zwei Regeln schützen die Palette. Erstens: **Feste Farben sind nur für Daten e
 
 ## 4. `theme.dart` im Prototyp
 
-**Im Prototyp:** Die Datei [`theme.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/theme.dart) (244 Zeilen) setzt genau das um. Zuerst stehen die Palette-Konstanten, Präfix `_l` für hell, `_d` für dunkel. Der Unterstrich macht sie privat: Außerhalb der Datei kann niemand `_lAccent` benutzen, das erzwingt „Werte nur hier“.
+**Im Prototyp:** Die Datei [`theme.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/theme.dart) (244 Zeilen) setzt genau das um. Zuerst stehen die Palette-Konstanten, Präfix `_l` für hell, `_d` für dunkel. Der Unterstrich macht sie privat: Außerhalb der Datei kann niemand `_lAccent` benutzen, das erzwingt „Werte nur hier“.
 
 ```dart
 // gcw_app/lib/src/theme.dart (Auszug)
@@ -232,7 +232,7 @@ final scheme = ColorScheme.fromSeed(seedColor: accent, brightness: brightness)
 
 `ColorScheme.fromSeed` erzeugt aus einer Farbe ein **vollständiges** Schema, damit keine Rolle leer bleibt (zum Beispiel für Komponenten, die wir nicht anfassen). `copyWith` überschreibt dann jede Rolle, die die Palette festlegt. Das ist die „zwei Schritte“-Regel: Seed als Sicherheitsnetz, Palette als Wahrheit.
 
-Der Prototyp hat inzwischen auch die zweite Hälfte der Tabelle aus Abschnitt 3.1: `GcwTokens`, die `ThemeExtension` für alle Rollen ohne Platz im `ColorScheme` (Datei [`tokens.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/tokens.dart), 111 Zeilen, Abschnitt 5). `buildTheme` baut sie aus denselben `_l…`/`_d…`-Konstanten und hängt sie in `ThemeData.extensions` ein. Die Rollen ohne `ColorScheme`-Platz stehen also nicht mehr „versteckt“ in freien Feldern des Schemas, sondern unter ihrem eigenen Namen:
+Der Prototyp hat inzwischen auch die zweite Hälfte der Tabelle aus Abschnitt 3.1: `GcwTokens`, die `ThemeExtension` für alle Rollen ohne Platz im `ColorScheme` (Datei [`tokens.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/tokens.dart), 111 Zeilen, Abschnitt 5). `buildTheme` baut sie aus denselben `_l…`/`_d…`-Konstanten und hängt sie in `ThemeData.extensions` ein. Die Rollen ohne `ColorScheme`-Platz stehen also nicht mehr „versteckt“ in freien Feldern des Schemas, sondern unter ihrem eigenen Namen:
 
 ```dart
 // gcw_app/lib/src/theme.dart (Auszug aus buildTheme)
@@ -337,7 +337,7 @@ abstract final class GcwMetrics {
 
 Die Regeln dazu: Maße (Abstände, Radien, Icon-Größen) kommen aus `GcwMetrics` ([UI-012](../../spec/05-ui.md), [UIX-THM-004](../../spec/ui/20-theme.md)), Farben aus `colorScheme` oder `GcwTokens` ([UI-011](../../spec/05-ui.md)). Ein Test oder Lint (siehe [Kapitel 60](60-tests.md)) findet jedes `Color(0x…)` und `Colors.*` ohne `// GCW-DATA-COLOR`.
 
-**Im Prototyp:** Beide Klassen stehen in [`tokens.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/tokens.dart) im Paket `gcw_app` (das `ui_kit` als eigenes Paket gibt es nicht, Abschnitt 10). `GcwTokens` hat genau die zehn Felder aus [THM-7](../../../ui/doc/spec/01-grundlagen.md). Der Zugriff ist eine Zeile:
+**Im Prototyp:** Beide Klassen stehen in [`tokens.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/tokens.dart) im Paket `gcw_app` (das `ui_kit` als eigenes Paket gibt es nicht, Abschnitt 10). `GcwTokens` hat genau die zehn Felder aus [THM-7](../../../ui/doc/spec/02-theme-schrift-sprache.md). Der Zugriff ist eine Zeile:
 
 ```dart
 // gcw_app/lib/src/tokens.dart (Auszug)
@@ -381,7 +381,7 @@ abstract final class GcwMetrics {
 }
 ```
 
-Die Abstandsstufen `space4` bis `space32` benutzt der Prototyp tatsächlich: `main.dart`, `tab_host.dart`, `destination_pages.dart`, `history_page.dart` und `home_page.dart` schreiben `EdgeInsets.all(GcwMetrics.space16)` und `SizedBox(height: GcwMetrics.space8)`. Das ist der Beleg für „ein Redesign ändert nur `theme.dart` und `tokens.dart`“. Auch [`tool_page.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/tool_page.dart) und [`run_area.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/run_area.dart) benutzen die Stufen (`EdgeInsets.fromLTRB(GcwMetrics.space16, GcwMetrics.space12, …)`), nicht mehr nackte Zahlen. Was dem Prototyp zum Zielbild bleibt (kein eigenes `ui_kit`-Paket, kein Test gegen nackte Zahlen), steht in [Abschnitt 10](#10-was-der-prototyp-nicht-zeigt).
+Die Abstandsstufen `space4` bis `space32` benutzt der Prototyp tatsächlich: `main.dart`, `tab_host.dart`, `destination_pages.dart`, `history_page.dart` und `home_page.dart` schreiben `EdgeInsets.all(GcwMetrics.space16)` und `SizedBox(height: GcwMetrics.space8)`. Das ist der Beleg für „ein Redesign ändert nur `theme.dart` und `tokens.dart`“. Auch [`tool_page.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/tool_page.dart) und [`run_area.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/run_area.dart) benutzen die Stufen (`EdgeInsets.fromLTRB(GcwMetrics.space16, GcwMetrics.space12, …)`), nicht mehr nackte Zahlen. Was dem Prototyp zum Zielbild bleibt (kein eigenes `ui_kit`-Paket, kein Test gegen nackte Zahlen), steht in [Abschnitt 10](#10-was-der-prototyp-nicht-zeigt).
 
 Die Maße der Tabelle 2.1 stehen in [Abschnitt 8.1](#8-1-abstaende-und-formen), die zugehörigen Regeln THM-25 bis THM-32 ebenfalls dort.
 
@@ -391,7 +391,7 @@ Wer einen neuen Wert braucht, geht so vor: Zuerst prüfen, ob eine Rolle passt. 
 
 Es gibt zwei Schriftfamilien ([UIX-THM-006](../../spec/ui/20-theme.md)): **Noto Sans** für die Oberfläche und als Unicode-Rückfall, **Courier Prime** für Ergebnisse, Code und Koordinaten (Festbreite). Beide stehen unter der SIL Open Font License und werden mitgeliefert; Roboto entfällt. Ein Tool setzt nie `fontFamily`, sondern wählt eine **Textrolle** aus `Theme.of(context).textTheme`.
 
-Die Größen gelten für die Stufe „mittel“. Die Stufen „klein“ (0,875-fach) und „groß“ (1,25-fach) stehen in derselben Tabelle, damit du die Zahlen nicht selbst ausrechnen musst. Sie entstehen **nicht** durch eigene Größen im Code, sondern durch den `TextScaler` (Abschnitt 7): Das `TextTheme` kennt nur die mittlere Größe ([THM-39](../../../ui/doc/spec/01-grundlagen.md), Tabelle 3.2).
+Die Größen gelten für die Stufe „mittel“. Die Stufen „klein“ (0,875-fach) und „groß“ (1,25-fach) stehen in derselben Tabelle, damit du die Zahlen nicht selbst ausrechnen musst. Sie entstehen **nicht** durch eigene Größen im Code, sondern durch den `TextScaler` (Abschnitt 7): Das `TextTheme` kennt nur die mittlere Größe ([THM-39](../../../ui/doc/spec/02-theme-schrift-sprache.md), Tabelle 3.2).
 
 | Rolle | Mittel (dp) | Klein | Groß | `TextTheme` | Verwendung |
 |---|---|---|---|---|---|
@@ -402,7 +402,7 @@ Die Größen gelten für die Stufe „mittel“. Die Stufen „klein“ (0,875-f
 | `caption` | 12 | 10,5 | 15 | `bodySmall` | Hinweise, Beschreibung |
 | `mono` | 16 (Courier Prime) | 14 | 20 | eigener Stil mit `kMonoFont` | Ergebnisse, Koordinaten |
 
-`GcwText` (Zielbild) bietet dazu die Rollen `body`, `description`, `hint`, `mono`, `bold`, `link`, `error`. Ein Tool wählt eine Rolle, nie eine Größe oder Farbe ([THM-41](../../../ui/doc/spec/01-grundlagen.md)). Jede `GcwTextRole` ist eine feste Kombination aus Stil und Farbe:
+`GcwText` (Zielbild) bietet dazu die Rollen `body`, `description`, `hint`, `mono`, `bold`, `link`, `error`. Ein Tool wählt eine Rolle, nie eine Größe oder Farbe ([THM-41](../../../ui/doc/spec/02-theme-schrift-sprache.md)). Jede `GcwTextRole` ist eine feste Kombination aus Stil und Farbe:
 
 | `GcwTextRole` | Stil |
 |---|---|
@@ -414,11 +414,11 @@ Die Größen gelten für die Stufe „mittel“. Die Stufen „klein“ (0,875-f
 | `link` | `accentText` mit Unterstrich |
 | `error` | `colorScheme.error` |
 
-Die Rolle `link` hat immer einen Unterstrich und die Farbe `accent-text` (THM-17: ein Link ist nie nur durch Farbe erkennbar). Labels und Fließtext **brechen um**; nur Sekundärtext darf auf ein bis zwei Zeilen mit Ellipse gekürzt werden, der volle Text steht dann in einem `Tooltip` ([THM-37](../../../ui/doc/spec/01-grundlagen.md)).
+Die Rolle `link` hat immer einen Unterstrich und die Farbe `accent-text` (THM-17: ein Link ist nie nur durch Farbe erkennbar). Labels und Fließtext **brechen um**; nur Sekundärtext darf auf ein bis zwei Zeilen mit Ellipse gekürzt werden, der volle Text steht dann in einem `Tooltip` ([THM-37](../../../ui/doc/spec/02-theme-schrift-sprache.md)).
 
 ### 6.1 Schriften: Familien, Schnitte, Lizenz, Rückfall (THM-42 bis THM-47)
 
-Eine Schriftfamilie ist eine Gruppe von Dateien, die zusammengehören: Regular, Italic (kursiv), Bold (fett) und BoldItalic. Fehlt ein Schnitt, erzeugt Flutter ihn künstlich (schräg gestellt oder verdickt), was schlechter aussieht. Die Spezifikation legt zwei Familien fest ([02, §3.3](../../../ui/doc/spec/01-grundlagen.md), D6):
+Eine Schriftfamilie ist eine Gruppe von Dateien, die zusammengehören: Regular, Italic (kursiv), Bold (fett) und BoldItalic. Fehlt ein Schnitt, erzeugt Flutter ihn künstlich (schräg gestellt oder verdickt), was schlechter aussieht. Die Spezifikation legt zwei Familien fest ([02, §3.3](../../../ui/doc/spec/02-theme-schrift-sprache.md), D6):
 
 | Familie | Verwendung | Schnitte (Zielbild) | Lizenz |
 |---|---|---|---|
@@ -522,7 +522,7 @@ flowchart TB
   MQ --> ALL
 ```
 
-**Im Prototyp** trägt `AppScope` die Stufe ([`app_scope.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/app_scope.dart)), `main.dart` rechnet sie in den `builder` der `MaterialApp` ein:
+**Im Prototyp** trägt `AppScope` die Stufe ([`app_scope.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/app_scope.dart)), `main.dart` rechnet sie in den `builder` der `MaterialApp` ein:
 
 ```dart
 // gcw_app/lib/src/app_scope.dart
@@ -537,7 +537,7 @@ enum FontSizeLevel {
 ```
 
 ```dart
-// gcw_app/lib/main.dart (Zeilen 205-214)
+// gcw_app/lib/main.dart
 builder: (context, child) {
   // Systemskala × Stufe, begrenzt auf 0,8–3,0 (THM-34).
   final system = MediaQuery.textScalerOf(context).scale(1.0);
@@ -550,14 +550,14 @@ builder: (context, child) {
 },
 ```
 
-Zeile für Zeile: `MediaQuery.textScalerOf(context).scale(1.0)` fragt, auf welchen Faktor das Gerät die Zahl 1,0 skaliert, das ist die Systemskala. Das Produkt mit `factor` ist die Wunschskala, `clamp` hält sie in den Grenzen. `MediaQuery(... copyWith ...)` ersetzt für alle Kinder die Texteinstellung. Das **Zielbild** nennt diese Hülle `GcwTextScale` (eigenes Widget), die Rechnung ist dieselbe ([THM-34](../../../ui/doc/spec/01-grundlagen.md)).
+Zeile für Zeile: `MediaQuery.textScalerOf(context).scale(1.0)` fragt, auf welchen Faktor das Gerät die Zahl 1,0 skaliert, das ist die Systemskala. Das Produkt mit `factor` ist die Wunschskala, `clamp` hält sie in den Grenzen. `MediaQuery(... copyWith ...)` ersetzt für alle Kinder die Texteinstellung. Das **Zielbild** nennt diese Hülle `GcwTextScale` (eigenes Widget), die Rechnung ist dieselbe ([THM-34](../../../ui/doc/spec/02-theme-schrift-sprache.md)).
 
-`AppScope` ist ein `InheritedWidget`: Es reicht Sprache, Theme-Modus und Stufe nach unten, und `updateShouldNotify` baut Kinder nur neu, wenn sich einer der drei Werte ändert. Deshalb wirkt eine Änderung **sofort und ohne Neustart**, auch in offenen Tabs ([UIX-THM-011](../../spec/ui/20-theme.md)). Gespeichert wird unter dem Schlüssel `v1/settings/font.level` (Wert `small`, `medium` oder `large`), siehe `_setFontLevel` in `main.dart`. Die Wahl trifft die Nutzerin in den Einstellungen (`SegmentedButton<FontSizeLevel>` in [`settings_page.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/settings_page.dart)).
+`AppScope` ist ein `InheritedWidget`: Es reicht Sprache, Theme-Modus und Stufe nach unten, und `updateShouldNotify` baut Kinder nur neu, wenn sich einer der drei Werte ändert. Deshalb wirkt eine Änderung **sofort und ohne Neustart**, auch in offenen Tabs ([UIX-THM-011](../../spec/ui/20-theme.md)). Gespeichert wird unter dem Schlüssel `v1/settings/font.level` (Wert `small`, `medium` oder `large`), siehe `_setFontLevel` in `main.dart`. Die Wahl trifft die Nutzerin in den Einstellungen (`SegmentedButton<FontSizeLevel>` in [`settings_page.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/settings_page.dart)).
 
 !shots[proto](proto-settings "Prototyp: Einstellungen mit Theme-Umschalter und den drei Schriftstufen"; proto-start-compact "Prototyp: Startseite Handy, Schrift Stufe mittel")
 !shot[ui](einstellungen-sheet-handy "Zielbild: Einstellungen mit Darstellung und Schriftstufe")
 
-> **Hinweis (Migration):** Das alte Setting `theme_font_size` (Wert 10 bis 30) wird einmalig auf eine Stufe abgebildet: bis 12 → `small`, bis 18 → `medium`, darüber `large` ([THM-38](../../../ui/doc/spec/01-grundlagen.md)). Der Prototyp implementiert die Migration nicht.
+> **Hinweis (Migration):** Das alte Setting `theme_font_size` (Wert 10 bis 30) wird einmalig auf eine Stufe abgebildet: bis 12 → `small`, bis 18 → `medium`, darüber `large` ([THM-38](../../../ui/doc/spec/02-theme-schrift-sprache.md)). Der Prototyp implementiert die Migration nicht.
 
 **Die Konsequenz für Layouts:** Weil Texte bis Faktor 3,0 wachsen, darf kein Widget eine feste Höhe oder Breite für Text haben. [UI-016](../../spec/05-ui.md) verlangt, dass jede Tool-Seite bei **360 dp Breite und Textskala 3,0** ohne Überlauf rendert. Das prüft ein `pumpTool`-Test (siehe [Kapitel 60](60-tests.md)).
 
@@ -565,7 +565,7 @@ Zeile für Zeile: `MediaQuery.textScalerOf(context).scale(1.0)` fragt, auf welch
 
 ### 8.1 Abstände und Formen
 
-Tabelle 2.1 der Spezifikation ([02, §2.1](../../../ui/doc/spec/01-grundlagen.md)) in vollständiger Form, jeweils mit der Konstante in `GcwMetrics`:
+Tabelle 2.1 der Spezifikation ([02, §2.1](../../../ui/doc/spec/02-theme-schrift-sprache.md)) in vollständiger Form, jeweils mit der Konstante in `GcwMetrics`:
 
 | Größe | Wert | `GcwMetrics` |
 |---|---|---|
@@ -595,7 +595,7 @@ Jedes antippbare Element ist mindestens **48 × 48 dp** groß und wächst **nich
 **Im Prototyp** steht die Zahl einmal ausdrücklich im Theme:
 
 ```dart
-// gcw_app/lib/src/theme.dart (Zeilen 137-143)
+// gcw_app/lib/src/theme.dart
 filledButtonTheme: FilledButtonThemeData(
   style: FilledButton.styleFrom(
     backgroundColor: accent,
@@ -630,7 +630,7 @@ GcwChoice.enumField(field: m.mode, label: l.commonMode, labelOf: labelOfMode, st
 GcwChoice.enumField(field: m.mode, label: l.commonMode, labelOf: labelOfMode);
 ```
 
-**Im Prototyp** setzt [`gcw_choice.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/ui_kit/gcw_choice.dart) genau diese Messregel um (`resolveChoiceStyle`, `style` mit `auto`, `segmented`, `picker`); der Renderer für `ChoiceFieldKind` gibt nur Optionen und Wert weiter. Code und Erklärung stehen in [Kapitel 07](07-ui-tool-seite.md), die Regel in [UI-023](../../spec/05-ui.md).
+**Im Prototyp** setzt [`gcw_choice.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/ui_kit/gcw_choice.dart) genau diese Messregel um (`resolveChoiceStyle`, `style` mit `auto`, `segmented`, `picker`); der Renderer für `ChoiceFieldKind` gibt nur Optionen und Wert weiter. Code und Erklärung stehen in [Kapitel 07](07-ui-tool-seite.md), die Regel in [UI-023](../../spec/05-ui.md).
 
 ## 9. Ein Theme tauschen, ohne einen Tool-Ordner anzufassen (Szenario 13)
 
@@ -661,7 +661,7 @@ Die Schritte:
 
 Der Grund, dass das funktioniert, steht in der Abhängigkeitsregel: `gcw_core` (Tools) kennt weder Flutter noch das Theme ([ARCH-001](../../spec/18-architekturqualitaet.md)); ein Tool beschreibt nur Daten (`FieldSpec`), nie Widgets. Die Regel dazu ist [UIX-THM-009](../../spec/ui/20-theme.md): Ein Theme-Wechsel MUSS ohne Änderung an Tool-Ordnern möglich sein; als Prüfweg nennt sie `golden_test.dart` (Zielbild, im Prototyp gibt es keine Golden-Tests).
 
-Das Ergebnis lässt sich im Prototyp direkt erleben: Der Umschalter in der Titelleiste schaltet im Kreis System → Hell → Dunkel, die App zeichnet sofort neu (`onThemeToggled` in [`main.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/main.dart), Test „Sprache, Theme und Schriftgröße wirken sofort“ in [`app_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/test/app_test.dart)).
+Das Ergebnis lässt sich im Prototyp direkt erleben: Der Umschalter in der Titelleiste schaltet im Kreis System → Hell → Dunkel, die App zeichnet sofort neu (`onThemeToggled` in [`main.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/main.dart), Test „Sprache, Theme und Schriftgröße wirken sofort“ in [`app_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/test/app_test.dart)).
 
 ## 10. Was der Prototyp nicht zeigt
 
@@ -671,7 +671,7 @@ Damit niemand den Prototyp für das Zielbild hält, hier die bekannten Lücken:
 |---|---|---|
 | `GcwTokens` (`ThemeExtension`), `GcwMetrics` | **vorhanden** in `tokens.dart` (Abschnitt 5); aber `copyWith` nur für drei Felder, `GcwTokens.of` und `monoStyle` werden außerhalb von `tokens.dart` noch von keinem Widget aufgerufen (die Festbreite kommt über `headlineSmall`), kein Test gegen nackte Zahlen und Farbwerte | THM-7 nur teilweise erfüllt; THM-21 (Architekturtest) ungeprüft |
 | `secondary` und `tertiary` bleiben `fromSeed`-Werte (THM-13) | `secondary` trägt `accent-text` | Formelfarben im Prototyp nicht vorhanden, daher ohne Wirkung; im Zielbild trennen |
-| `TextTheme` nach Tabelle 3.2, Noto Sans / Courier Prime ([THM-39](../../../ui/doc/spec/01-grundlagen.md), [UIX-THM-006](../../spec/ui/20-theme.md)) | **vorhanden**: `TextTheme`, `fontFamily`, Schriften in `assets/fonts/`; Noto Sans nur Regular, `kFontFallback` ohne Hangul/Hebräisch/Symbole, keine Lizenz-Registrierung, kein `FontLoader` im Test | Fett/Kursiv der UI-Schrift künstlich; THM-44, 45, 47 offen |
+| `TextTheme` nach Tabelle 3.2, Noto Sans / Courier Prime ([THM-39](../../../ui/doc/spec/02-theme-schrift-sprache.md), [UIX-THM-006](../../spec/ui/20-theme.md)) | **vorhanden**: `TextTheme`, `fontFamily`, Schriften in `assets/fonts/`; Noto Sans nur Regular, `kFontFallback` ohne Hangul/Hebräisch/Symbole, keine Lizenz-Registrierung, kein `FontLoader` im Test | Fett/Kursiv der UI-Schrift künstlich; THM-44, 45, 47 offen |
 | `GcwText` mit den Rollen `body` … `error` | nicht vorhanden; Widgets lesen `textTheme` und `monoStyle(context)` direkt | kein `GcwTextRole`-Test |
 | `GcwTextScale`-Widget | gleiche Rechnung im `builder` von `main.dart` | keine Auswirkung auf das Verhalten |
 | `style: auto` mit Messregel | feste Schwelle ≤ 3 Optionen | siehe Abschnitt 8.3 |

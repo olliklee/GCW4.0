@@ -138,6 +138,15 @@ def rewrite_links_in_html(fragment: str, prefix: str, source: Path) -> str:
         try:
             rel = target.relative_to(ARC)
         except ValueError:
+            # UI-Spezifikation liegt außerhalb von arc/ (nicht im Repo): auf die
+            # eingebettete Kopie html/ui/spec-<name>.html zeigen, sonst bliebe
+            # ein lokaler Pfad (C:/workspace/...) stehen.
+            spec_dir = UI_DOC / "spec"
+            if target.suffix == ".md" and spec_dir in target.parents:
+                name = "spec-" + "-".join(target.relative_to(spec_dir).with_suffix("").parts)
+                for candidate in (f"{name}.html", f"{name.lower()}.html"):
+                    if (OUT / "ui" / candidate).exists():
+                        return f'{m.group(1)}{prefix}ui/{candidate}{anchor}{m.group(3)}'
             return m.group(0)
         parts = rel.parts
         if len(parts) > 2 and parts[0] == "handbuch" and parts[1] == "src":

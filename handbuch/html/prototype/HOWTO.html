@@ -43,74 +43,74 @@
 <h2 id="1-was-schon-laeuft"><a id="1-was-schon-läuft"></a>1. Was schon läuft</h2>
 <div class="table-wrap"><table><thead><tr><th>Teil</th><th>Status</th><th>Befehl</th></tr></thead><tbody><tr><td>Workspace (3 Pakete)</td><td>✅</td><td><code>flutter pub get</code></td></tr><tr><td>Kern + 11 Tools</td><td>✅</td><td><code>dart test packages/gcw_core</code></td></tr><tr><td>Generator</td><td>✅</td><td><code>dart run tool/gen.dart</code> (erzeugen) (in <code>packages/gcw_core</code>)</td></tr><tr><td>Server + Job-Endpunkt</td><td>✅</td><td><code>dart test packages/gcw_server</code> (20 Tests)</td></tr><tr><td>Flutter-App</td><td>✅</td><td><code>flutter run -d chrome</code> (Widget-/Controller-Tests: <code>flutter test packages/gcw_app</code>)</td></tr><tr><td>Web-Build</td><td>✅</td><td><code>flutter build web</code> (in <code>packages/gcw_app</code>)</td></tr><tr><td>Android-Flavors</td><td>✅</td><td><code>flutter build apk --debug --flavor gold</code> (in <code>packages/gcw_app</code>)</td></tr><tr><td>Pipeline</td><td>⚠️</td><td><code>.woodpecker.yml</code> vorhanden; Stages lokal nachgestellt, auf Codeberg <strong>nicht</strong> ausgeführt</td></tr></tbody></table></div>
 <h2 id="2-einmalig-einrichten">2. Einmalig einrichten</h2>
-<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl">cd refactoring\arc\prototype
-flutter pub get</code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl"><span class="nb">cd </span><span class="n">refactoring</span><span class="p">\</span><span class="n">arc</span><span class="p">\</span><span class="n">prototype</span>
+<span class="n">flutter</span> <span class="n">pub</span> <span class="n">get</span></code></pre></div></details>
 <p><code>flutter pub get</code> löst alle drei Pakete gemeinsam auf (Dart-Workspace). Es entsteht <code>pubspec.lock</code>; die Datei bleibt lokal (siehe <code>.gitignore</code>).</p>
 <h2 id="3-tests-ausfuehren"><a id="3-tests-ausführen"></a>3. Tests ausführen</h2>
-<details class="code" open><summary><span class="code-lang">Code (powershell)</span> <span class="code-sep">·</span> <span class="code-hint">Kern: Logik, Result/Job-Vertrag, ROT-13</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl"># Kern: Logik, Result/Job-Vertrag, ROT-13
-dart test packages/gcw_core
+<details class="code" open><summary><span class="code-lang">Code (powershell)</span> <span class="code-sep">·</span> <span class="code-hint">Kern: Logik, Result/Job-Vertrag, ROT-13</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl"><span class="c"># Kern: Logik, Result/Job-Vertrag, ROT-13</span>
+<span class="n">dart</span> <span class="n">test</span> <span class="n">packages</span><span class="p">/</span><span class="n">gcw_core</span>
 
-# Server: HTTP, Fehlerpfad, Job-Abbruch
-dart test packages/gcw_server
+<span class="c"># Server: HTTP, Fehlerpfad, Job-Abbruch</span>
+<span class="n">dart</span> <span class="n">test</span> <span class="n">packages</span><span class="p">/</span><span class="n">gcw_server</span>
 
-# Später, wenn die App steht:
-flutter test packages/gcw_app</code></pre></div></details>
+<span class="c"># Später, wenn die App steht:</span>
+<span class="n">flutter</span> <span class="n">test</span> <span class="n">packages</span><span class="p">/</span><span class="n">gcw_app</span></code></pre></div></details>
 <p>Ein einzelner Test:</p>
-<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl">dart test packages/gcw_core/test/rot13_test.dart</code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl"><span class="n">dart</span> <span class="n">test</span> <span class="n">packages</span><span class="p">/</span><span class="n">gcw_core</span><span class="p">/</span><span class="n">test</span><span class="p">/</span><span class="n">rot13_test</span><span class="p">.</span><span class="n">dart</span></code></pre></div></details>
 <h2 id="4-generator-pruefen-oder-laufen-lassen"><a id="4-generator-prüfen-oder-laufen-lassen"></a>4. Generator prüfen oder laufen lassen</h2>
-<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl">cd packages\gcw_core
+<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl"><span class="nb">cd </span><span class="n">packages</span><span class="p">\</span><span class="n">gcw_core</span>
 
-dart run tool/gen.dart          # erzeugt die Registry (nicht eingecheckt)
-dart run tool/gen.dart           # schreibt die Datei neu</code></pre></div></details>
+<span class="n">dart</span> <span class="n">run</span> <span class="n">tool</span><span class="p">/</span><span class="n">gen</span><span class="p">.</span><span class="n">dart</span>          <span class="c"># erzeugt die Registry (nicht eingecheckt)</span>
+<span class="n">dart</span> <span class="n">run</span> <span class="n">tool</span><span class="p">/</span><span class="n">gen</span><span class="p">.</span><span class="n">dart</span>           <span class="c"># schreibt die Datei neu</span></code></pre></div></details>
 <p>Der Generator scannt <code>lib/tools/<strong>/run.dart</code>, sammelt alle <code>createEntry()</code> und schreibt <code>lib/tool_entries.g.dart</code>. Neue Tools werden also </strong>ohne** Änderung einer zentralen Datei sichtbar (T1). Der Generatorlauf ist Teil des Builds (ADR-0040).</p>
 <h2 id="5-server-starten">5. Server starten</h2>
-<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl">cd refactoring\arc\prototype
-dart run packages/gcw_server/bin/server.dart</code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl"><span class="nb">cd </span><span class="n">refactoring</span><span class="p">\</span><span class="n">arc</span><span class="p">\</span><span class="n">prototype</span>
+<span class="n">dart</span> <span class="n">run</span> <span class="n">packages</span><span class="p">/</span><span class="n">gcw_server</span><span class="p">/</span><span class="n">bin</span><span class="p">/</span><span class="n">server</span><span class="p">.</span><span class="n">dart</span></code></pre></div></details>
 <p>Ausgabe: <code>GCW Prototyp-Server läuft auf http://127.0.0.1:8080</code>. Beenden mit <strong>Strg+C</strong>.</p>
 <p>Anderer Port:</p>
-<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl">$env:PORT = 9090
-dart run packages/gcw_server/bin/server.dart</code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl"><span class="nv">$env:PORT</span> <span class="p">=</span> <span class="n">9090</span>
+<span class="n">dart</span> <span class="n">run</span> <span class="n">packages</span><span class="p">/</span><span class="n">gcw_server</span><span class="p">/</span><span class="n">bin</span><span class="p">/</span><span class="n">server</span><span class="p">.</span><span class="n">dart</span></code></pre></div></details>
 <h3 id="server-ausprobieren-zweites-powershell-fenster">Server ausprobieren (zweites PowerShell-Fenster)</h3>
-<details class="code" open><summary><span class="code-lang">Code (powershell)</span> <span class="code-sep">·</span> <span class="code-hint">Gesundheit</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl"># Gesundheit
-Invoke-RestMethod http://127.0.0.1:8080/health
+<details class="code" open><summary><span class="code-lang">Code (powershell)</span> <span class="code-sep">·</span> <span class="code-hint">Gesundheit</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl"><span class="c"># Gesundheit</span>
+<span class="nb">Invoke-RestMethod</span> <span class="n">http</span><span class="p">://</span><span class="n">127</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">1</span><span class="p">:</span><span class="n">8080</span><span class="p">/</span><span class="n">health</span>
 
-# Tool-Liste
-Invoke-RestMethod http://127.0.0.1:8080/tools
+<span class="c"># Tool-Liste</span>
+<span class="nb">Invoke-RestMethod</span> <span class="n">http</span><span class="p">://</span><span class="n">127</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">1</span><span class="p">:</span><span class="n">8080</span><span class="p">/</span><span class="n">tools</span>
 
-# Kurzes Tool: ROT-13
-Invoke-RestMethod -Method Post -ContentType 'application/json' `
-  -Body '{"input":"Hello"}' http://127.0.0.1:8080/tools/rotation_rot13
+<span class="c"># Kurzes Tool: ROT-13</span>
+<span class="nb">Invoke-RestMethod</span> <span class="n">-Method</span> <span class="n">Post</span> <span class="n">-ContentType</span> <span class="s1">'application/json'</span> <span class="p">`</span>
+  <span class="n">-Body</span> <span class="s1">'{"input":"Hello"}'</span> <span class="n">http</span><span class="p">://</span><span class="n">127</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">1</span><span class="p">:</span><span class="n">8080</span><span class="p">/</span><span class="n">tools</span><span class="p">/</span><span class="n">rotation_rot13</span>
 
-# Fehlerpfad: Division durch 0 (HTTP 422)
-Invoke-RestMethod -Method Post -ContentType 'application/json' `
-  -Body '{"numerator":1,"denominator":0}' http://127.0.0.1:8080/tools/divide</code></pre></div></details>
+<span class="c"># Fehlerpfad: Division durch 0 (HTTP 422)</span>
+<span class="nb">Invoke-RestMethod</span> <span class="n">-Method</span> <span class="n">Post</span> <span class="n">-ContentType</span> <span class="s1">'application/json'</span> <span class="p">`</span>
+  <span class="n">-Body</span> <span class="s1">'{"numerator":1,"denominator":0}'</span> <span class="n">http</span><span class="p">://</span><span class="n">127</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">1</span><span class="p">:</span><span class="n">8080</span><span class="p">/</span><span class="n">tools</span><span class="p">/</span><span class="n">divide</span></code></pre></div></details>
 <h3 id="job-starten-beobachten-abbrechen">Job starten, beobachten, abbrechen</h3>
-<details class="code" open><summary><span class="code-lang">Code (powershell)</span> <span class="code-sep">·</span> <span class="code-hint">1. Job starten (202 + id)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl"># 1. Job starten (202 + id)
-$job = Invoke-RestMethod -Method Post -ContentType 'application/json' `
-  -Body '{"limit":5000000}' http://127.0.0.1:8080/tools/slow_counter/jobs
-$job
+<details class="code" open><summary><span class="code-lang">Code (powershell)</span> <span class="code-sep">·</span> <span class="code-hint">1. Job starten (202 + id)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl"><span class="c"># 1. Job starten (202 + id)</span>
+<span class="nv">$job</span> <span class="p">=</span> <span class="nb">Invoke-RestMethod</span> <span class="n">-Method</span> <span class="n">Post</span> <span class="n">-ContentType</span> <span class="s1">'application/json'</span> <span class="p">`</span>
+  <span class="n">-Body</span> <span class="s1">'{"limit":5000000}'</span> <span class="n">http</span><span class="p">://</span><span class="n">127</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">1</span><span class="p">:</span><span class="n">8080</span><span class="p">/</span><span class="n">tools</span><span class="p">/</span><span class="n">slow_counter</span><span class="p">/</span><span class="n">jobs</span>
+<span class="nv">$job</span>
 
-# 2. Status abfragen (done/total)
-Invoke-RestMethod "http://127.0.0.1:8080/jobs/$($job.id)"
+<span class="c"># 2. Status abfragen (done/total)</span>
+<span class="nb">Invoke-RestMethod</span> <span class="s2">"http://127.0.0.1:8080/jobs/</span><span class="p">$(</span><span class="nv">$job</span><span class="p">.</span><span class="n">id</span><span class="p">)</span><span class="s2">"</span>
 
-# 3. Abbrechen (nur solange der Job läuft)
-Invoke-RestMethod -Method Delete "http://127.0.0.1:8080/jobs/$($job.id)"
+<span class="c"># 3. Abbrechen (nur solange der Job läuft)</span>
+<span class="nb">Invoke-RestMethod</span> <span class="n">-Method</span> <span class="n">Delete</span> <span class="s2">"http://127.0.0.1:8080/jobs/</span><span class="p">$(</span><span class="nv">$job</span><span class="p">.</span><span class="n">id</span><span class="p">)</span><span class="s2">"</span>
 
-# 4. Nochmal löschen → HTTP 409 (Zustand bleibt)
-Invoke-RestMethod -Method Delete "http://127.0.0.1:8080/jobs/$($job.id)"</code></pre></div></details>
+<span class="c"># 4. Nochmal löschen → HTTP 409 (Zustand bleibt)</span>
+<span class="nb">Invoke-RestMethod</span> <span class="n">-Method</span> <span class="n">Delete</span> <span class="s2">"http://127.0.0.1:8080/jobs/</span><span class="p">$(</span><span class="nv">$job</span><span class="p">.</span><span class="n">id</span><span class="p">)</span><span class="s2">"</span></code></pre></div></details>
 <p>Hinweis: <code>Invoke-RestMethod</code> zeigt bei HTTP-Fehlern eine Ausnahme. Für den Statuscode:</p>
-<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl">try { Invoke-RestMethod ... } catch { $_.Exception.Response.StatusCode.value__ }</code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl"><span class="k">try</span> <span class="p">{</span> <span class="nb">Invoke-RestMethod</span> <span class="p">...</span> <span class="p">}</span> <span class="k">catch</span> <span class="p">{</span> <span class="nv">$_</span><span class="p">.</span><span class="n">Exception</span><span class="p">.</span><span class="n">Response</span><span class="p">.</span><span class="n">StatusCode</span><span class="p">.</span><span class="n">value__</span> <span class="p">}</span></code></pre></div></details>
 <h2 id="6-server-als-eigenstaendige-datei-bauen"><a id="6-server-als-eigenständige-datei-bauen"></a>6. Server als eigenständige Datei bauen</h2>
-<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl">dart compile exe packages/gcw_server/bin/server.dart -o build/server.exe
-.\build\server.exe</code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl"><span class="n">dart</span> <span class="n">compile</span> <span class="n">exe</span> <span class="n">packages</span><span class="p">/</span><span class="n">gcw_server</span><span class="p">/</span><span class="n">bin</span><span class="p">/</span><span class="n">server</span><span class="p">.</span><span class="n">dart</span> <span class="n">-o</span> <span class="n">build</span><span class="p">/</span><span class="n">server</span><span class="p">.</span><span class="n">exe</span>
+<span class="p">.\</span><span class="n">build</span><span class="p">\</span><span class="n">server</span><span class="p">.</span><span class="n">exe</span></code></pre></div></details>
 <p>Das belegt P2: Der Server braucht kein Flutter. <code>build/</code> ist in <code>.gitignore</code>.</p>
 <h2 id="7-app-starten">7. App starten</h2>
-<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl">cd refactoring\arc\prototype\packages\gcw_app
-flutter run -d chrome     # Web</code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl"><span class="nb">cd </span><span class="n">refactoring</span><span class="p">\</span><span class="n">arc</span><span class="p">\</span><span class="n">prototype</span><span class="p">\</span><span class="n">packages</span><span class="p">\</span><span class="n">gcw_app</span>
+<span class="n">flutter</span> <span class="n">run</span> <span class="n">-d</span> <span class="n">chrome</span>     <span class="c"># Web</span></code></pre></div></details>
 <p>Alternativ als Dateien bauen:</p>
-<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl">cd refactoring\arc\prototype\packages\gcw_app
-flutter build web
-# Ergebnis liegt in build\web</code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl"><span class="nb">cd </span><span class="n">refactoring</span><span class="p">\</span><span class="n">arc</span><span class="p">\</span><span class="n">prototype</span><span class="p">\</span><span class="n">packages</span><span class="p">\</span><span class="n">gcw_app</span>
+<span class="n">flutter</span> <span class="n">build</span> <span class="n">web</span>
+<span class="c"># Ergebnis liegt in build\web</span></code></pre></div></details>
 <p>Die App zeigt Toolliste, Suche, Formular, Ergebnis, Job-Anzeige, Tabs, Sprach- und Theme-Wechsel. Das <code>web/</code>-Verzeichnis ist bereits angelegt.</p>
 <h2 id="8-mit-android-studio-starten-web-oder-emulator">8. Mit Android Studio starten (Web oder Emulator)</h2>
 <h3 id="einmalig-einrichten">Einmalig einrichten</h3>
@@ -120,15 +120,15 @@ flutter build web
 <h3 id="variante-a-im-browser-chrome">Variante A: im Browser (Chrome)</h3>
 <ol><li>Oben rechts im Geräte-Dropdown <strong>Chrome (web)</strong> wählen.</li><li><strong>Run</strong> (grünes Dreieck) oder <code>Shift+F10</code>.</li><li>Beim ersten Start dauert der Web-Build ~30 s; danach öffnet sich Chrome mit der App.</li><li>Breakpoints funktionieren in <code>lib/…</code>; die Konsole zeigt <code>print</code>-Ausgaben.</li></ol>
 <p>Terminal-Alternative:</p>
-<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl">cd refactoring\arc\prototype\packages\gcw_app
-flutter run -d chrome</code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl"><span class="nb">cd </span><span class="n">refactoring</span><span class="p">\</span><span class="n">arc</span><span class="p">\</span><span class="n">prototype</span><span class="p">\</span><span class="n">packages</span><span class="p">\</span><span class="n">gcw_app</span>
+<span class="n">flutter</span> <span class="n">run</span> <span class="n">-d</span> <span class="n">chrome</span></code></pre></div></details>
 <h3 id="variante-b-android-emulator">Variante B: Android-Emulator</h3>
 <ol><li><strong>Emulator starten:</strong> <em>Tools → Device Manager</em> → <code>Pixel_6_Pro</code> → ▶. (Der Emulator ist auf Deinem Rechner bereits angelegt.) Terminal-Alternative: <code>flutter emulators --launch Pixel_6_Pro</code>.</li><li><strong>Gerät prüfen:</strong> <code>flutter devices</code> sollte zusätzlich <code>sdk gphone64 x86 64</code> o. ä. zeigen.</li><li><strong>Lizenzen:</strong> <code>flutter doctor</code> meldet aktuell <em>„Some Android licenses not accepted“</em>. Einmalig im Terminal:</li></ol>
-<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl">   flutter doctor --android-licenses</code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl">   <span class="n">flutter</span> <span class="n">doctor</span> <span class="p">-</span><span class="n">-android-licenses</span></code></pre></div></details>
 <p>Alle Fragen mit <code>y</code> bestätigen. (Das ist eine Systemänderung – bewusst Du, nicht das Projekt.)</p>
 <ol><li>In Android Studio das Emulator-Gerät im Dropdown wählen → <strong>Run</strong>. Der erste Android-Build lädt Gradle-Abhängigkeiten und dauert einige Minuten.</li><li>Terminal-Alternative:</li></ol>
-<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl">   cd refactoring\arc\prototype\packages\gcw_app
-   flutter run -d emulator-5554</code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl">   <span class="nb">cd </span><span class="n">refactoring</span><span class="p">\</span><span class="n">arc</span><span class="p">\</span><span class="n">prototype</span><span class="p">\</span><span class="n">packages</span><span class="p">\</span><span class="n">gcw_app</span>
+   <span class="n">flutter</span> <span class="n">run</span> <span class="n">-d</span> <span class="n">emulator</span><span class="p">-</span><span class="n">5554</span></code></pre></div></details>
 <p>Die Geräte-ID steht in <code>flutter devices</code>.</p>
 <h3 id="was-du-in-der-app-siehst">Was Du in der App siehst</h3>
 <ul><li><strong>Startseite:</strong> sechs Tools mit Suche.</li><li><strong>Tippen</strong> öffnet das Tool als Tab (unten); der Zustand bleibt beim Wechseln erhalten.</li><li><strong>ROT-13:</strong> Text eingeben → <em>Run</em> → Ergebnis.</li><li><strong>Slow counter (job):</strong> großer Wert (z. B. <code>20000000</code>) → Fortschrittsbalken → <em>Cancel</em>.</li><li><strong>Multitool:</strong> Decoder wählen (ROT-13, Atbash) → Text → Ergebnis.</li><li><strong>Deeplink:</strong> im Browser <code>http://localhost:&lt;port&gt;/tool/number_sequences/fibonacci?index=10</code> öffnen → Fibonacci-Tool mit Position 10.</li><li><strong>Kopie:</strong> im Tool auf das Kopier-Symbol → neuer Tab mit denselben Werten.</li><li><strong>Einstellungen:</strong> Zahnrad → Sprache, Theme, Standard-Koordinatenformat, Verlauf/Zähler löschen.</li><li><strong>Häufig:</strong> auf der Startseite das Trend-Symbol → Sortierung nach Nutzung.</li><li><strong>Division:</strong> Nenner <code>0</code> → Fehlermeldung.</li><li><strong>Sprache/Theme:</strong> oben rechts umschalten.</li></ul>
@@ -142,17 +142,17 @@ flutter run -d chrome</code></pre></div></details>
 <h2 id="11-etwas-hinzufuegen-ohne-ui-arbeit-plugin-prinzip"><a id="11-etwas-hinzufügen--ohne-ui-arbeit-plugin-prinzip"></a>11. Etwas hinzufügen – ohne UI-Arbeit (Plugin-Prinzip)</h2>
 <h3 id="neue-zahlenfolge">Neue Zahlenfolge</h3>
 <p>Datei: <code>packages/gcw_core/lib/src/sequence_family.dart</code></p>
-<details class="code" open><summary><span class="code-lang">Code (dart)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">SequenceMember(
-  id: 'triangular',
-  labelKey: 'member.triangular',
-  kind: SequenceKind.arithmetic, // oder neue Art + Fall in sequenceValue
-  start: 1,
-  step: 0, // Beispiel; für Dreieckszahlen eigene Art
-),</code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (dart)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="n">SequenceMember</span><span class="p">(</span>
+<span class="w">  </span><span class="nl">id:</span><span class="w"> </span><span class="s1">'triangular'</span><span class="p">,</span>
+<span class="w">  </span><span class="nl">labelKey:</span><span class="w"> </span><span class="s1">'member.triangular'</span><span class="p">,</span>
+<span class="w">  </span><span class="nl">kind:</span><span class="w"> </span><span class="n">SequenceKind</span><span class="p">.</span><span class="n">arithmetic</span><span class="p">,</span><span class="w"> </span><span class="c1">// oder neue Art + Fall in sequenceValue</span>
+<span class="w">  </span><span class="nl">start:</span><span class="w"> </span><span class="m">1</span><span class="p">,</span>
+<span class="w">  </span><span class="nl">step:</span><span class="w"> </span><span class="m">0</span><span class="p">,</span><span class="w"> </span><span class="c1">// Beispiel; für Dreieckszahlen eigene Art</span>
+<span class="p">),</span></code></pre></div></details>
 <p>Nur diese Zeile ergänzen (plus Textschlüssel in <code>l10n.dart</code>). Die Auswahlseite und das Untertool entstehen automatisch aus der Mitgliederliste – <strong>keine</strong> Änderung an <code>ToolPage</code>, keine neue Tool-ID.</p>
 <h3 id="neues-koordinatenformat">Neues Koordinatenformat</h3>
 <p>Datei: <code>packages/gcw_core/lib/src/coords.dart</code></p>
-<details class="code" open><summary><span class="code-lang">Code (dart)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">CoordinateFormatInfo('coords_mgrs', 'coord.mgrs', _parseMgrs, _formatDec),</code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (dart)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="n">CoordinateFormatInfo</span><span class="p">(</span><span class="s1">'coords_mgrs'</span><span class="p">,</span><span class="w"> </span><span class="s1">'coord.mgrs'</span><span class="p">,</span><span class="w"> </span><span class="n">_parseMgrs</span><span class="p">,</span><span class="w"> </span><span class="n">_formatDec</span><span class="p">),</span></code></pre></div></details>
 <p>Die Formatwahl im Eingabe-Widget liest <code>coordinateFormats</code>; ein Eintrag mehr erscheint sofort im Dropdown. Parser/Formatter sind die einzige neue Logik.</p>
 <h3 id="ganz-neues-tool">Ganz neues Tool</h3>
 <ol><li>Ordner <code>lib/tools/&lt;kategorie&gt;/&lt;tool_id&gt;/</code> mit <code>model.dart</code>, <code>definition.dart</code>, <code>run.dart</code>.</li><li>In <code>run.dart</code> eine Funktion <code>ToolEntry createEntry()</code> exportieren.</li><li><code>dart run tool/gen.dart</code> – fertig. Keine zentrale Liste, kein <code>pubspec</code>-Eintrag.</li></ol>

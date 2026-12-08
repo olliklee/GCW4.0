@@ -57,236 +57,237 @@
 ├─ run.dart          die Tool-Klasse und createEntry()
 └─ l10n/
    └─ en.arb         englische Texte (Quelle für die Übersetzung)</code></pre></div></details>
-<p><code>definition.dart</code>, <code>model.dart</code>, <code>run.dart</code> und <code>l10n/en.arb</code> sind Pflicht. <code>codec.dart</code> ist freiwillig. ROT-13 macht es genauso (siehe <a href="https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/crypto/rotation_rot13/run.dart"><code>rotation_rot13/</code></a>).</p>
+<p><code>definition.dart</code>, <code>model.dart</code>, <code>run.dart</code> und <code>l10n/en.arb</code> sind Pflicht. <code>codec.dart</code> ist freiwillig. ROT-13 macht es genauso (siehe <a href="https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/tools/crypto/rotation_rot13/run.dart"><code>rotation_rot13/</code></a>).</p>
 <blockquote class="note">Gemeinsamer Code mehrerer Tools einer Kategorie gehört nach <code>tools/crypto/_common/</code>, nie in den Ordner eines anderen Tools (<a href="spec/01-architektur.html">ARC-008, ARC-027</a>). Der Prototyp-Multitool enthält schon eine eigene Funktion <code>atbashText</code>. Bei einem echten Atbash-Tool würdest du sie nach <code>_common/atbash.dart</code> verschieben und aus beiden Ordnern importieren. Hier schreiben wir sie in <code>codec.dart</code>, damit das Beispiel in einem Ordner bleibt. Ein Architekturtest meldet jeden Import in einen fremden Tool-Ordner.</blockquote>
 <h2 id="3-das-modell-model-dart"><a id="3-das-modell-modeldart"></a>3. Das Modell: <code>model.dart</code></h2>
 <p>Das Modell ist ein kleiner Datenbehälter mit den <strong>geprüften</strong> Eingaben, die dein Tool braucht.</p>
-<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/lib/tools/crypto/atbash/model.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_core/lib/tools/crypto/atbash/model.dart
-library;
+<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/lib/tools/crypto/atbash/model.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_core/lib/tools/crypto/atbash/model.dart</span>
+<span class="k">library</span><span class="p">;</span>
 
-/// Eingabe des Atbash-Tools. Bewusst ohne Modus: Die Richtung wählt der Kern (T5).
-final class AtbashModel {
-  final String input;
-  const AtbashModel(this.input);
-}</code></pre></div></details>
+<span class="c1">/// Eingabe des Atbash-Tools. Bewusst ohne Modus: Die Richtung wählt der Kern (T5).</span>
+<span class="kd">final</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">AtbashModel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">final</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="n">input</span><span class="p">;</span>
+<span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">AtbashModel</span><span class="p">(</span><span class="k">this</span><span class="p">.</span><span class="n">input</span><span class="p">);</span>
+<span class="p">}</span></code></pre></div></details>
 <p><code>final class</code> heißt, dass niemand davon erbt. <code>const</code> am Konstruktor erlaubt unveränderliche Instanzen. Das Modell enthält <strong>keine Richtung</strong>: Ob verschlüsselt oder entschlüsselt wird, entscheidet der Kern anhand des Schlüssels <code>mode</code>, das Tool sieht ihn nie (<a href="spec/02-tool.html">TOOL-006</a>). Das beantwortet Anforderung <a href="anforderungen.html">T5</a> („kein <code>if (switch)</code> im <code>build()</code>“).</p>
 <h2 id="4-die-definition-definition-dart"><a id="4-die-definition-definitiondart"></a>4. Die Definition: <code>definition.dart</code></h2>
 <p>Die Definition beschreibt das Tool <strong>nur mit Daten</strong>. Sie wird beim App-Start für Liste und Suche geladen, die Logik erst beim Öffnen. Darum darf sie keine Logik importieren (<a href="spec/02-tool.html">TOOL-002, TOOL-023</a>).</p>
-<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/lib/tools/crypto/atbash/definition.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_core/lib/tools/crypto/atbash/definition.dart
-library;
+<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/lib/tools/crypto/atbash/definition.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_core/lib/tools/crypto/atbash/definition.dart</span>
+<span class="k">library</span><span class="p">;</span>
 
-import '../../../src/fields.dart';
-import '../../../src/tool.dart';
+<span class="k">import</span><span class="w"> </span><span class="s1">'../../../src/fields.dart'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="s1">'../../../src/tool.dart'</span><span class="p">;</span>
 
-const atbashDefinition = ToolDefinition(
-  id: 'atbash', // stabil: Links, Verlauf, Tabs, REST
-  titleKey: 'tool.atbash', // statischer Textschlüssel, nie zusammengesetzt
-  category: 'crypto',
-  codec: true, // Umschalter in der UI, Schlüssel `mode`, Enum im OpenAPI
-  body: FormBody([
-    FieldSpec('input', 'atbash.input', TextFieldKind(multiline: true)),
-  ]),
-  keywords: ['atbash.keywords'], // ARB-Schlüssel (L10N-012)
-  groups: ['group.letter_codes'],
-  order: 15,
-);</code></pre></div></details>
+<span class="k">const</span><span class="w"> </span><span class="n">atbashDefinition</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ToolDefinition</span><span class="p">(</span>
+<span class="w">  </span><span class="nl">id:</span><span class="w"> </span><span class="s1">'atbash'</span><span class="p">,</span><span class="w"> </span><span class="c1">// stabil: Links, Verlauf, Tabs, REST</span>
+<span class="w">  </span><span class="nl">titleKey:</span><span class="w"> </span><span class="s1">'tool.atbash'</span><span class="p">,</span><span class="w"> </span><span class="c1">// statischer Textschlüssel, nie zusammengesetzt</span>
+<span class="w">  </span><span class="nl">category:</span><span class="w"> </span><span class="s1">'crypto'</span><span class="p">,</span>
+<span class="w">  </span><span class="nl">codec:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="c1">// Umschalter in der UI, Schlüssel `mode`, Enum im OpenAPI</span>
+<span class="w">  </span><span class="nl">body:</span><span class="w"> </span><span class="n">FormBody</span><span class="p">([</span>
+<span class="w">    </span><span class="n">FieldSpec</span><span class="p">(</span><span class="s1">'input'</span><span class="p">,</span><span class="w"> </span><span class="s1">'atbash.input'</span><span class="p">,</span><span class="w"> </span><span class="n">TextFieldKind</span><span class="p">(</span><span class="nl">multiline:</span><span class="w"> </span><span class="kc">true</span><span class="p">)),</span>
+<span class="w">  </span><span class="p">]),</span>
+<span class="w">  </span><span class="nl">keywords:</span><span class="w"> </span><span class="p">[</span><span class="s1">'atbash.keywords'</span><span class="p">],</span><span class="w"> </span><span class="c1">// ARB-Schlüssel (L10N-012)</span>
+<span class="w">  </span><span class="nl">groups:</span><span class="w"> </span><span class="p">[</span><span class="s1">'group.letter_codes'</span><span class="p">],</span>
+<span class="w">  </span><span class="nl">order:</span><span class="w"> </span><span class="m">15</span><span class="p">,</span>
+<span class="p">);</span></code></pre></div></details>
 <p>Zeile für Zeile:</p>
 <ul><li><code>id</code> ist snake_case und im ganzen Projekt eindeutig (<a href="spec/02-tool.html">TOOL-003</a>). Der Generator bricht bei einer doppelten ID ab.</li><li><code>titleKey</code> und <code>labelKey</code> sind <strong>Textschlüssel</strong>, keine Texte. Die Übersetzung steht in den ARB-Dateien (Abschnitt 7). Schlüssel sind immer ausgeschriebene Strings, nie <code>'tool.' + id</code> (<a href="spec/07-i18n.html">L10N-002</a>), damit man jede Verwendung mit der Textsuche findet.</li><li><code>FieldSpec('input', 'atbash.input', TextFieldKind(multiline: true))</code> beschreibt ein Feld: ID, Textschlüssel und <strong>Feldart</strong>. Die Art <code>TextFieldKind</code> legt den Dart-Typ (<code>String</code>), das Widget der App und das JSON-Schema des Servers fest. Mehr Feldarten siehe <a href="12-tool-modell.html">Kapitel 12</a>.</li><li>Ein Feld <strong>ohne</strong> <code>defaultValue</code> ist Pflicht. Fehlt es, meldet der Kern <code>error_field_missing</code> (<a href="spec/02-tool.html">TOOL-043</a>). Das Tool setzt nie selbst einen stillen Ersatzwert ein.</li><li><code>groups</code> bestimmt, in welchen Auswahlgruppen das Tool erscheint. <code>order</code> ist die Position in der Gruppe: kleiner heißt weiter vorn, bei gleichem Wert entscheidet die <code>id</code> (<a href="spec/02-tool.html">TOOL-012</a>, <a href="anforderungen.html">T3</a>). ROT-13 hat 10, Buchstabenwerte 20, Base64 30. Mit 15 steht Atbash in der Gruppe „Letter codes“ genau zwischen ROT-13 und Buchstabenwerten.</li><li><code>keywords</code> nennt die Suchbegriffe als ARB-Schlüssel <code>&lt;toolId&gt;.keywords</code>. Der Text steht in der <code>en.arb</code> des Tool-Ordners (Abschnitt 7), nicht in einer zentralen Datei (<a href="spec/02-tool.html">TOOL-018</a>, <a href="spec/07-i18n.html">L10N-012</a>). Die Suche prüft die aktuelle Sprache und zusätzlich Englisch.</li></ul>
 <p>Das <code>const</code> vor <code>ToolDefinition</code> heißt: Das Objekt entsteht zur Übersetzungszeit. Alle Argumente müssen daher selbst konstant sein. Eine Definition mit Werten aus einem Erweiterungspunkt (Einheiten, Konstanten) wird stattdessen <code>final</code> (<a href="24-daten-erweiterungen.html">Kapitel 24</a>).</p>
 <h2 id="5-die-logik-codec-dart"><a id="5-die-logik-codecdart"></a>5. Die Logik: <code>codec.dart</code></h2>
 <p>Hier stehen die beiden Richtungen als <strong>reine Funktionen</strong>: gleiche Eingabe, gleiche Ausgabe, keine Seiteneffekte.</p>
-<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/lib/tools/crypto/atbash/codec.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_core/lib/tools/crypto/atbash/codec.dart
-library;
+<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/lib/tools/crypto/atbash/codec.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_core/lib/tools/crypto/atbash/codec.dart</span>
+<span class="k">library</span><span class="p">;</span>
 
-import '../../../src/job.dart';
-import '../../../src/result.dart';
-import 'model.dart';
+<span class="k">import</span><span class="w"> </span><span class="s1">'../../../src/output.dart'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="s1">'../../../src/result.dart'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="s1">'model.dart'</span><span class="p">;</span>
 
-/// Spiegelt A-Z und a-z; alle anderen Zeichen bleiben unverändert.
-String mirrorAlphabet(String input) {
-  final buffer = StringBuffer();
-  for (final rune in input.runes) {
-    if (rune &gt;= 0x41 &amp;&amp; rune &lt;= 0x5A) {
-      buffer.writeCharCode(0x5A - (rune - 0x41)); // A (65) -&gt; Z (90)
-    } else if (rune &gt;= 0x61 &amp;&amp; rune &lt;= 0x7A) {
-      buffer.writeCharCode(0x7A - (rune - 0x61)); // a (97) -&gt; z (122)
-    } else {
-      buffer.writeCharCode(rune);
-    }
-  }
-  return buffer.toString();
-}
+<span class="c1">/// Spiegelt A-Z und a-z; alle anderen Zeichen bleiben unverändert.</span>
+<span class="kt">String</span><span class="w"> </span><span class="n">mirrorAlphabet</span><span class="p">(</span><span class="kt">String</span><span class="w"> </span><span class="n">input</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">final</span><span class="w"> </span><span class="n">buffer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">StringBuffer</span><span class="p">();</span>
+<span class="w">  </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kd">final</span><span class="w"> </span><span class="n">rune</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">input</span><span class="p">.</span><span class="n">runes</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">rune</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mh">0x41</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">rune</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mh">0x5A</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="n">buffer</span><span class="p">.</span><span class="n">writeCharCode</span><span class="p">(</span><span class="mh">0x5A</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="p">(</span><span class="n">rune</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mh">0x41</span><span class="p">));</span><span class="w"> </span><span class="c1">// A (65) -&gt; Z (90)</span>
+<span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">rune</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mh">0x61</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">rune</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mh">0x7A</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="n">buffer</span><span class="p">.</span><span class="n">writeCharCode</span><span class="p">(</span><span class="mh">0x7A</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="p">(</span><span class="n">rune</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mh">0x61</span><span class="p">));</span><span class="w"> </span><span class="c1">// a (97) -&gt; z (122)</span>
+<span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="n">buffer</span><span class="p">.</span><span class="n">writeCharCode</span><span class="p">(</span><span class="n">rune</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">buffer</span><span class="p">.</span><span class="n">toString</span><span class="p">();</span>
+<span class="p">}</span>
 
-// Atbash ist selbstinvers: Entschlüsseln ist nochmal Verschlüsseln.
-Result&lt;ToolOutput&gt; encodeAtbash(AtbashModel model) =&gt;
-    Ok(TextOutput(mirrorAlphabet(model.input)));
+<span class="c1">// Atbash ist selbstinvers: Entschlüsseln ist nochmal Verschlüsseln.</span>
+<span class="n">Result</span><span class="o">&lt;</span><span class="n">ToolOutput</span><span class="o">&gt;</span><span class="w"> </span><span class="n">encodeAtbash</span><span class="p">(</span><span class="n">AtbashModel</span><span class="w"> </span><span class="n">model</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span>
+<span class="w">    </span><span class="n">Ok</span><span class="p">(</span><span class="n">TextOutput</span><span class="p">(</span><span class="n">mirrorAlphabet</span><span class="p">(</span><span class="n">model</span><span class="p">.</span><span class="n">input</span><span class="p">)));</span>
 
-Result&lt;ToolOutput&gt; decodeAtbash(AtbashModel model) =&gt;
-    Ok(TextOutput(mirrorAlphabet(model.input)));</code></pre></div></details>
+<span class="n">Result</span><span class="o">&lt;</span><span class="n">ToolOutput</span><span class="o">&gt;</span><span class="w"> </span><span class="n">decodeAtbash</span><span class="p">(</span><span class="n">AtbashModel</span><span class="w"> </span><span class="n">model</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span>
+<span class="w">    </span><span class="n">Ok</span><span class="p">(</span><span class="n">TextOutput</span><span class="p">(</span><span class="n">mirrorAlphabet</span><span class="p">(</span><span class="n">model</span><span class="p">.</span><span class="n">input</span><span class="p">)));</span></code></pre></div></details>
 <p>Das Ergebnis ist ein <code>Result&lt;ToolOutput&gt;</code>: entweder <code>Ok(...)</code> mit einer Ausgabe (<code>TextOutput</code> oder <code>NumberOutput</code>) oder <code>Err(AppException(...))</code>. Die Logik <strong>wirft keine</strong> Ausnahme für erwartete Fehler und gibt keinen leeren Text zurück, um einen Fehler zu verstecken (<a href="spec/06-fehler.html">ERR-002, ERR-004</a>). Atbash kann nicht scheitern, deshalb gibt es hier nur <code>Ok</code>. Ein Beispiel mit <code>Err</code> zeigt Abschnitt 13.</p>
-<p>Importe in Tool-Ordnern sind <strong>relative Pfade</strong>. <code>../../../src/job.dart</code> führt von <code>lib/tools/crypto/atbash/</code> nach <code>lib/src/job.dart</code>. <code>TextOutput</code> steht in <code>job.dart</code>, <code>Ok</code> und <code>Err</code> in <code>result.dart</code>.</p>
+<p>Importe in Tool-Ordnern sind <strong>relative Pfade</strong>. <code>../../../src/output.dart</code> führt von <code>lib/tools/crypto/atbash/</code> nach <code>lib/src/output.dart</code>. <code>TextOutput</code> steht in <code>output.dart</code>, <code>Ok</code> und <code>Err</code> in <code>result.dart</code>, <code>RunContext</code> in <code>run_contract.dart</code>.</p>
 <h2 id="6-das-tool-run-dart"><a id="6-das-tool-rundart"></a>6. Das Tool: <code>run.dart</code></h2>
 <p><code>run.dart</code> verbindet Definition, Modell und Logik. Es ist die Datei, die der Generator sucht.</p>
-<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/lib/tools/crypto/atbash/run.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_core/lib/tools/crypto/atbash/run.dart
-library;
+<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/lib/tools/crypto/atbash/run.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_core/lib/tools/crypto/atbash/run.dart</span>
+<span class="k">library</span><span class="p">;</span>
 
-import '../../../src/fields.dart';
-import '../../../src/job.dart';
-import '../../../src/result.dart';
-import '../../../src/tool.dart';
-import 'codec.dart';
-import 'definition.dart';
-import 'model.dart';
+<span class="k">import</span><span class="w"> </span><span class="s1">'../../../src/fields.dart'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="s1">'../../../src/output.dart'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="s1">'../../../src/result.dart'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="s1">'../../../src/run_contract.dart'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="s1">'../../../src/tool.dart'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="s1">'codec.dart'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="s1">'definition.dart'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="s1">'model.dart'</span><span class="p">;</span>
 
-final class AtbashTool extends CodecTool&lt;AtbashModel&gt; {
-  const AtbashTool();
+<span class="kd">final</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">AtbashTool</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">CodecTool</span><span class="o">&lt;</span><span class="n">AtbashModel</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">AtbashTool</span><span class="p">();</span>
 
-  @override
-  ToolDefinition get definition =&gt; atbashDefinition;
+<span class="w">  </span><span class="nd">@override</span>
+<span class="w">  </span><span class="n">ToolDefinition</span><span class="w"> </span><span class="kd">get</span><span class="w"> </span><span class="n">definition</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">atbashDefinition</span><span class="p">;</span>
 
-  /// Geprüfte Werte werden zum Modell. `values.text('input')` ist sicher ein String.
-  @override
-  AtbashModel create(FieldValues values) =&gt; AtbashModel(values.text('input'));
+<span class="w">  </span><span class="c1">/// Geprüfte Werte werden zum Modell. `values.text('input')` ist sicher ein String.</span>
+<span class="w">  </span><span class="nd">@override</span>
+<span class="w">  </span><span class="n">AtbashModel</span><span class="w"> </span><span class="n">create</span><span class="p">(</span><span class="n">FieldValues</span><span class="w"> </span><span class="n">values</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">AtbashModel</span><span class="p">(</span><span class="n">values</span><span class="p">.</span><span class="n">text</span><span class="p">(</span><span class="s1">'input'</span><span class="p">));</span>
 
-  @override
-  Result&lt;ToolOutput&gt; encode(AtbashModel model) =&gt; encodeAtbash(model);
+<span class="w">  </span><span class="nd">@override</span>
+<span class="w">  </span><span class="n">Result</span><span class="o">&lt;</span><span class="n">ToolOutput</span><span class="o">&gt;</span><span class="w"> </span><span class="n">encode</span><span class="p">(</span><span class="n">AtbashModel</span><span class="w"> </span><span class="n">model</span><span class="p">,</span><span class="w"> </span><span class="n">RunContext</span><span class="w"> </span><span class="n">ctx</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">encodeAtbash</span><span class="p">(</span><span class="n">model</span><span class="p">);</span>
 
-  @override
-  Result&lt;ToolOutput&gt; decode(AtbashModel model) =&gt; decodeAtbash(model);
-}
+<span class="w">  </span><span class="nd">@override</span>
+<span class="w">  </span><span class="n">Result</span><span class="o">&lt;</span><span class="n">ToolOutput</span><span class="o">&gt;</span><span class="w"> </span><span class="n">decode</span><span class="p">(</span><span class="n">AtbashModel</span><span class="w"> </span><span class="n">model</span><span class="p">,</span><span class="w"> </span><span class="n">RunContext</span><span class="w"> </span><span class="n">ctx</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">decodeAtbash</span><span class="p">(</span><span class="n">model</span><span class="p">);</span>
+<span class="p">}</span>
 
-/// Die Naht zum Generator: genau diese Top-Level-Funktion sucht er (TOOL-038).
-ToolEntry createEntry() =&gt; const ToolEntry(AtbashTool());</code></pre></div></details>
+<span class="c1">/// Die Naht zum Generator: genau diese Top-Level-Funktion sucht er (TOOL-038).</span>
+<span class="n">ToolEntry</span><span class="w"> </span><span class="n">createEntry</span><span class="p">()</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">ToolEntry</span><span class="p">(</span><span class="n">AtbashTool</span><span class="p">());</span></code></pre></div></details>
 <p>Was hier <strong>nicht</strong> steht, ist Absicht:</p>
 <div class="table-wrap"><table><thead><tr><th>Fehlt in <code>run.dart</code></th><th>Warum</th><th>Wer macht es</th></tr></thead><tbody><tr><td>Prüfung, ob <code>input</code> ein Text ist</td><td>Der Kern prüft jeden Wert gegen die Feldart (<a href="spec/02-tool.html">TOOL-039</a>)</td><td><code>validateValues</code></td></tr><tr><td>Auswahl zwischen encode und decode</td><td>Der Schlüssel <code>mode</code> entscheidet (<a href="spec/02-tool.html">TOOL-006</a>)</td><td><code>ToolEntry.runValues</code></td></tr><tr><td>Widgets</td><td>Das Tool beschreibt nur Daten</td><td>die App (<code>field_renderer.dart</code>)</td></tr><tr><td>Eintrag in einer Liste</td><td>Der Generator findet die Datei</td><td><code>tool/gen.dart</code></td></tr></tbody></table></div>
 <p><code>create</code> heißt nur: Aus den geprüften Rohwerten (<code>FieldValues</code>) baust du das Modell. Der Getter <code>text('input')</code> casts ohne erneute Prüfung, weil der Kern den Typ vorher sichergestellt hat. Schreibst du einen falschen Feldnamen, wirft der Getter, und schon der erste Test zeigt es.</p>
 <h2 id="7-texte-l10n-en-arb-und-die-uebersetzung"><a id="7-texte-l10nenarb-und-die-übersetzung"></a>7. Texte: <code>l10n/en.arb</code> und die Übersetzung</h2>
 <p>Englisch ist die Quelle und liegt im Tool-Ordner (<a href="spec/07-i18n.html">TOOL-016, L10N-001</a>).</p>
-<details class="code" open><summary><span class="code-lang">Code (json)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-json hl">{
-  "tool.atbash": "Atbash",
-  "atbash.input": "Text",
-  "atbash.keywords": "atbash spiegel mirror hebrew"
-}</code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (json)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-json hl"><span class="p">{</span>
+<span class="w">  </span><span class="nt">"tool.atbash"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Atbash"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"atbash.input"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Text"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"atbash.keywords"</span><span class="p">:</span><span class="w"> </span><span class="s2">"atbash spiegel mirror hebrew"</span>
+<span class="p">}</span></code></pre></div></details>
 <p>Datei: <code>packages/gcw_core/lib/tools/crypto/atbash/l10n/en.arb</code>. Jeder Schlüssel, den die Definition nennt, braucht hier einen Text. Der Test <code>registry_coverage_test.dart</code> schlägt sonst an.</p>
 <p>Die <strong>deutsche Übersetzung</strong> liegt, wie alle Übersetzungen, in einer zentralen Datei je Sprache, weil sie aus dem Übersetzungsdienst (Crowdin) kommt. Du hängst die drei Zeilen an das Ende von <code>packages/gcw_core/lib/l10n/app_de.arb</code> an (vor der schließenden Klammer, nach einem Komma an der alten letzten Zeile):</p>
-<details class="code" open><summary><span class="code-lang">Code (json)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-json hl">  "alphabet.de": "Deutsch (A–Z, Ä, Ö, Ü, ß)",
-  "tool.atbash": "Atbash",
-  "atbash.input": "Text",
-  "atbash.keywords": "atbash spiegel hebräisch"
-}</code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (json)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-json hl"><span class="w">  </span><span class="nt">"alphabet.de"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Deutsch (A–Z, Ä, Ö, Ü, ß)"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"tool.atbash"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Atbash"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"atbash.input"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Text"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"atbash.keywords"</span><span class="p">:</span><span class="w"> </span><span class="s2">"atbash spiegel hebräisch"</span>
+<span class="p">}</span></code></pre></div></details>
 <p>Die Übersetzung ist <strong>freiwillig</strong>. Fehlt ein Schlüssel in <code>app_de.arb</code>, zeigt die App für ihn den englischen Text (Rückfall je Schlüssel). Umgekehrt ist ein Schlüssel in <code>app_de.arb</code>, den es auf Englisch nicht gibt, ein Generatorfehler (<code>unbekannter Schlüssel in …</code>). Mehr dazu in <a href="50-i18n.html">Kapitel 50</a>.</p>
 <h2 id="8-generator-laufen-lassen">8. Generator laufen lassen</h2>
 <p>Jetzt kennt noch niemand das neue Tool. Der Generator liest alle Tool-Ordner und schreibt die Registrierung neu.</p>
-<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl">cd refactoring\arc\prototype\packages\gcw_core
-dart run tool/gen.dart</code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl"><span class="nb">cd </span><span class="n">refactoring</span><span class="p">\</span><span class="n">arc</span><span class="p">\</span><span class="n">prototype</span><span class="p">\</span><span class="n">packages</span><span class="p">\</span><span class="n">gcw_core</span>
+<span class="n">dart</span> <span class="n">run</span> <span class="n">tool</span><span class="p">/</span><span class="n">gen</span><span class="p">.</span><span class="n">dart</span></code></pre></div></details>
 <p>Erwartete Ausgabe (die Zahl der Texte hängt vom Stand der Dateien ab):</p>
 <details class="code" open><summary><span class="code-lang">Code (text)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-text hl">generiert: 12 Tools, &lt;n&gt; Texte in 2 Sprachen, Erweiterungen coordinate_formats=1, unit_categories=1, constants=1, alphabets=1</code></pre></div></details>
 <p>Aus <strong>11 Tools werden 12</strong>. Der Generator hat dabei drei Dinge neu geschrieben, ohne dass du eine Liste angefasst hast:</p>
 <figure class="diagram"><a class="zoom" href="diagrams/20-neues-tool-2.svg" data-caption="Der Generator macht aus dem neuen Ordner die Einträge in tool_summaries, tool_entries und texts"><img src="diagrams/20-neues-tool-2.svg" alt="Der Generator macht aus dem neuen Ordner die Einträge in tool_summaries, tool_entries und texts"></a><figcaption>Der Generator macht aus dem neuen Ordner die Einträge in tool_summaries, tool_entries und texts</figcaption></figure>
 <div class="table-wrap"><table><thead><tr><th>Generierte Datei</th><th>Was jetzt zusätzlich drinsteht</th></tr></thead><tbody><tr><td><code>lib/tool_summaries.g.dart</code></td><td><code>atbashDefinition</code> in <code>toolDefinitions</code>; ein <code>deferred</code>-Import und ein <code>case 'atbash'</code> in <code>loadTool</code></td></tr><tr><td><code>lib/tool_entries.g.dart</code></td><td><code>createEntry()</code> des Atbash-Tools in <code>toolEntries</code></td></tr><tr><td><code>lib/texts_en.g.dart</code>, <code>lib/texts_de.g.dart</code></td><td>die zwei neuen Schlüssel</td></tr></tbody></table></div>
 <p>Diese Dateien heißen <code>*.g.dart</code> und werden <strong>nicht eingecheckt</strong> (<a href="adr/ADR-0040-generierte-dateien.html">ADR-0040</a>, <a href="spec/02-tool.html">TOOL-010</a>). Du bearbeitest sie nie von Hand. Wenn du sie vergisst zu erzeugen, kennt die App dein Tool nicht und ein Test sagt dir: „Generator ausführen: dart run tool/gen.dart“. Mit <code>--check</code> prüfst du nur, ob die Dateien aktuell sind, ohne zu schreiben:</p>
-<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl">dart run tool/gen.dart --check</code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl"><span class="n">dart</span> <span class="n">run</span> <span class="n">tool</span><span class="p">/</span><span class="n">gen</span><span class="p">.</span><span class="n">dart</span> <span class="p">-</span><span class="n">-check</span></code></pre></div></details>
 <p>Einen Gesamtüberblick zum Ablauf gibt <a href="15-generator.html">Kapitel 15</a>.</p>
 <h2 id="9-logiktest-mit-runok-und-runerr">9. Logiktest mit <code>runOk</code> und <code>runErr</code></h2>
-<p>Die Logiktests liegen in <code>packages/gcw_core/test/</code> und laufen mit <code>package:test</code>, <strong>ohne Flutter</strong>. Du rufst das Tool wie App und Server über <code>ToolEntry.runValues</code> auf. Dafür gibt es die Hilfen <code>runOk</code> und <code>runErr</code> in <a href="https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/test/support/run_tool.dart"><code>test/support/run_tool.dart</code></a>: Sie suchen das Tool in <code>toolEntries</code>, führen es mit Rohwerten aus und liefern die Ausgabe bzw. den Fehler. Dadurch testest du die Feldprüfung gleich mit (<a href="spec/08-tests.html">TEST-006</a>).</p>
-<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/test/atbash_test.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_core/test/atbash_test.dart
-import 'package:gcw_core/gcw_core.dart';
-import 'package:test/test.dart';
+<p>Die Logiktests liegen in <code>packages/gcw_core/test/</code> und laufen mit <code>package:test</code>, <strong>ohne Flutter</strong>. Du rufst das Tool wie App und Server über <code>ToolEntry.runValues</code> auf. Dafür gibt es die Hilfen <code>runOk</code> und <code>runErr</code> in <a href="https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/test/support/run_tool.dart"><code>test/support/run_tool.dart</code></a>: Sie suchen das Tool in <code>toolEntries</code>, führen es mit Rohwerten aus und liefern die Ausgabe bzw. den Fehler. Dadurch testest du die Feldprüfung gleich mit (<a href="spec/08-tests.html">TEST-006</a>).</p>
+<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/test/atbash_test.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_core/test/atbash_test.dart</span>
+<span class="k">import</span><span class="w"> </span><span class="s1">'package:gcw_core/gcw_core.dart'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="s1">'package:test/test.dart'</span><span class="p">;</span>
 
-import 'support/run_tool.dart';
+<span class="k">import</span><span class="w"> </span><span class="s1">'support/run_tool.dart'</span><span class="p">;</span>
 
-/// Falltabelle als Records (TEST-026): Tippfehler im Namen fallen beim Übersetzen auf.
-typedef AtbashCase = ({String name, String input, String mode, String expected});
+<span class="c1">/// Falltabelle als Records (TEST-026): Tippfehler im Namen fallen beim Übersetzen auf.</span>
+<span class="kd">typedef</span><span class="w"> </span><span class="n">AtbashCase</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">({</span><span class="kt">String</span><span class="w"> </span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="n">input</span><span class="p">,</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="n">mode</span><span class="p">,</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="n">expected</span><span class="p">});</span>
 
-void main() {
-  final cases = &lt;AtbashCase&gt;[
-    (name: 'encode: Hello -&gt; Svool', input: 'Hello', mode: 'encode', expected: 'Svool'),
-    (name: 'decode: Svool -&gt; Hello', input: 'Svool', mode: 'decode', expected: 'Hello'),
-    (name: 'Sonderzeichen bleiben', input: 'a-b!', mode: 'encode', expected: 'z-y!'),
-  ];
+<span class="kt">void</span><span class="w"> </span><span class="n">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">final</span><span class="w"> </span><span class="n">cases</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&lt;</span><span class="n">AtbashCase</span><span class="o">&gt;</span><span class="p">[</span>
+<span class="w">    </span><span class="p">(</span><span class="nl">name:</span><span class="w"> </span><span class="s1">'encode: Hello -&gt; Svool'</span><span class="p">,</span><span class="w"> </span><span class="nl">input:</span><span class="w"> </span><span class="s1">'Hello'</span><span class="p">,</span><span class="w"> </span><span class="nl">mode:</span><span class="w"> </span><span class="s1">'encode'</span><span class="p">,</span><span class="w"> </span><span class="nl">expected:</span><span class="w"> </span><span class="s1">'Svool'</span><span class="p">),</span>
+<span class="w">    </span><span class="p">(</span><span class="nl">name:</span><span class="w"> </span><span class="s1">'decode: Svool -&gt; Hello'</span><span class="p">,</span><span class="w"> </span><span class="nl">input:</span><span class="w"> </span><span class="s1">'Svool'</span><span class="p">,</span><span class="w"> </span><span class="nl">mode:</span><span class="w"> </span><span class="s1">'decode'</span><span class="p">,</span><span class="w"> </span><span class="nl">expected:</span><span class="w"> </span><span class="s1">'Hello'</span><span class="p">),</span>
+<span class="w">    </span><span class="p">(</span><span class="nl">name:</span><span class="w"> </span><span class="s1">'Sonderzeichen bleiben'</span><span class="p">,</span><span class="w"> </span><span class="nl">input:</span><span class="w"> </span><span class="s1">'a-b!'</span><span class="p">,</span><span class="w"> </span><span class="nl">mode:</span><span class="w"> </span><span class="s1">'encode'</span><span class="p">,</span><span class="w"> </span><span class="nl">expected:</span><span class="w"> </span><span class="s1">'z-y!'</span><span class="p">),</span>
+<span class="w">  </span><span class="p">];</span>
 
-  // Jeder Fall ist ein eigener Test (TEST-027), der Name nennt die Erwartung (TEST-028).
-  for (final c in cases) {
-    test(c.name, () async {
-      final output = await runOk('atbash', {'input': c.input, 'mode': c.mode});
-      expect((output as TextOutput).value, c.expected);
-    });
-  }
+<span class="w">  </span><span class="c1">// Jeder Fall ist ein eigener Test (TEST-027), der Name nennt die Erwartung (TEST-028).</span>
+<span class="w">  </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kd">final</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">cases</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">test</span><span class="p">(</span><span class="n">c</span><span class="p">.</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="kd">async</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="kd">final</span><span class="w"> </span><span class="n">output</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kd">await</span><span class="w"> </span><span class="n">runOk</span><span class="p">(</span><span class="s1">'atbash'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="s1">'input'</span><span class="o">:</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="n">input</span><span class="p">,</span><span class="w"> </span><span class="s1">'mode'</span><span class="o">:</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="n">mode</span><span class="p">});</span>
+<span class="w">      </span><span class="n">expect</span><span class="p">((</span><span class="n">output</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="n">TextOutput</span><span class="p">).</span><span class="n">value</span><span class="p">,</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="n">expected</span><span class="p">);</span>
+<span class="w">    </span><span class="p">});</span>
+<span class="w">  </span><span class="p">}</span>
 
-  test('ohne mode gilt sichtbar encode', () async {
-    final output = await runOk('atbash', {'input': 'Hello'});
-    expect((output as TextOutput).value, 'Svool');
-  });
+<span class="w">  </span><span class="n">test</span><span class="p">(</span><span class="s1">'ohne mode gilt sichtbar encode'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="kd">async</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">final</span><span class="w"> </span><span class="n">output</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kd">await</span><span class="w"> </span><span class="n">runOk</span><span class="p">(</span><span class="s1">'atbash'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="s1">'input'</span><span class="o">:</span><span class="w"> </span><span class="s1">'Hello'</span><span class="p">});</span>
+<span class="w">    </span><span class="n">expect</span><span class="p">((</span><span class="n">output</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="n">TextOutput</span><span class="p">).</span><span class="n">value</span><span class="p">,</span><span class="w"> </span><span class="s1">'Svool'</span><span class="p">);</span>
+<span class="w">  </span><span class="p">});</span>
 
-  test('ohne input -&gt; error_field_missing am Feld input', () async {
-    final error = await runErr('atbash', {});
-    expect(error.code, 'error_field_missing');
-    expect(error.fields['field'], 'input');
-  });
+<span class="w">  </span><span class="n">test</span><span class="p">(</span><span class="s1">'ohne input -&gt; error_field_missing am Feld input'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="kd">async</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">final</span><span class="w"> </span><span class="n">error</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kd">await</span><span class="w"> </span><span class="n">runErr</span><span class="p">(</span><span class="s1">'atbash'</span><span class="p">,</span><span class="w"> </span><span class="p">{});</span>
+<span class="w">    </span><span class="n">expect</span><span class="p">(</span><span class="n">error</span><span class="p">.</span><span class="n">code</span><span class="p">,</span><span class="w"> </span><span class="s1">'error_field_missing'</span><span class="p">);</span>
+<span class="w">    </span><span class="n">expect</span><span class="p">(</span><span class="n">error</span><span class="p">.</span><span class="n">fields</span><span class="p">[</span><span class="s1">'field'</span><span class="p">],</span><span class="w"> </span><span class="s1">'input'</span><span class="p">);</span>
+<span class="w">  </span><span class="p">});</span>
 
-  test('Zahl statt Text -&gt; error_field_type', () async {
-    final error = await runErr('atbash', {'input': 5});
-    expect(error.code, 'error_field_type');
-  });
-}</code></pre></div></details>
+<span class="w">  </span><span class="n">test</span><span class="p">(</span><span class="s1">'Zahl statt Text -&gt; error_field_type'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="kd">async</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">final</span><span class="w"> </span><span class="n">error</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kd">await</span><span class="w"> </span><span class="n">runErr</span><span class="p">(</span><span class="s1">'atbash'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="s1">'input'</span><span class="o">:</span><span class="w"> </span><span class="m">5</span><span class="p">});</span>
+<span class="w">    </span><span class="n">expect</span><span class="p">(</span><span class="n">error</span><span class="p">.</span><span class="n">code</span><span class="p">,</span><span class="w"> </span><span class="s1">'error_field_type'</span><span class="p">);</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="p">}</span></code></pre></div></details>
 <p>Drei Hinweise für Einsteiger:</p>
 <ol><li><code>runErr</code> prüft den <strong>Fehlercode</strong> (<code>error.code</code>), nie einen Fehlertext (<a href="spec/08-tests.html">TEST-007</a>). Texte werden übersetzt und ändern sich, Codes bleiben stabil.</li><li><code>typedef AtbashCase = (...)</code> gibt einem <strong>Record</strong> einen Namen. Ein Record bündelt Werte ohne eigene Klasse. Gegenüber <code>Map&lt;String, Object?&gt;</code> merkt der Compiler Tippfehler.</li><li>Die Tests für die Feldprüfung (<code>error_field_missing</code>, <code>error_field_type</code>) brauchst du für jedes Tool nur einmal exemplarisch. Die Prüfung selbst ist in <code>fields_test.dart</code> ausführlich getestet.</li></ol>
 <p>Ausführen (im Ordner <code>refactoring/arc/prototype</code>):</p>
-<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl">dart test packages/gcw_core/test/atbash_test.dart
-dart test packages/gcw_core</code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl"><span class="n">dart</span> <span class="n">test</span> <span class="n">packages</span><span class="p">/</span><span class="n">gcw_core</span><span class="p">/</span><span class="n">test</span><span class="p">/</span><span class="n">atbash_test</span><span class="p">.</span><span class="n">dart</span>
+<span class="n">dart</span> <span class="n">test</span> <span class="n">packages</span><span class="p">/</span><span class="n">gcw_core</span></code></pre></div></details>
 <p>Der erste Befehl läuft nur deine Datei, der zweite alle Kerntests (78 Stück im Prototyp, plus deine). Dabei laufen auch <code>registry_coverage_test.dart</code> und <code>architecture_test.dart</code>: Sie prüfen, dass der Generator gelaufen ist, jeder Textschlüssel einen Text hat und dein Ordner kein anderes Tool importiert.</p>
 <h2 id="10-ui-test-mit-pumptool">10. UI-Test mit <code>pumpTool</code></h2>
 <p>Der <strong>generische</strong> UI-Test in <code>field_renderer_test.dart</code> öffnet bereits jedes Tool aus <code>toolEntries</code> und prüft, dass jedes Feld sein Widget hat (<a href="spec/08-tests.html">TEST-006</a>). Dein neues Tool ist damit ohne eine Zeile Testcode abgedeckt. Einen <strong>fachlichen</strong> UI-Test schreibst du, wenn du das Zusammenspiel prüfen willst:</p>
-<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_app/test/atbash_ui_test.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_app/test/atbash_ui_test.dart
-import 'package:flutter_test/flutter_test.dart';
+<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_app/test/atbash_ui_test.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_app/test/atbash_ui_test.dart</span>
+<span class="k">import</span><span class="w"> </span><span class="s1">'package:flutter_test/flutter_test.dart'</span><span class="p">;</span>
 
-import 'support/pump.dart';
+<span class="k">import</span><span class="w"> </span><span class="s1">'support/pump.dart'</span><span class="p">;</span>
 
-void main() {
-  testWidgets('Atbash: Hello -&gt; Svool', (tester) async {
-    await pumpTool(tester, 'atbash');
-    await enter(tester, 'input', 'Hello');
-    await run(tester);
-    expect(find.text('Svool'), findsOneWidget);
-  });
+<span class="kt">void</span><span class="w"> </span><span class="n">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="n">testWidgets</span><span class="p">(</span><span class="s1">'Atbash: Hello -&gt; Svool'</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="n">tester</span><span class="p">)</span><span class="w"> </span><span class="kd">async</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">await</span><span class="w"> </span><span class="n">pumpTool</span><span class="p">(</span><span class="n">tester</span><span class="p">,</span><span class="w"> </span><span class="s1">'atbash'</span><span class="p">);</span>
+<span class="w">    </span><span class="kd">await</span><span class="w"> </span><span class="n">enter</span><span class="p">(</span><span class="n">tester</span><span class="p">,</span><span class="w"> </span><span class="s1">'input'</span><span class="p">,</span><span class="w"> </span><span class="s1">'Hello'</span><span class="p">);</span>
+<span class="w">    </span><span class="kd">await</span><span class="w"> </span><span class="n">run</span><span class="p">(</span><span class="n">tester</span><span class="p">);</span>
+<span class="w">    </span><span class="n">expect</span><span class="p">(</span><span class="n">find</span><span class="p">.</span><span class="n">text</span><span class="p">(</span><span class="s1">'Svool'</span><span class="p">),</span><span class="w"> </span><span class="n">findsOneWidget</span><span class="p">);</span>
+<span class="w">  </span><span class="p">});</span>
 
-  testWidgets('Atbash: Decode über den Umschalter', (tester) async {
-    await pumpTool(tester, 'atbash');
-    await tester.tap(find.text('Decode'));
-    await tester.pumpAndSettle();
-    await enter(tester, 'input', 'Svool');
-    await run(tester);
-    expect(find.text('Hello'), findsOneWidget);
-  });
-}</code></pre></div></details>
-<p>Die drei Hilfen kommen aus <a href="https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/test/support/pump.dart"><code>test/support/pump.dart</code></a>:</p>
+<span class="w">  </span><span class="n">testWidgets</span><span class="p">(</span><span class="s1">'Atbash: Decode über den Umschalter'</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="n">tester</span><span class="p">)</span><span class="w"> </span><span class="kd">async</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">await</span><span class="w"> </span><span class="n">pumpTool</span><span class="p">(</span><span class="n">tester</span><span class="p">,</span><span class="w"> </span><span class="s1">'atbash'</span><span class="p">);</span>
+<span class="w">    </span><span class="kd">await</span><span class="w"> </span><span class="n">tester</span><span class="p">.</span><span class="n">tap</span><span class="p">(</span><span class="n">find</span><span class="p">.</span><span class="n">text</span><span class="p">(</span><span class="s1">'Decode'</span><span class="p">));</span>
+<span class="w">    </span><span class="kd">await</span><span class="w"> </span><span class="n">tester</span><span class="p">.</span><span class="n">pumpAndSettle</span><span class="p">();</span>
+<span class="w">    </span><span class="kd">await</span><span class="w"> </span><span class="n">enter</span><span class="p">(</span><span class="n">tester</span><span class="p">,</span><span class="w"> </span><span class="s1">'input'</span><span class="p">,</span><span class="w"> </span><span class="s1">'Svool'</span><span class="p">);</span>
+<span class="w">    </span><span class="kd">await</span><span class="w"> </span><span class="n">run</span><span class="p">(</span><span class="n">tester</span><span class="p">);</span>
+<span class="w">    </span><span class="n">expect</span><span class="p">(</span><span class="n">find</span><span class="p">.</span><span class="n">text</span><span class="p">(</span><span class="s1">'Hello'</span><span class="p">),</span><span class="w"> </span><span class="n">findsOneWidget</span><span class="p">);</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="p">}</span></code></pre></div></details>
+<p>Die drei Hilfen kommen aus <a href="https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/test/support/pump.dart"><code>test/support/pump.dart</code></a>:</p>
 <div class="table-wrap"><table><thead><tr><th>Hilfe</th><th>Was sie tut</th></tr></thead><tbody><tr><td><code>pumpTool(tester, 'atbash', values: {...})</code></td><td>zeigt genau eine Tool-Seite ohne Rahmen, mit Speicher im Arbeitsspeicher, auf Englisch</td></tr><tr><td><code>enter(tester, 'input', 'Hello')</code></td><td>schreibt Text in das Feld mit dem Schlüssel <code>field:input</code></td></tr><tr><td><code>run(tester)</code></td><td>tippt „Run“ und wartet, bis alles fertig ist</td></tr></tbody></table></div>
 <p>Eigene <code>MaterialApp</code>-Aufbauten in Tool-Tests sind nicht erlaubt (<a href="spec/08-tests.html">TEST-005</a>): Sie würden die Tests von der echten App trennen. Ausführen (Ordner <code>refactoring/arc/prototype/packages/gcw_app</code>):</p>
-<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl">flutter test test/atbash_ui_test.dart
-flutter test</code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl"><span class="n">flutter</span> <span class="n">test</span> <span class="n">test</span><span class="p">/</span><span class="n">atbash_ui_test</span><span class="p">.</span><span class="n">dart</span>
+<span class="n">flutter</span> <span class="n">test</span></code></pre></div></details>
 <p>So sieht die Tool-Seite eines Codec-Tools aus (hier ROT-13; Atbash sieht genauso aus, nur der Titel ist anders):</p>
 <div class="figures"><figure><a class="zoom" href="assets/img/proto/proto-rot13-result.png" data-dark="assets/img/proto/proto-rot13-result.dark.png" data-caption="Flutter-Prototyp: ROT-13 als Beispiel für ein Codec-Tool: Umschalter Encode und Decode, Textfeld, Ergebnis (hell)"><img class="img-light" src="assets/img/proto/proto-rot13-result.png" alt="ROT-13 als Beispiel für ein Codec-Tool: Umschalter Encode und Decode, Textfeld, Ergebnis (hell)"><img class="img-dark" src="assets/img/proto/proto-rot13-result.dark.png" alt="ROT-13 als Beispiel für ein Codec-Tool: Umschalter Encode und Decode, Textfeld, Ergebnis (dunkel)"></a><figcaption>Flutter-Prototyp: ROT-13 als Beispiel für ein Codec-Tool: Umschalter Encode und Decode, Textfeld, Ergebnis</figcaption></figure></div>
 <h2 id="11-server-dieselbe-logik-per-rest">11. Server: dieselbe Logik per REST</h2>
 <p>Der Server hat keine Zeile, die Atbash kennt. Er liest <code>toolEntries</code> und baut daraus Endpunkte und das OpenAPI-Dokument (<a href="spec/02-tool.html">TOOL-007</a>, <a href="65-server.html">Kapitel 65</a>). Du musst ihn nur neu starten, weil die Tool-Liste beim Start gelesen wird. Im Ordner <code>refactoring/arc/prototype</code>:</p>
-<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl">dart run packages/gcw_server/bin/server.dart</code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl"><span class="n">dart</span> <span class="n">run</span> <span class="n">packages</span><span class="p">/</span><span class="n">gcw_server</span><span class="p">/</span><span class="n">bin</span><span class="p">/</span><span class="n">server</span><span class="p">.</span><span class="n">dart</span></code></pre></div></details>
 <p>In einem <strong>zweiten</strong> PowerShell-Fenster rufst du das Tool auf (Port 8080):</p>
-<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl">Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8080/tools/atbash `
-  -ContentType 'application/json' -Body '{"input":"Hello","mode":"encode"}'</code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl"><span class="nb">Invoke-RestMethod</span> <span class="n">-Method</span> <span class="n">Post</span> <span class="n">-Uri</span> <span class="n">http</span><span class="p">://</span><span class="n">127</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">1</span><span class="p">:</span><span class="n">8080</span><span class="p">/</span><span class="n">tools</span><span class="p">/</span><span class="n">atbash</span> <span class="p">`</span>
+  <span class="n">-ContentType</span> <span class="s1">'application/json'</span> <span class="n">-Body</span> <span class="s1">'{"input":"Hello","mode":"encode"}'</span></code></pre></div></details>
 <p>Antwort (als JSON <code>{"type":"text","value":"Svool"}</code>):</p>
 <details class="code" open><summary><span class="code-lang">Code (text)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-text hl">type value
 ---- -----
 text Svool</code></pre></div></details>
 <p>Dasselbe mit <code>curl.exe</code>. Das <code>.exe</code> ist nötig, weil <code>curl</code> in Windows PowerShell 5.1 ein Alias für <code>Invoke-WebRequest</code> ist. Das JSON steht in einfachen Anführungszeichen und geht über die Pipe (<code>|</code>) an <code>curl.exe</code>, das es mit <code>--data-binary "@-"</code> von der Standardeingabe liest. So musst du in PowerShell keine doppelten Anführungszeichen maskieren:</p>
-<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl">'{"input":"Svool","mode":"decode"}' | curl.exe -s -X POST http://127.0.0.1:8080/tools/atbash -H "Content-Type: application/json" --data-binary "@-"</code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl"><span class="s1">'{"input":"Svool","mode":"decode"}'</span> <span class="p">|</span> <span class="n">curl</span><span class="p">.</span><span class="n">exe</span> <span class="n">-s</span> <span class="n">-X</span> <span class="n">POST</span> <span class="n">http</span><span class="p">://</span><span class="n">127</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">1</span><span class="p">:</span><span class="n">8080</span><span class="p">/</span><span class="n">tools</span><span class="p">/</span><span class="n">atbash</span> <span class="n">-H</span> <span class="s2">"Content-Type: application/json"</span> <span class="p">-</span><span class="n">-data-binary</span> <span class="s2">"@-"</span></code></pre></div></details>
 <p>Antwort: <code>{"type":"text","value":"Hello"}</code>. Ein <strong>Fehler</strong> zeigt sich mit <code>-i</code> (Kopfzeilen ausgeben). Hier fehlt das Pflichtfeld <code>input</code>. Für Fehlerfälle ist <code>curl.exe</code> die bessere Wahl: <code>Invoke-RestMethod</code> wirft bei einem HTTP-Status ab 400 eine PowerShell-Ausnahme, und den JSON-Text des Fehlers siehst du in Windows PowerShell 5.1 nur mit Umwegen.</p>
-<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl">curl.exe -s -i -X POST http://127.0.0.1:8080/tools/atbash -H "Content-Type: application/json" -d "{}"</code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl"><span class="n">curl</span><span class="p">.</span><span class="n">exe</span> <span class="n">-s</span> <span class="n">-i</span> <span class="n">-X</span> <span class="n">POST</span> <span class="n">http</span><span class="p">://</span><span class="n">127</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">1</span><span class="p">:</span><span class="n">8080</span><span class="p">/</span><span class="n">tools</span><span class="p">/</span><span class="n">atbash</span> <span class="n">-H</span> <span class="s2">"Content-Type: application/json"</span> <span class="n">-d</span> <span class="s2">"{}"</span></code></pre></div></details>
 <details class="code" open><summary><span class="code-lang">Code (text)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-text hl">HTTP/1.1 422 Unprocessable Entity
 content-type: application/problem+json; charset=utf-8
 
 {"type":"about:blank","title":"error_field_missing","code":"error_field_missing","kind":"input","fields":{"field":"input"}}</code></pre></div></details>
-<p>Die Fehlerart <code>input</code> wird zu HTTP 422, ein Dateifehler (<code>io</code>) zu 502, ein Limit zu 504 (Datei <a href="https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_server/lib/src/json.dart"><code>json.dart</code></a>, <a href="spec/09-build-server.html">BUILD-010</a>).</p>
+<p>Die Fehlerart <code>input</code> wird zu HTTP 422, ein Dateifehler (<code>io</code>) zu 502, ein Limit zu 504 (Datei <a href="https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_server/lib/src/json.dart"><code>json.dart</code></a>, <a href="spec/09-build-server.html">BUILD-010</a>).</p>
 <p>Das OpenAPI-Dokument kennt <code>atbash</code> jetzt auch. Das Eingabeschema zeigt <code>input</code> als Pflichtfeld und <code>mode</code> als Enum mit <code>encode</code> und <code>decode</code>:</p>
-<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl">(Invoke-RestMethod http://127.0.0.1:8080/openapi.json).paths.'/tools/atbash'.post.requestBody.content.'application/json'.schema | ConvertTo-Json -Depth 10</code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl"><span class="p">(</span><span class="nb">Invoke-RestMethod</span> <span class="n">http</span><span class="p">://</span><span class="n">127</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">1</span><span class="p">:</span><span class="n">8080</span><span class="p">/</span><span class="n">openapi</span><span class="p">.</span><span class="n">json</span><span class="p">).</span><span class="n">paths</span><span class="p">.</span><span class="s1">'/tools/atbash'</span><span class="p">.</span><span class="n">post</span><span class="p">.</span><span class="n">requestBody</span><span class="p">.</span><span class="n">content</span><span class="p">.</span><span class="s1">'application/json'</span><span class="p">.</span><span class="n">schema</span> <span class="p">|</span> <span class="nb">ConvertTo-Json</span> <span class="n">-Depth</span> <span class="n">10</span></code></pre></div></details>
 <p>Beende den Server mit Strg+C. Der Ablauf eines Aufrufs im Kern:</p>
 <figure class="diagram"><a class="zoom" href="diagrams/20-neues-tool-3.svg" data-caption="Ein REST-Aufruf an das Atbash-Tool: Server, Prüfung im Kern, Tool, JSON"><img src="diagrams/20-neues-tool-3.svg" alt="Ein REST-Aufruf an das Atbash-Tool: Server, Prüfung im Kern, Tool, JSON"></a><figcaption>Ein REST-Aufruf an das Atbash-Tool: Server, Prüfung im Kern, Tool, JSON</figcaption></figure>
 <h2 id="12-liste-der-angefassten-dateien">12. Liste der angefassten Dateien</h2>
@@ -294,213 +295,213 @@ content-type: application/problem+json; charset=utf-8
 <div class="table-wrap"><table><thead><tr><th>Datei</th><th>Neu oder geändert</th><th>Wer pflegt sie</th></tr></thead><tbody><tr><td><code>packages/gcw_core/lib/tools/crypto/atbash/definition.dart</code></td><td>neu</td><td>du</td></tr><tr><td><code>packages/gcw_core/lib/tools/crypto/atbash/model.dart</code></td><td>neu</td><td>du</td></tr><tr><td><code>packages/gcw_core/lib/tools/crypto/atbash/codec.dart</code></td><td>neu</td><td>du</td></tr><tr><td><code>packages/gcw_core/lib/tools/crypto/atbash/run.dart</code></td><td>neu</td><td>du</td></tr><tr><td><code>packages/gcw_core/lib/tools/crypto/atbash/l10n/en.arb</code></td><td>neu</td><td>du</td></tr><tr><td><code>packages/gcw_core/lib/l10n/app_de.arb</code></td><td>drei Zeilen angehängt</td><td>Übersetzung (Crowdin)</td></tr><tr><td><code>packages/gcw_core/test/atbash_test.dart</code></td><td>neu</td><td>du</td></tr><tr><td><code>packages/gcw_app/test/atbash_ui_test.dart</code></td><td>neu</td><td>du</td></tr><tr><td><code>packages/gcw_core/lib/*.g.dart</code></td><td>neu erzeugt, nicht eingecheckt</td><td>Generator</td></tr></tbody></table></div>
 <p><strong>Nicht</strong> angefasst: <code>gcw_core.dart</code>, <code>pubspec.yaml</code>, eine Registry, die Startseite, Suchdateien, der Server, die App-Pakete (außer dem Test). Das ist die Prüfung „keine Produktionsänderung außerhalb des Tool-Ordners“ (<a href="spec/12-checklisten.html">CHK-028</a>).</p>
 <h2 id="13-variante-a-rechentool-mit-fehlerpfad-division">13. Variante A: Rechentool mit Fehlerpfad (Division)</h2>
-<p>Ein <code>CalcTool</code> rechnet einmal und liefert ein <code>Result</code>. Interessant wird es, wenn die Eingabe zwar den richtigen Typ hat, aber fachlich nicht geht: Division durch 0. Der Prototyp-Code liegt in <a href="https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/math/divide/run.dart"><code>tools/math/divide/</code></a>.</p>
-<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">tools/math/divide/definition.dart (Ausschnitt)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// tools/math/divide/definition.dart (Ausschnitt)
-const divideDefinition = ToolDefinition(
-  id: 'divide',
-  titleKey: 'tool.divide',
-  category: 'math',
-  body: FormBody([
-    FieldSpec('numerator', 'divide.numerator', DecimalFieldKind()),
-    FieldSpec('denominator', 'divide.denominator', DecimalFieldKind()),
-  ]),
-  keywords: ['divide.keywords'],
-  groups: ['group.calculators'],
-  order: 10,
-);</code></pre></div></details>
+<p>Ein <code>CalcTool</code> rechnet einmal und liefert ein <code>Result</code>. Interessant wird es, wenn die Eingabe zwar den richtigen Typ hat, aber fachlich nicht geht: Division durch 0. Der Prototyp-Code liegt in <a href="https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/tools/math/divide/run.dart"><code>tools/math/divide/</code></a>.</p>
+<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">tools/math/divide/definition.dart (Ausschnitt)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// tools/math/divide/definition.dart (Ausschnitt)</span>
+<span class="k">const</span><span class="w"> </span><span class="n">divideDefinition</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ToolDefinition</span><span class="p">(</span>
+<span class="w">  </span><span class="nl">id:</span><span class="w"> </span><span class="s1">'divide'</span><span class="p">,</span>
+<span class="w">  </span><span class="nl">titleKey:</span><span class="w"> </span><span class="s1">'tool.divide'</span><span class="p">,</span>
+<span class="w">  </span><span class="nl">category:</span><span class="w"> </span><span class="s1">'math'</span><span class="p">,</span>
+<span class="w">  </span><span class="nl">body:</span><span class="w"> </span><span class="n">FormBody</span><span class="p">([</span>
+<span class="w">    </span><span class="n">FieldSpec</span><span class="p">(</span><span class="s1">'numerator'</span><span class="p">,</span><span class="w"> </span><span class="s1">'divide.numerator'</span><span class="p">,</span><span class="w"> </span><span class="n">DecimalFieldKind</span><span class="p">()),</span>
+<span class="w">    </span><span class="n">FieldSpec</span><span class="p">(</span><span class="s1">'denominator'</span><span class="p">,</span><span class="w"> </span><span class="s1">'divide.denominator'</span><span class="p">,</span><span class="w"> </span><span class="n">DecimalFieldKind</span><span class="p">()),</span>
+<span class="w">  </span><span class="p">]),</span>
+<span class="w">  </span><span class="nl">keywords:</span><span class="w"> </span><span class="p">[</span><span class="s1">'divide.keywords'</span><span class="p">],</span>
+<span class="w">  </span><span class="nl">groups:</span><span class="w"> </span><span class="p">[</span><span class="s1">'group.calculators'</span><span class="p">],</span>
+<span class="w">  </span><span class="nl">order:</span><span class="w"> </span><span class="m">10</span><span class="p">,</span>
+<span class="p">);</span></code></pre></div></details>
 <p><code>DecimalFieldKind</code> nimmt <code>int</code> und <code>double</code> an und gibt dem Tool immer <code>double</code>. Es gibt kein <code>codec: true</code>, also erbt das Tool von <code>CalcTool</code>:</p>
-<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">tools/math/divide/run.dart (Ausschnitt)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// tools/math/divide/run.dart (Ausschnitt)
-final class DivideTool extends CalcTool&lt;DivideModel&gt; {
-  const DivideTool();
+<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">tools/math/divide/run.dart (Ausschnitt)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// tools/math/divide/run.dart (Ausschnitt)</span>
+<span class="kd">final</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">DivideTool</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">CalcTool</span><span class="o">&lt;</span><span class="n">DivideModel</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">DivideTool</span><span class="p">();</span>
 
-  @override
-  ToolDefinition get definition =&gt; divideDefinition;
+<span class="w">  </span><span class="nd">@override</span>
+<span class="w">  </span><span class="n">ToolDefinition</span><span class="w"> </span><span class="kd">get</span><span class="w"> </span><span class="n">definition</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">divideDefinition</span><span class="p">;</span>
 
-  @override
-  DivideModel create(FieldValues values) =&gt;
-      DivideModel(values.decimal('numerator'), values.decimal('denominator'));
+<span class="w">  </span><span class="nd">@override</span>
+<span class="w">  </span><span class="n">DivideModel</span><span class="w"> </span><span class="n">create</span><span class="p">(</span><span class="n">FieldValues</span><span class="w"> </span><span class="n">values</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span>
+<span class="w">      </span><span class="n">DivideModel</span><span class="p">(</span><span class="n">values</span><span class="p">.</span><span class="n">decimal</span><span class="p">(</span><span class="s1">'numerator'</span><span class="p">),</span><span class="w"> </span><span class="n">values</span><span class="p">.</span><span class="n">decimal</span><span class="p">(</span><span class="s1">'denominator'</span><span class="p">));</span>
 
-  @override
-  Result&lt;ToolOutput&gt; run(DivideModel model, RunContext ctx) {
-    if (model.denominator == 0) {
-      return const Err(
-        AppException('error_divide_by_zero', fields: {'field': 'denominator'}),
-      );
-    }
-    return Ok(NumberOutput(model.numerator / model.denominator));
-  }
-}
+<span class="w">  </span><span class="nd">@override</span>
+<span class="w">  </span><span class="n">Result</span><span class="o">&lt;</span><span class="n">ToolOutput</span><span class="o">&gt;</span><span class="w"> </span><span class="n">run</span><span class="p">(</span><span class="n">DivideModel</span><span class="w"> </span><span class="n">model</span><span class="p">,</span><span class="w"> </span><span class="n">RunContext</span><span class="w"> </span><span class="n">ctx</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">model</span><span class="p">.</span><span class="n">denominator</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="m">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="k">return</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">Err</span><span class="p">(</span>
+<span class="w">        </span><span class="n">AppException</span><span class="p">(</span><span class="s1">'error_divide_by_zero'</span><span class="p">,</span><span class="w"> </span><span class="nl">fields:</span><span class="w"> </span><span class="p">{</span><span class="s1">'field'</span><span class="o">:</span><span class="w"> </span><span class="s1">'denominator'</span><span class="p">}),</span>
+<span class="w">      </span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">Ok</span><span class="p">(</span><span class="n">NumberOutput</span><span class="p">(</span><span class="n">model</span><span class="p">.</span><span class="n">numerator</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">model</span><span class="p">.</span><span class="n">denominator</span><span class="p">));</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
 
-ToolEntry createEntry() =&gt; const ToolEntry(DivideTool());</code></pre></div></details>
+<span class="n">ToolEntry</span><span class="w"> </span><span class="n">createEntry</span><span class="p">()</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">ToolEntry</span><span class="p">(</span><span class="n">DivideTool</span><span class="p">());</span></code></pre></div></details>
 <p>Der Fehlerpfad besteht aus drei Entscheidungen, die du bei jedem Tool triffst:</p>
 <div class="table-wrap"><table><thead><tr><th>Entscheidung</th><th>Im Beispiel</th><th>Warum</th></tr></thead><tbody><tr><td>Fehlercode</td><td><code>'error_divide_by_zero'</code> (Textschlüssel in <code>en.arb</code>)</td><td>die UI übersetzt ihn, der Server nennt ihn als <code>code</code></td></tr><tr><td>Fehlerart</td><td>Standard <code>ErrorKind.input</code></td><td>wird zu HTTP 422; Dateifehler wären <code>io</code> (502), Limits <code>limit</code> (504)</td></tr><tr><td>Betroffenes Feld</td><td><code>fields: {'field': 'denominator'}</code></td><td>die App markiert dieses Feld rot (<a href="spec/05-ui.html">UI-025</a>)</td></tr></tbody></table></div>
 <p>Der Text zum Code steht in <code>l10n/en.arb</code>: <code>"error_divide_by_zero": "Division by zero is not allowed."</code> (und deutsch in <code>app_de.arb</code>). Denselben Fehler zeigt die UI zweimal: am Feld und im Ergebnisbereich. Die UI <strong>entscheidet</strong> über die Darstellung, die Logik liefert nur den typisierten Fehler (<a href="spec/06-fehler.html">ERR-006</a>, <a href="40-fehler.html">Kapitel 40</a>).</p>
 <div class="figures"><figure><a class="zoom" href="assets/img/proto/proto-divide-error.png" data-dark="assets/img/proto/proto-divide-error.dark.png" data-caption="Flutter-Prototyp: Fehler am Feld Denominator und im Ergebnisbereich (hell)"><img class="img-light" src="assets/img/proto/proto-divide-error.png" alt="Fehler am Feld Denominator und im Ergebnisbereich (hell)"><img class="img-dark" src="assets/img/proto/proto-divide-error.dark.png" alt="Fehler am Feld Denominator und im Ergebnisbereich (dunkel)"></a><figcaption>Flutter-Prototyp: Fehler am Feld Denominator und im Ergebnisbereich</figcaption></figure><figure><a class="zoom" href="assets/img/proto/proto-divide-error-de.png" data-dark="assets/img/proto/proto-divide-error-de.dark.png" data-caption="Flutter-Prototyp: Derselbe Fehler auf Deutsch (hell)"><img class="img-light" src="assets/img/proto/proto-divide-error-de.png" alt="Derselbe Fehler auf Deutsch (hell)"><img class="img-dark" src="assets/img/proto/proto-divide-error-de.dark.png" alt="Derselbe Fehler auf Deutsch (dunkel)"></a><figcaption>Flutter-Prototyp: Derselbe Fehler auf Deutsch</figcaption></figure></div>
 <p><strong>Richtig und falsch</strong> (typischer Einsteigerfehler: den Fehler verstecken):</p>
-<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">FALSCH: stiller Default, der Nutzer sieht ein Ergebnis, das nicht stimmt (ERR-004)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// FALSCH: stiller Default, der Nutzer sieht ein Ergebnis, das nicht stimmt (ERR-004)
-if (model.denominator == 0) return Ok(NumberOutput(0));
+<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">FALSCH: stiller Default, der Nutzer sieht ein Ergebnis, das nicht stimmt (ERR-004)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// FALSCH: stiller Default, der Nutzer sieht ein Ergebnis, das nicht stimmt (ERR-004)</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">model</span><span class="p">.</span><span class="n">denominator</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="m">0</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">Ok</span><span class="p">(</span><span class="n">NumberOutput</span><span class="p">(</span><span class="m">0</span><span class="p">));</span>
 
-// FALSCH: wirft für einen erwarteten Fehler (ERR-002)
-if (model.denominator == 0) throw ArgumentError('denominator is 0');
+<span class="c1">// FALSCH: wirft für einen erwarteten Fehler (ERR-002)</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">model</span><span class="p">.</span><span class="n">denominator</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="m">0</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="n">ArgumentError</span><span class="p">(</span><span class="s1">'denominator is 0'</span><span class="p">);</span>
 
-// RICHTIG: typisierter Fehler als Wert
-if (model.denominator == 0) {
-  return const Err(AppException('error_divide_by_zero', fields: {'field': 'denominator'}));
-}</code></pre></div></details>
+<span class="c1">// RICHTIG: typisierter Fehler als Wert</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">model</span><span class="p">.</span><span class="n">denominator</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="m">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">Err</span><span class="p">(</span><span class="n">AppException</span><span class="p">(</span><span class="s1">'error_divide_by_zero'</span><span class="p">,</span><span class="w"> </span><span class="nl">fields:</span><span class="w"> </span><span class="p">{</span><span class="s1">'field'</span><span class="o">:</span><span class="w"> </span><span class="s1">'denominator'</span><span class="p">}));</span>
+<span class="p">}</span></code></pre></div></details>
 <p>Der Logiktest prüft Code, Feld und Art:</p>
-<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/test/divide_test.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_core/test/divide_test.dart
-import 'package:gcw_core/gcw_core.dart';
-import 'package:test/test.dart';
+<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/test/divide_test.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_core/test/divide_test.dart</span>
+<span class="k">import</span><span class="w"> </span><span class="s1">'package:gcw_core/gcw_core.dart'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="s1">'package:test/test.dart'</span><span class="p">;</span>
 
-import 'support/run_tool.dart';
+<span class="k">import</span><span class="w"> </span><span class="s1">'support/run_tool.dart'</span><span class="p">;</span>
 
-void main() {
-  test('6 / 3 -&gt; 2', () async {
-    final output = await runOk('divide', {'numerator': 6, 'denominator': 3});
-    expect((output as NumberOutput).value, 2);
-  });
+<span class="kt">void</span><span class="w"> </span><span class="n">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="n">test</span><span class="p">(</span><span class="s1">'6 / 3 -&gt; 2'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="kd">async</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">final</span><span class="w"> </span><span class="n">output</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kd">await</span><span class="w"> </span><span class="n">runOk</span><span class="p">(</span><span class="s1">'divide'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="s1">'numerator'</span><span class="o">:</span><span class="w"> </span><span class="m">6</span><span class="p">,</span><span class="w"> </span><span class="s1">'denominator'</span><span class="o">:</span><span class="w"> </span><span class="m">3</span><span class="p">});</span>
+<span class="w">    </span><span class="n">expect</span><span class="p">((</span><span class="n">output</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="n">NumberOutput</span><span class="p">).</span><span class="n">value</span><span class="p">,</span><span class="w"> </span><span class="m">2</span><span class="p">);</span>
+<span class="w">  </span><span class="p">});</span>
 
-  test('1 / 0 -&gt; error_divide_by_zero am Feld denominator', () async {
-    final error = await runErr('divide', {'numerator': 1, 'denominator': 0});
-    expect(error.code, 'error_divide_by_zero');
-    expect(error.kind, ErrorKind.input);
-    expect(error.fields['field'], 'denominator');
-  });
-}</code></pre></div></details>
+<span class="w">  </span><span class="n">test</span><span class="p">(</span><span class="s1">'1 / 0 -&gt; error_divide_by_zero am Feld denominator'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="kd">async</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">final</span><span class="w"> </span><span class="n">error</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kd">await</span><span class="w"> </span><span class="n">runErr</span><span class="p">(</span><span class="s1">'divide'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="s1">'numerator'</span><span class="o">:</span><span class="w"> </span><span class="m">1</span><span class="p">,</span><span class="w"> </span><span class="s1">'denominator'</span><span class="o">:</span><span class="w"> </span><span class="m">0</span><span class="p">});</span>
+<span class="w">    </span><span class="n">expect</span><span class="p">(</span><span class="n">error</span><span class="p">.</span><span class="n">code</span><span class="p">,</span><span class="w"> </span><span class="s1">'error_divide_by_zero'</span><span class="p">);</span>
+<span class="w">    </span><span class="n">expect</span><span class="p">(</span><span class="n">error</span><span class="p">.</span><span class="n">kind</span><span class="p">,</span><span class="w"> </span><span class="n">ErrorKind</span><span class="p">.</span><span class="n">input</span><span class="p">);</span>
+<span class="w">    </span><span class="n">expect</span><span class="p">(</span><span class="n">error</span><span class="p">.</span><span class="n">fields</span><span class="p">[</span><span class="s1">'field'</span><span class="p">],</span><span class="w"> </span><span class="s1">'denominator'</span><span class="p">);</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="p">}</span></code></pre></div></details>
 <p>Der UI-Test steht schon in <code>field_renderer_test.dart</code> („Division: Fehler markiert das Feld“): Er trägt 1 und 0 ein, drückt „Run“ und erwartet den Text zweimal (<code>findsNWidgets(2)</code>). Per REST antwortet der Server auf <code>{"numerator":1,"denominator":0}</code> mit <strong>422</strong> und <code>"code":"error_divide_by_zero"</code>, <code>"fields":{"field":"denominator"}</code>:</p>
-<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl">'{"numerator":1,"denominator":0}' | curl.exe -s -i -X POST http://127.0.0.1:8080/tools/divide -H "Content-Type: application/json" --data-binary "@-"</code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl"><span class="s1">'{"numerator":1,"denominator":0}'</span> <span class="p">|</span> <span class="n">curl</span><span class="p">.</span><span class="n">exe</span> <span class="n">-s</span> <span class="n">-i</span> <span class="n">-X</span> <span class="n">POST</span> <span class="n">http</span><span class="p">://</span><span class="n">127</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">1</span><span class="p">:</span><span class="n">8080</span><span class="p">/</span><span class="n">tools</span><span class="p">/</span><span class="n">divide</span> <span class="n">-H</span> <span class="s2">"Content-Type: application/json"</span> <span class="p">-</span><span class="n">-data-binary</span> <span class="s2">"@-"</span></code></pre></div></details>
 <p>Die Fehlerart <code>input</code> ist der Standard von <code>AppException</code>. Du schreibst sie nur dann aus, wenn sie abweicht, wie <code>ErrorKind.io</code> beim Asset-Fehler in Variante C.</p>
 <h2 id="14-variante-b-langsames-tool-mit-fortschritt-slow-counter"><a id="14-variante-b-langsames-tool-mit-fortschritt-slow_counter"></a>14. Variante B: langsames Tool mit Fortschritt (<code>slow_counter</code>)</h2>
 <blockquote class="note"><strong>Änderung (Review R6):</strong> Es gibt kein <code>JobTool</code> mehr. Der Zähler ist ein normales <code>CalcTool</code>; die Oberfläche merkt zur Laufzeit, dass er lange braucht (<a href="45-jobs.html">Kapitel 45</a>). Der Unterschied zu Atbash steckt in zwei Stellen:</blockquote>
-<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">tools/jobs/slow_counter/definition.dart (Ausschnitt)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// tools/jobs/slow_counter/definition.dart (Ausschnitt)
-const slowCounterDefinition = ToolDefinition(
-  id: 'slow_counter',
-  titleKey: 'tool.slow_counter',
-  category: 'jobs',
-  runMode: RunMode.manual, // optional: „bekannt langsam“, gleich ein Berechnen-Knopf
-  body: FormBody([
-    FieldSpec('limit', 'slow_counter.limit', IntegerFieldKind(min: 1)),
-  ]),
-  keywords: ['slow_counter.keywords'],
-);</code></pre></div></details>
-<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">tools/jobs/slow_counter/run.dart (Ausschnitt)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// tools/jobs/slow_counter/run.dart (Ausschnitt)
-final class SlowCounterTool extends CalcTool&lt;SlowCounterModel&gt; {
-  const SlowCounterTool();
+<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">tools/jobs/slow_counter/definition.dart (Ausschnitt)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// tools/jobs/slow_counter/definition.dart (Ausschnitt)</span>
+<span class="k">const</span><span class="w"> </span><span class="n">slowCounterDefinition</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ToolDefinition</span><span class="p">(</span>
+<span class="w">  </span><span class="nl">id:</span><span class="w"> </span><span class="s1">'slow_counter'</span><span class="p">,</span>
+<span class="w">  </span><span class="nl">titleKey:</span><span class="w"> </span><span class="s1">'tool.slow_counter'</span><span class="p">,</span>
+<span class="w">  </span><span class="nl">category:</span><span class="w"> </span><span class="s1">'jobs'</span><span class="p">,</span>
+<span class="w">  </span><span class="nl">runMode:</span><span class="w"> </span><span class="n">RunMode</span><span class="p">.</span><span class="n">manual</span><span class="p">,</span><span class="w"> </span><span class="c1">// optional: „bekannt langsam“, gleich ein Berechnen-Knopf</span>
+<span class="w">  </span><span class="nl">body:</span><span class="w"> </span><span class="n">FormBody</span><span class="p">([</span>
+<span class="w">    </span><span class="n">FieldSpec</span><span class="p">(</span><span class="s1">'limit'</span><span class="p">,</span><span class="w"> </span><span class="s1">'slow_counter.limit'</span><span class="p">,</span><span class="w"> </span><span class="n">IntegerFieldKind</span><span class="p">(</span><span class="nl">min:</span><span class="w"> </span><span class="m">1</span><span class="p">)),</span>
+<span class="w">  </span><span class="p">]),</span>
+<span class="w">  </span><span class="nl">keywords:</span><span class="w"> </span><span class="p">[</span><span class="s1">'slow_counter.keywords'</span><span class="p">],</span>
+<span class="p">);</span></code></pre></div></details>
+<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">tools/jobs/slow_counter/run.dart (Ausschnitt)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// tools/jobs/slow_counter/run.dart (Ausschnitt)</span>
+<span class="kd">final</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">SlowCounterTool</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">CalcTool</span><span class="o">&lt;</span><span class="n">SlowCounterModel</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">SlowCounterTool</span><span class="p">();</span>
 
-  @override
-  ToolDefinition get definition =&gt; slowCounterDefinition;
+<span class="w">  </span><span class="nd">@override</span>
+<span class="w">  </span><span class="n">ToolDefinition</span><span class="w"> </span><span class="kd">get</span><span class="w"> </span><span class="n">definition</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">slowCounterDefinition</span><span class="p">;</span>
 
-  @override
-  SlowCounterModel create(FieldValues values) =&gt;
-      SlowCounterModel(values.integer('limit'));
+<span class="w">  </span><span class="nd">@override</span>
+<span class="w">  </span><span class="n">SlowCounterModel</span><span class="w"> </span><span class="n">create</span><span class="p">(</span><span class="n">FieldValues</span><span class="w"> </span><span class="n">values</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span>
+<span class="w">      </span><span class="n">SlowCounterModel</span><span class="p">(</span><span class="n">values</span><span class="p">.</span><span class="n">integer</span><span class="p">(</span><span class="s1">'limit'</span><span class="p">));</span>
 
-  @override
-  Future&lt;Result&lt;ToolOutput&gt;&gt; run(SlowCounterModel model, RunContext ctx) async {
-    final total = model.limit;
-    for (var i = 0; i &lt; total; i++) {
-      if (i % 1000 == 0) {
-        ctx.progress(i, total); // Fortschritt melden
-        await ctx.checkpoint(); // Luft holen, Abbruch prüfen
-      }
-      // ... Rechenarbeit ...
-    }
-    return Ok(NumberOutput(total));
-  }
-}</code></pre></div></details>
+<span class="w">  </span><span class="nd">@override</span>
+<span class="w">  </span><span class="n">Future</span><span class="o">&lt;</span><span class="n">Result</span><span class="o">&lt;</span><span class="n">ToolOutput</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">run</span><span class="p">(</span><span class="n">SlowCounterModel</span><span class="w"> </span><span class="n">model</span><span class="p">,</span><span class="w"> </span><span class="n">RunContext</span><span class="w"> </span><span class="n">ctx</span><span class="p">)</span><span class="w"> </span><span class="kd">async</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">final</span><span class="w"> </span><span class="n">total</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">model</span><span class="p">.</span><span class="n">limit</span><span class="p">;</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kd">var</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">total</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="m">1000</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="m">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">ctx</span><span class="p">.</span><span class="n">progress</span><span class="p">(</span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="n">total</span><span class="p">);</span><span class="w"> </span><span class="c1">// Fortschritt melden</span>
+<span class="w">        </span><span class="kd">await</span><span class="w"> </span><span class="n">ctx</span><span class="p">.</span><span class="n">checkpoint</span><span class="p">();</span><span class="w"> </span><span class="c1">// Luft holen, Abbruch prüfen</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">      </span><span class="c1">// ... Rechenarbeit ...</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">Ok</span><span class="p">(</span><span class="n">NumberOutput</span><span class="p">(</span><span class="n">total</span><span class="p">));</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span></code></pre></div></details>
 <p>Was ist neu?</p>
 <ul><li><code>run</code> ist <code>async</code>: Das Tool darf warten, ohne zu blockieren. Die Signatur bleibt <code>FutureOr&lt;Result&lt;ToolOutput&gt;&gt;</code>, wie bei jedem <code>CalcTool</code>.</li><li><code>await ctx.checkpoint()</code> gibt dem Event-Loop alle ca. 8 ms Luft (im Browser zeichnet dann die Seite) und wirft nach einem Abbruch <code>RunCancelled</code>. Ohne diesen Aufruf friert die Oberfläche ein, weil Web nur einen Thread hat.</li><li><strong>Abbruch braucht keinen weiteren Code.</strong> <code>checkpoint()</code> beendet den Lauf, und der Rahmen macht daraus <code>cancelled</code>, nie einen Fehler.</li><li><code>ctx.progress(done, total)</code> meldet Fortschritt; ein Teilergebnis ginge mit <code>ctx.partial(output)</code>.</li><li><code>IntegerFieldKind(min: 1)</code>: 0 oder negative Werte lehnt der Kern vor dem Start ab (<code>error_field_range</code>).</li></ul>
 <div class="figures"><figure><a class="zoom" href="assets/img/proto/proto-job-progress.png" data-dark="assets/img/proto/proto-job-progress.dark.png" data-caption="Flutter-Prototyp: Langsamer Zähler: Fortschrittsbalken und Knopf Cancel (hell)"><img class="img-light" src="assets/img/proto/proto-job-progress.png" alt="Langsamer Zähler: Fortschrittsbalken und Knopf Cancel (hell)"><img class="img-dark" src="assets/img/proto/proto-job-progress.dark.png" alt="Langsamer Zähler: Fortschrittsbalken und Knopf Cancel (dunkel)"></a><figcaption>Flutter-Prototyp: Langsamer Zähler: Fortschrittsbalken und Knopf Cancel</figcaption></figure></div>
 <p>Logiktest ohne echtes Warten (<a href="spec/08-tests.html">TEST-021</a>): Die Hilfsfunktionen <code>runOk</code> und <code>runErr</code> stehen in <code>support/run_tool.dart</code> und rufen <code>ToolEntry.runValues</code> auf:</p>
-<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/test/slow_counter_test.dart (Beispiel)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_core/test/slow_counter_test.dart (Beispiel)
-import 'package:gcw_core/gcw_core.dart';
-import 'package:test/test.dart';
+<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/test/slow_counter_test.dart (Beispiel)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_core/test/slow_counter_test.dart (Beispiel)</span>
+<span class="k">import</span><span class="w"> </span><span class="s1">'package:gcw_core/gcw_core.dart'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="s1">'package:test/test.dart'</span><span class="p">;</span>
 
-import 'support/run_tool.dart';
+<span class="k">import</span><span class="w"> </span><span class="s1">'support/run_tool.dart'</span><span class="p">;</span>
 
-void main() {
-  test('limit 3000 -&gt; Ergebnis 3000', () async {
-    final output = await runOk('slow_counter', {'limit': 3000});
-    expect(output, isA&lt;NumberOutput&gt;());
-  });
+<span class="kt">void</span><span class="w"> </span><span class="n">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="n">test</span><span class="p">(</span><span class="s1">'limit 3000 -&gt; Ergebnis 3000'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="kd">async</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">final</span><span class="w"> </span><span class="n">output</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kd">await</span><span class="w"> </span><span class="n">runOk</span><span class="p">(</span><span class="s1">'slow_counter'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="s1">'limit'</span><span class="o">:</span><span class="w"> </span><span class="m">3000</span><span class="p">});</span>
+<span class="w">    </span><span class="n">expect</span><span class="p">(</span><span class="n">output</span><span class="p">,</span><span class="w"> </span><span class="n">isA</span><span class="o">&lt;</span><span class="n">NumberOutput</span><span class="o">&gt;</span><span class="p">());</span>
+<span class="w">  </span><span class="p">});</span>
 
-  test('limit 0 -&gt; error_field_range', () async {
-    final error = await runErr('slow_counter', {'limit': 0});
-    expect(error.code, 'error_field_range');
-  });
-}</code></pre></div></details>
+<span class="w">  </span><span class="n">test</span><span class="p">(</span><span class="s1">'limit 0 -&gt; error_field_range'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="kd">async</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">final</span><span class="w"> </span><span class="n">error</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kd">await</span><span class="w"> </span><span class="n">runErr</span><span class="p">(</span><span class="s1">'slow_counter'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="s1">'limit'</span><span class="o">:</span><span class="w"> </span><span class="m">0</span><span class="p">});</span>
+<span class="w">    </span><span class="n">expect</span><span class="p">(</span><span class="n">error</span><span class="p">.</span><span class="n">code</span><span class="p">,</span><span class="w"> </span><span class="s1">'error_field_range'</span><span class="p">);</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="p">}</span></code></pre></div></details>
 <p>Ein UI-Test mit dem <code>FakeRunController</code> prüft Fortschrittsbalken und „Abbrechen“ (<a href="spec/08-tests.html">TEST-032</a>, <code>run_area_test.dart</code>). Im <strong>Server</strong> brauchst du nichts Besonderes: Dauert der Lauf länger als <code>GCW_RUN_SYNC_MS</code> (500 ms), antwortet derselbe Endpunkt mit <code>202</code> (<a href="65-server.html">Kapitel 65</a>):</p>
-<details class="code" open><summary><span class="code-lang">Code (powershell)</span> <span class="code-sep">·</span> <span class="code-hint">Dauert der Lauf länger als 500 ms: Antwort 202 mit id und statusUrl</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl"># Dauert der Lauf länger als 500 ms: Antwort 202 mit id und statusUrl
-'{"limit":100000000}' | curl.exe -s -i -X POST http://127.0.0.1:8080/tools/slow_counter -H "Content-Type: application/json" --data-binary "@-"
-# Status abfragen, bei Bedarf abbrechen
-curl.exe -s http://127.0.0.1:8080/jobs/&lt;id-aus-der-antwort&gt;
-curl.exe -s -X DELETE http://127.0.0.1:8080/jobs/&lt;id-aus-der-antwort&gt;</code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (powershell)</span> <span class="code-sep">·</span> <span class="code-hint">Dauert der Lauf länger als 500 ms: Antwort 202 mit id und statusUrl</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl"><span class="c"># Dauert der Lauf länger als 500 ms: Antwort 202 mit id und statusUrl</span>
+<span class="s1">'{"limit":100000000}'</span> <span class="p">|</span> <span class="n">curl</span><span class="p">.</span><span class="n">exe</span> <span class="n">-s</span> <span class="n">-i</span> <span class="n">-X</span> <span class="n">POST</span> <span class="n">http</span><span class="p">://</span><span class="n">127</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">1</span><span class="p">:</span><span class="n">8080</span><span class="p">/</span><span class="n">tools</span><span class="p">/</span><span class="n">slow_counter</span> <span class="n">-H</span> <span class="s2">"Content-Type: application/json"</span> <span class="p">-</span><span class="n">-data-binary</span> <span class="s2">"@-"</span>
+<span class="c"># Status abfragen, bei Bedarf abbrechen</span>
+<span class="n">curl</span><span class="p">.</span><span class="n">exe</span> <span class="n">-s</span> <span class="n">http</span><span class="p">://</span><span class="n">127</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">1</span><span class="p">:</span><span class="n">8080</span><span class="p">/</span><span class="n">jobs</span><span class="p">/&lt;</span><span class="n">id-aus-der-antwort</span><span class="p">&gt;</span>
+<span class="n">curl</span><span class="p">.</span><span class="n">exe</span> <span class="n">-s</span> <span class="n">-X</span> <span class="n">DELETE</span> <span class="n">http</span><span class="p">://</span><span class="n">127</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">1</span><span class="p">:</span><span class="n">8080</span><span class="p">/</span><span class="n">jobs</span><span class="p">/&lt;</span><span class="n">id-aus-der-antwort</span><span class="p">&gt;</span></code></pre></div></details>
 <h2 id="15-variante-c-tool-mit-asset-flag-lookup"><a id="15-variante-c-tool-mit-asset-flag_lookup"></a>15. Variante C: Tool mit Asset (<code>flag_lookup</code>)</h2>
 <p>Wenn ein Tool Daten aus einer Datei braucht (Symboltabellen, große Listen), liest es sie <strong>nicht</strong> selbst. Es bekommt eine Quelle über <code>RunContext.assets</code>, einen Port namens <code>AssetSource</code>. Der Kern kennt nur diese Schnittstelle: In der App liefert sie das Asset-Bundle von Flutter, im Server das Dateisystem, im Test eine Map (Anforderung <a href="anforderungen.html">T6</a>, <a href="spec/01-architektur.html">ARC-025</a>). Die Details stehen in <a href="22-symboltabellen.html">Kapitel 22</a>. Hier nur das, was sich gegenüber Atbash ändert:</p>
-<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">tools/symbols/flag_lookup/run.dart (Ausschnitt)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// tools/symbols/flag_lookup/run.dart (Ausschnitt)
-const _assetError = AppException('error_symbol_asset', kind: ErrorKind.io);
+<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">tools/symbols/flag_lookup/run.dart (Ausschnitt)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// tools/symbols/flag_lookup/run.dart (Ausschnitt)</span>
+<span class="k">const</span><span class="w"> </span><span class="n">_assetError</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">AppException</span><span class="p">(</span><span class="s1">'error_symbol_asset'</span><span class="p">,</span><span class="w"> </span><span class="nl">kind:</span><span class="w"> </span><span class="n">ErrorKind</span><span class="p">.</span><span class="n">io</span><span class="p">);</span>
 
-@override
-Future&lt;Result&lt;ToolOutput&gt;&gt; run(FlagLookupModel model, RunContext ctx) async {
-  final source = ctx.assets;
-  if (source == null) return const Err(_assetError);
-  final String raw;
-  try {
-    raw = await source.loadString(flagTablePath);
-  } on Object {
-    return const Err(_assetError); // Datei fehlt oder nicht lesbar: Art io
-  }
-  // ... JSON lesen, Eintrag suchen ...
-  return const Err(
-    AppException('error_symbol_not_found', fields: {'field': 'code'}), // Art input
-  );
-}</code></pre></div></details>
+<span class="nd">@override</span>
+<span class="n">Future</span><span class="o">&lt;</span><span class="n">Result</span><span class="o">&lt;</span><span class="n">ToolOutput</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">run</span><span class="p">(</span><span class="n">FlagLookupModel</span><span class="w"> </span><span class="n">model</span><span class="p">,</span><span class="w"> </span><span class="n">RunContext</span><span class="w"> </span><span class="n">ctx</span><span class="p">)</span><span class="w"> </span><span class="kd">async</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">final</span><span class="w"> </span><span class="k">source</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ctx</span><span class="p">.</span><span class="n">assets</span><span class="p">;</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="k">source</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">Err</span><span class="p">(</span><span class="n">_assetError</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">final</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="n">raw</span><span class="p">;</span>
+<span class="w">  </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">raw</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kd">await</span><span class="w"> </span><span class="k">source</span><span class="p">.</span><span class="n">loadString</span><span class="p">(</span><span class="n">flagTablePath</span><span class="p">);</span>
+<span class="w">  </span><span class="p">}</span><span class="w"> </span><span class="kd">on</span><span class="w"> </span><span class="kt">Object</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">Err</span><span class="p">(</span><span class="n">_assetError</span><span class="p">);</span><span class="w"> </span><span class="c1">// Datei fehlt oder nicht lesbar: Art io</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="w">  </span><span class="c1">// ... JSON lesen, Eintrag suchen ...</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">Err</span><span class="p">(</span>
+<span class="w">    </span><span class="n">AppException</span><span class="p">(</span><span class="s1">'error_symbol_not_found'</span><span class="p">,</span><span class="w"> </span><span class="nl">fields:</span><span class="w"> </span><span class="p">{</span><span class="s1">'field'</span><span class="o">:</span><span class="w"> </span><span class="s1">'code'</span><span class="p">}),</span><span class="w"> </span><span class="c1">// Art input</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span></code></pre></div></details>
 <p>Das Tool unterscheidet zwei Fehlerarten: Fehlt die Tabelle, ist das ein <strong>Dateifehler</strong> (<code>ErrorKind.io</code>, HTTP 502), fehlt nur der Code in der Tabelle, ist es ein <strong>Eingabefehler</strong> (HTTP 422). Der Logiktest braucht keine echte Datei, sondern eine <code>InMemoryAssetSource</code>:</p>
-<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/test/flag_asset_test.dart (Ausschnitt)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_core/test/flag_asset_test.dart (Ausschnitt)
-const ctx = RunContext(
-  assets: InMemoryAssetSource({
-    flagTablePath: '[{"code":"DE","name":"Germany"}]',
-  }),
-);
+<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/test/flag_asset_test.dart (Ausschnitt)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_core/test/flag_asset_test.dart (Ausschnitt)</span>
+<span class="k">const</span><span class="w"> </span><span class="n">ctx</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">RunContext</span><span class="p">(</span>
+<span class="w">  </span><span class="nl">assets:</span><span class="w"> </span><span class="n">InMemoryAssetSource</span><span class="p">({</span>
+<span class="w">    </span><span class="nl">flagTablePath:</span><span class="w"> </span><span class="s1">'[{"code":"DE","name":"Germany"}]'</span><span class="p">,</span>
+<span class="w">  </span><span class="p">}),</span>
+<span class="p">);</span>
 
-test('unbekannter Code -&gt; typisierter Fehler', () async {
-  final events = await createEntry().runValues({'code': 'XX'}, ctx).toList();
-  expect(events.single, isA&lt;RunError&gt;());
-});</code></pre></div></details>
+<span class="n">test</span><span class="p">(</span><span class="s1">'unbekannter Code -&gt; typisierter Fehler'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="kd">async</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">final</span><span class="w"> </span><span class="n">events</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kd">await</span><span class="w"> </span><span class="n">createEntry</span><span class="p">().</span><span class="n">runValues</span><span class="p">({</span><span class="s1">'code'</span><span class="o">:</span><span class="w"> </span><span class="s1">'XX'</span><span class="p">},</span><span class="w"> </span><span class="n">ctx</span><span class="p">).</span><span class="n">toList</span><span class="p">();</span>
+<span class="w">  </span><span class="n">expect</span><span class="p">(</span><span class="n">events</span><span class="p">.</span><span class="n">single</span><span class="p">,</span><span class="w"> </span><span class="n">isA</span><span class="o">&lt;</span><span class="n">RunError</span><span class="o">&gt;</span><span class="p">());</span>
+<span class="p">});</span></code></pre></div></details>
 <p>Im UI-Test über <code>pumpTool</code> gibt es <strong>standardmäßig keine</strong> Daten: <code>inMemoryServices()</code> verwendet eine leere <code>InMemoryAssetSource</code>. Das nutzt der vorhandene Test „Flaggen: Asset fehlt → IO-Fehler sichtbar“ und prüft den Text „The symbol table could not be loaded.“. Für den Erfolgsfall gibst du dem Test eine gefüllte Quelle mit (<code>pumpTool</code> nimmt dafür den Parameter <code>services</code>):</p>
-<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_app/test/flag_lookup_ui_test.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_app/test/flag_lookup_ui_test.dart
-import 'package:flutter_test/flutter_test.dart';
-import 'package:gcw_core/gcw_core.dart';
+<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_app/test/flag_lookup_ui_test.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_app/test/flag_lookup_ui_test.dart</span>
+<span class="k">import</span><span class="w"> </span><span class="s1">'package:flutter_test/flutter_test.dart'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="s1">'package:gcw_core/gcw_core.dart'</span><span class="p">;</span>
 
-import 'support/pump.dart';
-import 'support/test_services.dart';
+<span class="k">import</span><span class="w"> </span><span class="s1">'support/pump.dart'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="s1">'support/test_services.dart'</span><span class="p">;</span>
 
-void main() {
-  testWidgets('Flaggen: Treffer aus der Tabelle', (tester) async {
-    await pumpTool(
-      tester,
-      'flag_lookup',
-      services: inMemoryServices(
-        assets: const InMemoryAssetSource({
-          flagTablePath: '[{"code":"DE","name":"Germany"}]',
-        }),
-      ),
-    );
-    await enter(tester, 'code', 'de'); // Kleinbuchstaben: das Tool macht GROSS
-    await run(tester);
-    expect(find.textContaining('Germany'), findsOneWidget);
-  });
-}</code></pre></div></details>
+<span class="kt">void</span><span class="w"> </span><span class="n">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="n">testWidgets</span><span class="p">(</span><span class="s1">'Flaggen: Treffer aus der Tabelle'</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="n">tester</span><span class="p">)</span><span class="w"> </span><span class="kd">async</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">await</span><span class="w"> </span><span class="n">pumpTool</span><span class="p">(</span>
+<span class="w">      </span><span class="n">tester</span><span class="p">,</span>
+<span class="w">      </span><span class="s1">'flag_lookup'</span><span class="p">,</span>
+<span class="w">      </span><span class="nl">services:</span><span class="w"> </span><span class="n">inMemoryServices</span><span class="p">(</span>
+<span class="w">        </span><span class="nl">assets:</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">InMemoryAssetSource</span><span class="p">({</span>
+<span class="w">          </span><span class="nl">flagTablePath:</span><span class="w"> </span><span class="s1">'[{"code":"DE","name":"Germany"}]'</span><span class="p">,</span>
+<span class="w">        </span><span class="p">}),</span>
+<span class="w">      </span><span class="p">),</span>
+<span class="w">    </span><span class="p">);</span>
+<span class="w">    </span><span class="kd">await</span><span class="w"> </span><span class="n">enter</span><span class="p">(</span><span class="n">tester</span><span class="p">,</span><span class="w"> </span><span class="s1">'code'</span><span class="p">,</span><span class="w"> </span><span class="s1">'de'</span><span class="p">);</span><span class="w"> </span><span class="c1">// Kleinbuchstaben: das Tool macht GROSS</span>
+<span class="w">    </span><span class="kd">await</span><span class="w"> </span><span class="n">run</span><span class="p">(</span><span class="n">tester</span><span class="p">);</span>
+<span class="w">    </span><span class="n">expect</span><span class="p">(</span><span class="n">find</span><span class="p">.</span><span class="n">textContaining</span><span class="p">(</span><span class="s1">'Germany'</span><span class="p">),</span><span class="w"> </span><span class="n">findsOneWidget</span><span class="p">);</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="p">}</span></code></pre></div></details>
 <blockquote class="note"><strong>Änderung (Review R6):</strong> <code>flag_lookup</code> ist inzwischen <code>server: omitted</code> (Symboltabellen sind nicht Teil der API, <a href="spec/20-ausgabe-body.html">BODY-011</a>); <code>POST /tools/flag_lookup</code> antwortet <strong><code>404</code></strong>. Die folgenden Aufrufe zeigen das frühere Verhalten und gelten nur noch für ein <code>exposed</code>-Tool mit Assets.</blockquote>
 <p>Per REST bekommt das Tool die echte Datei über <code>FileAssetSource</code>. Der Server liest den Ordner aus der Umgebungsvariable <code>GCW_ASSET_ROOT</code> (Standard <code>packages/gcw_core</code>, relativ zum Startordner). Ein Treffer, ein unbekannter Code und eine fehlende Tabelle liefern drei verschiedene Antworten:</p>
-<details class="code" open><summary><span class="code-lang">Code (powershell)</span> <span class="code-sep">·</span> <span class="code-hint">Treffer: 200</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl"># Treffer: 200
-'{"code":"DE"}' | curl.exe -s -X POST http://127.0.0.1:8080/tools/flag_lookup -H "Content-Type: application/json" --data-binary "@-"
+<details class="code" open><summary><span class="code-lang">Code (powershell)</span> <span class="code-sep">·</span> <span class="code-hint">Treffer: 200</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl"><span class="c"># Treffer: 200</span>
+<span class="s1">'{"code":"DE"}'</span> <span class="p">|</span> <span class="n">curl</span><span class="p">.</span><span class="n">exe</span> <span class="n">-s</span> <span class="n">-X</span> <span class="n">POST</span> <span class="n">http</span><span class="p">://</span><span class="n">127</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">1</span><span class="p">:</span><span class="n">8080</span><span class="p">/</span><span class="n">tools</span><span class="p">/</span><span class="n">flag_lookup</span> <span class="n">-H</span> <span class="s2">"Content-Type: application/json"</span> <span class="p">-</span><span class="n">-data-binary</span> <span class="s2">"@-"</span>
 
-# Code nicht in der Tabelle: 422 mit code error_symbol_not_found
-'{"code":"XX"}' | curl.exe -s -i -X POST http://127.0.0.1:8080/tools/flag_lookup -H "Content-Type: application/json" --data-binary "@-"
+<span class="c"># Code nicht in der Tabelle: 422 mit code error_symbol_not_found</span>
+<span class="s1">'{"code":"XX"}'</span> <span class="p">|</span> <span class="n">curl</span><span class="p">.</span><span class="n">exe</span> <span class="n">-s</span> <span class="n">-i</span> <span class="n">-X</span> <span class="n">POST</span> <span class="n">http</span><span class="p">://</span><span class="n">127</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">1</span><span class="p">:</span><span class="n">8080</span><span class="p">/</span><span class="n">tools</span><span class="p">/</span><span class="n">flag_lookup</span> <span class="n">-H</span> <span class="s2">"Content-Type: application/json"</span> <span class="p">-</span><span class="n">-data-binary</span> <span class="s2">"@-"</span>
 
-# Server mit falschem Asset-Ordner starten (Strg+C beendet den ersten Server): 502 mit code error_symbol_asset
-$env:GCW_ASSET_ROOT = 'C:\gibt-es-nicht'
-dart run packages/gcw_server/bin/server.dart</code></pre></div></details>
+<span class="c"># Server mit falschem Asset-Ordner starten (Strg+C beendet den ersten Server): 502 mit code error_symbol_asset</span>
+<span class="nv">$env:GCW_ASSET_ROOT</span> <span class="p">=</span> <span class="s1">'C:\gibt-es-nicht'</span>
+<span class="n">dart</span> <span class="n">run</span> <span class="n">packages</span><span class="p">/</span><span class="n">gcw_server</span><span class="p">/</span><span class="n">bin</span><span class="p">/</span><span class="n">server</span><span class="p">.</span><span class="n">dart</span></code></pre></div></details>
 <p>Warum drei Antworten statt einer? Ein Nutzer, der einen Code falsch tippt, kann etwas ändern (HTTP 422). Ein fehlender Ordner ist ein Betriebsfehler des Servers, den der Nutzer nicht beheben kann (HTTP 502). Die Logik trennt beides, und die UI oder der Server entscheiden daraus, wie sie es zeigen. Ausführlich in <a href="22-symboltabellen.html">Kapitel 22</a>.</p>
 <h3 id="angefasste-dateien-der-drei-varianten">Angefasste Dateien der drei Varianten</h3>
 <p>Die drei Tools gibt es im Prototyp schon. Die Tabelle nennt, welche Dateien du für ein <strong>vergleichbares neues</strong> Tool anlegen würdest. Die Tests heißen hier so, wie du sie nennen würdest (die vorhandenen Tests des Prototyps stecken teils in gemeinsamen Dateien wie <code>family_coords_test.dart</code>).</p>
@@ -511,31 +512,31 @@ dart run packages/gcw_server/bin/server.dart</code></pre></div></details>
 <div class="table-wrap"><table><thead><tr><th>ID</th><th>Schritt</th><th>Im Beispiel</th></tr></thead><tbody><tr><td><a href="spec/12-checklisten.html">CHK-001</a></td><td>Ordner <code>tools/&lt;kategorie&gt;/&lt;tool_id&gt;/</code> anlegen</td><td>Abschnitt 2</td></tr><tr><td><a href="spec/12-checklisten.html">CHK-002</a></td><td>Logik als reines Dart mit Unit-Tests</td><td><code>codec.dart</code>, Abschnitt 9</td></tr><tr><td><a href="spec/12-checklisten.html">CHK-003</a></td><td><code>model.dart</code> mit stabilen Feld-IDs, <code>FormBody</code></td><td>Abschnitt 3 und 4</td></tr><tr><td><a href="spec/12-checklisten.html">CHK-004</a></td><td><code>definition.dart</code> mit Kategorie, Gruppen, <code>order</code>, <code>keywords</code>, <code>codec</code></td><td>Abschnitt 4</td></tr><tr><td><a href="spec/12-checklisten.html">CHK-005</a></td><td><code>l10n/en.arb</code> mit allen Schlüsseln</td><td>Abschnitt 7</td></tr><tr><td><a href="spec/12-checklisten.html">CHK-006</a></td><td>Assets nur im Tool-Ordner</td><td>kein Asset nötig, siehe Abschnitt 15</td></tr><tr><td><a href="spec/12-checklisten.html">CHK-007</a></td><td><code>dart run tool/gen.dart</code>, nicht einchecken</td><td>Abschnitt 8</td></tr><tr><td><a href="spec/12-checklisten.html">CHK-008</a></td><td>GUI-Test mit <code>pumpTool</code></td><td>Abschnitt 10</td></tr><tr><td><a href="spec/12-checklisten.html">CHK-009</a></td><td>keine Handarbeit an Registry, Startseite, Suche, <code>pubspec</code></td><td>Abschnitt 12</td></tr><tr><td><a href="spec/12-checklisten.html">CHK-024</a></td><td><code>dart format</code>, <code>flutter analyze</code>, <code>flutter test</code> grün</td><td>siehe unten</td></tr><tr><td><a href="spec/12-checklisten.html">CHK-025</a></td><td>Tool öffnet aus Liste, Suche und Link; Eingaben bleiben nach Neustart</td><td>in der App ausprobieren</td></tr><tr><td><a href="spec/12-checklisten.html">CHK-026</a></td><td>Server-Schema vorhanden oder Tool ist <code>omitted</code></td><td>Abschnitt 11</td></tr><tr><td><a href="spec/12-checklisten.html">CHK-028</a></td><td>keine Produktionsänderung außerhalb des Tool-Ordners</td><td>Abschnitt 12</td></tr></tbody></table></div>
 <blockquote class="note">Die Checkliste nennt unter CHK-003 noch eine Datei <code>form.dart</code> und unter CHK-005 Schlüssel der Form <code>tool&lt;Id&gt;…</code>. Der Prototyp legt den <code>FormBody</code> direkt in <code>definition.dart</code> ab und nutzt die Schlüssel nach <a href="spec/02-tool.html">TOOL-016</a> (<code>tool.&lt;id&gt;</code>, <code>&lt;id&gt;.&lt;feld&gt;</code>). Bei Widerspruch gilt die Spezifikation.</blockquote>
 <p>Abschlussprüfung (im Ordner <code>refactoring/arc/prototype</code>):</p>
-<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl">dart format packages/gcw_core/lib/tools/crypto/atbash packages/gcw_core/test packages/gcw_app/test
-flutter analyze
-dart test packages/gcw_core
-cd packages\gcw_app
-flutter test</code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl"><span class="n">dart</span> <span class="n">format</span> <span class="n">packages</span><span class="p">/</span><span class="n">gcw_core</span><span class="p">/</span><span class="n">lib</span><span class="p">/</span><span class="n">tools</span><span class="p">/</span><span class="n">crypto</span><span class="p">/</span><span class="n">atbash</span> <span class="n">packages</span><span class="p">/</span><span class="n">gcw_core</span><span class="p">/</span><span class="n">test</span> <span class="n">packages</span><span class="p">/</span><span class="n">gcw_app</span><span class="p">/</span><span class="n">test</span>
+<span class="n">flutter</span> <span class="n">analyze</span>
+<span class="n">dart</span> <span class="n">test</span> <span class="n">packages</span><span class="p">/</span><span class="n">gcw_core</span>
+<span class="nb">cd </span><span class="n">packages</span><span class="p">\</span><span class="n">gcw_app</span>
+<span class="n">flutter</span> <span class="n">test</span></code></pre></div></details>
 <h2 id="17-typische-fehler-und-meldungen">17. Typische Fehler und Meldungen</h2>
-<p>Die Meldungen des <strong>Generators</strong> (<code>dart run tool/gen.dart</code>) sind im Quelltext <a href="https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/tool/gen.dart"><code>tool/gen.dart</code></a> festgelegt und hier wörtlich genannt. Analyzer-Meldungen sind <strong>sinngemäß</strong> wiedergegeben.</p>
+<p>Die Meldungen des <strong>Generators</strong> (<code>dart run tool/gen.dart</code>) sind im Quelltext <a href="https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/tool/gen.dart"><code>tool/gen.dart</code></a> festgelegt und hier wörtlich genannt. Analyzer-Meldungen sind <strong>sinngemäß</strong> wiedergegeben.</p>
 <div class="table-wrap"><table><thead><tr><th>Meldung</th><th>Ursache</th><th>Behebung</th></tr></thead><tbody><tr><td><code>keine Tools gefunden</code></td><td>du führst den Generator im falschen Ordner aus</td><td>in <code>packages/gcw_core</code> wechseln</td></tr><tr><td><code>&lt;pfad&gt;/run.dart: Top-Level-Funktion createEntry() fehlt (TOOL-038)</code></td><td><code>run.dart</code> hat kein <code>ToolEntry createEntry()</code> oder einen anderen Namen/Rückgabetyp</td><td>Funktion wie in Abschnitt 6 ergänzen</td></tr><tr><td><code>doppelte Tool-ID atbash</code></td><td>zwei Ordner mit derselben <code>id</code></td><td>eine ID ändern (<a href="spec/02-tool.html">TOOL-003</a>)</td></tr><tr><td><code>keine ToolDefinition in &lt;pfad&gt;/definition.dart</code></td><td>die Konstante heißt anders oder ist keine <code>ToolDefinition</code></td><td><code>const xDefinition = ToolDefinition(</code> bzw. <code>final</code> schreiben</td></tr><tr><td><code>keine id in &lt;pfad&gt;/definition.dart</code></td><td><code>id:</code> fehlt oder steht nicht in einfachen Anführungszeichen</td><td><code>id: 'atbash'</code></td></tr><tr><td><code>Schlüssel doppelt mit anderem Text: &lt;schlüssel&gt; (&lt;datei&gt;)</code></td><td>derselbe Textschlüssel hat in zwei Tool-Ordnern unterschiedliche Texte (<a href="spec/07-i18n.html">L10N-004</a>)</td><td>Schlüssel eindeutig machen</td></tr><tr><td><code>unbekannter Schlüssel in lib/l10n/app_de.arb: &lt;schlüssel&gt;</code></td><td>Übersetzung ohne englische Quelle (Tippfehler)</td><td>Schlüssel in <code>en.arb</code> anlegen oder korrigieren</td></tr><tr><td><code>Nicht-String in &lt;pfad&gt;: &lt;schlüssel&gt;</code></td><td>ein ARB-Wert ist kein Text</td><td>Wert als JSON-String schreiben</td></tr><tr><td><code>check-fehler: lib/… ist veraltet</code></td><td><code>--check</code> findet veraltete generierte Dateien</td><td>Generator ohne <code>--check</code> ausführen</td></tr></tbody></table></div>
 <p>Fehler in <strong>Tests und Analyse</strong>:</p>
 <div class="table-wrap"><table><thead><tr><th>Symptom</th><th>Ursache</th><th>Behebung</th></tr></thead><tbody><tr><td><code>Bad state: No element</code> in <code>runOk</code></td><td>Generator nicht gelaufen, Tool fehlt in <code>toolEntries</code></td><td><code>dart run tool/gen.dart</code></td></tr><tr><td>Test <code>registry_coverage_test.dart</code>: Reason „Generator ausführen“</td><td>Tool-Ordner und <code>toolEntries</code> stimmen nicht überein</td><td>Generator ausführen</td></tr><tr><td><code>error_field_unknown</code> im Test</td><td>du sendest einen Schlüssel, den das Tool nicht kennt (Feld-ID falsch geschrieben)</td><td>Feld-ID gegen <code>definition.dart</code> prüfen</td></tr><tr><td><code>error_field_missing</code></td><td>Pflichtfeld ohne <code>defaultValue</code> nicht gesetzt</td><td>Wert im Test setzen oder bewusst <code>defaultValue</code> deklarieren</td></tr><tr><td><code>expect(englishTexts, contains(key))</code> schlägt fehl</td><td>Textschlüssel in der Definition ohne Text in <code>en.arb</code></td><td>Schlüssel in <code>l10n/en.arb</code> ergänzen</td></tr><tr><td>Architekturtest: „importiert ein anderes Tool“</td><td>Import aus einem fremden Tool-Ordner</td><td>gemeinsamen Code nach <code>_common/</code> verschieben</td></tr><tr><td>Architekturtest: „importiert Logik“</td><td><code>definition.dart</code> importiert z. B. <code>codec.dart</code></td><td>nur <code>src/tool.dart</code>, <code>src/fields.dart</code>, <code>members_data.dart</code> und <code>*_registry.g.dart</code> importieren (<a href="spec/02-tool.html">TOOL-023</a>)</td></tr><tr><td>Analyzer (sinngemäß): fehlende konkrete Implementierung von <code>encode</code>/<code>decode</code></td><td><code>codec: true</code>, aber Klasse erbt von <code>CalcTool</code> oder umgekehrt</td><td>Tool-Art und Flag abgleichen (<a href="spec/02-tool.html">TOOL-050</a>)</td></tr><tr><td>Analyzer (sinngemäß): Wert ist keine Konstante</td><td>Nicht-<code>const</code>-Ausdruck in einer <code>const</code>-Definition</td><td><code>final</code> statt <code>const</code> nur bei Erweiterungspunkt-Daten</td></tr><tr><td>Analyzer (sinngemäß): <code>sealed</code> darf nicht außerhalb der Bibliothek abgeleitet werden</td><td>du erbst direkt von <code>Tool&lt;M&gt;</code></td><td>von <code>CalcTool</code> oder <code>CodecTool</code> erben</td></tr></tbody></table></div>
 <p><strong>Richtig und falsch</strong> bei den häufigsten Anfängerfehlern:</p>
-<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">FALSCH: zusammengesetzter Textschlüssel, nicht auffindbar (L10N-002)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// FALSCH: zusammengesetzter Textschlüssel, nicht auffindbar (L10N-002)
-titleKey: 'tool.' + id,
+<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">FALSCH: zusammengesetzter Textschlüssel, nicht auffindbar (L10N-002)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// FALSCH: zusammengesetzter Textschlüssel, nicht auffindbar (L10N-002)</span>
+<span class="nl">titleKey:</span><span class="w"> </span><span class="s1">'tool.'</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">id</span><span class="p">,</span>
 
-// RICHTIG
-titleKey: 'tool.atbash',</code></pre></div></details>
-<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">FALSCH: Richtung im Tool abfragen (T5)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// FALSCH: Richtung im Tool abfragen (T5)
-Result&lt;ToolOutput&gt; run(AtbashModel m, RunContext ctx) =&gt;
-    Ok(TextOutput(m.mode == 'decode' ? un(m.input) : enc(m.input)));
+<span class="c1">// RICHTIG</span>
+<span class="nl">titleKey:</span><span class="w"> </span><span class="s1">'tool.atbash'</span><span class="p">,</span></code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">FALSCH: Richtung im Tool abfragen (T5)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// FALSCH: Richtung im Tool abfragen (T5)</span>
+<span class="n">Result</span><span class="o">&lt;</span><span class="n">ToolOutput</span><span class="o">&gt;</span><span class="w"> </span><span class="n">run</span><span class="p">(</span><span class="n">AtbashModel</span><span class="w"> </span><span class="n">m</span><span class="p">,</span><span class="w"> </span><span class="n">RunContext</span><span class="w"> </span><span class="n">ctx</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span>
+<span class="w">    </span><span class="n">Ok</span><span class="p">(</span><span class="n">TextOutput</span><span class="p">(</span><span class="n">m</span><span class="p">.</span><span class="n">mode</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s1">'decode'</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">un</span><span class="p">(</span><span class="n">m</span><span class="p">.</span><span class="n">input</span><span class="p">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">enc</span><span class="p">(</span><span class="n">m</span><span class="p">.</span><span class="n">input</span><span class="p">)));</span>
 
-// RICHTIG: CodecTool mit encode und decode, der Kern wählt</code></pre></div></details>
-<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">FALSCH: eigene Typprüfung im Tool (TOOL-039)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// FALSCH: eigene Typprüfung im Tool (TOOL-039)
-final input = raw['input'] is String ? raw['input'] as String : '';
+<span class="c1">// RICHTIG: CodecTool mit encode und decode, der Kern wählt</span></code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">FALSCH: eigene Typprüfung im Tool (TOOL-039)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// FALSCH: eigene Typprüfung im Tool (TOOL-039)</span>
+<span class="kd">final</span><span class="w"> </span><span class="n">input</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">raw</span><span class="p">[</span><span class="s1">'input'</span><span class="p">]</span><span class="w"> </span><span class="k">is</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">raw</span><span class="p">[</span><span class="s1">'input'</span><span class="p">]</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s1">''</span><span class="p">;</span>
 
-// RICHTIG: Feldart deklarieren, values.text('input') nutzen</code></pre></div></details>
+<span class="c1">// RICHTIG: Feldart deklarieren, values.text('input') nutzen</span></code></pre></div></details>
 <h2 id="18-wie-geht-es-weiter">18. Wie geht es weiter</h2>
 <ul><li>Das Tool ist <strong>keine</strong> Sammlung? Dann bist du hier richtig. Gehört es zu einer Sammlung (Zahlenfolge, Multitool-Decoder, Koordinatenformat, Einheit)? Dann lies <a href="58-erweiterungen.html">Kapitel 58</a>.</li><li>Familien und Zahlenfolgen: <a href="21-familien.html">Kapitel 21</a>.</li><li>Symboltabellen und Asset-Port: <a href="22-symboltabellen.html">Kapitel 22</a>.</li><li>Koordinatenformat und Multitool-Decoder: <a href="23-coord-multitool.html">Kapitel 23</a>.</li><li>Einheiten, Konstanten, Alphabete: <a href="24-daten-erweiterungen.html">Kapitel 24</a>.</li><li>Fehler richtig melden: <a href="40-fehler.html">Kapitel 40</a>. Tests im Überblick: <a href="60-tests.html">Kapitel 60</a>.</li></ul>
 <nav class="pager" aria-label="Seitenfolge"><a class="prev" href="16-architektur-qualitaet.html" rel="prev"><small>Zurück</small><span>16 · Architekturanalyse: Clean Architecture und SOLID am Prototyp</span></a><a class="next" href="21-familien.html" rel="next"><small>Weiter</small><span>21 · HowTo: Familien und Zahlenfolgen</span></a></nav>

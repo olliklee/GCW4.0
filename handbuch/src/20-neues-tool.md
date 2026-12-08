@@ -62,7 +62,7 @@ packages/gcw_core/lib/tools/crypto/atbash/
 ```
 
 `definition.dart`, `model.dart`, `run.dart` und `l10n/en.arb` sind Pflicht. `codec.dart` ist freiwillig. ROT-13
-macht es genauso (siehe [`rotation_rot13/`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/crypto/rotation_rot13/run.dart)).
+macht es genauso (siehe [`rotation_rot13/`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/tools/crypto/rotation_rot13/run.dart)).
 
 > Gemeinsamer Code mehrerer Tools einer Kategorie gehört nach `tools/crypto/_common/`, nie in den Ordner eines
 > anderen Tools ([ARC-008, ARC-027](../../spec/01-architektur.md)). Der Prototyp-Multitool enthält schon eine
@@ -148,7 +148,7 @@ Hier stehen die beiden Richtungen als **reine Funktionen**: gleiche Eingabe, gle
 // packages/gcw_core/lib/tools/crypto/atbash/codec.dart
 library;
 
-import '../../../src/job.dart';
+import '../../../src/output.dart';
 import '../../../src/result.dart';
 import 'model.dart';
 
@@ -180,9 +180,9 @@ oder `Err(AppException(...))`. Die Logik **wirft keine** Ausnahme für erwartete
 Text zurück, um einen Fehler zu verstecken ([ERR-002, ERR-004](../../spec/06-fehler.md)). Atbash kann nicht
 scheitern, deshalb gibt es hier nur `Ok`. Ein Beispiel mit `Err` zeigt Abschnitt 13.
 
-Importe in Tool-Ordnern sind **relative Pfade**. `../../../src/job.dart` führt von
-`lib/tools/crypto/atbash/` nach `lib/src/job.dart`. `TextOutput` steht in `job.dart`, `Ok` und `Err` in
-`result.dart`.
+Importe in Tool-Ordnern sind **relative Pfade**. `../../../src/output.dart` führt von
+`lib/tools/crypto/atbash/` nach `lib/src/output.dart`. `TextOutput` steht in `output.dart`, `Ok` und `Err` in
+`result.dart`, `RunContext` in `run_contract.dart`.
 
 ## 6. Das Tool: `run.dart`
 
@@ -193,8 +193,9 @@ Importe in Tool-Ordnern sind **relative Pfade**. `../../../src/job.dart` führt 
 library;
 
 import '../../../src/fields.dart';
-import '../../../src/job.dart';
+import '../../../src/output.dart';
 import '../../../src/result.dart';
+import '../../../src/run_contract.dart';
 import '../../../src/tool.dart';
 import 'codec.dart';
 import 'definition.dart';
@@ -211,10 +212,10 @@ final class AtbashTool extends CodecTool<AtbashModel> {
   AtbashModel create(FieldValues values) => AtbashModel(values.text('input'));
 
   @override
-  Result<ToolOutput> encode(AtbashModel model) => encodeAtbash(model);
+  Result<ToolOutput> encode(AtbashModel model, RunContext ctx) => encodeAtbash(model);
 
   @override
-  Result<ToolOutput> decode(AtbashModel model) => decodeAtbash(model);
+  Result<ToolOutput> decode(AtbashModel model, RunContext ctx) => decodeAtbash(model);
 }
 
 /// Die Naht zum Generator: genau diese Top-Level-Funktion sucht er (TOOL-038).
@@ -316,7 +317,7 @@ Einen Gesamtüberblick zum Ablauf gibt [Kapitel 15](15-generator.md).
 
 Die Logiktests liegen in `packages/gcw_core/test/` und laufen mit `package:test`, **ohne Flutter**. Du rufst das
 Tool wie App und Server über `ToolEntry.runValues` auf. Dafür gibt es die Hilfen `runOk` und `runErr` in
-[`test/support/run_tool.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/test/support/run_tool.dart): Sie suchen das Tool in
+[`test/support/run_tool.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/test/support/run_tool.dart): Sie suchen das Tool in
 `toolEntries`, führen es mit Rohwerten aus und liefern die Ausgabe bzw. den Fehler. Dadurch testest du die
 Feldprüfung gleich mit ([TEST-006](../../spec/08-tests.md)).
 
@@ -414,7 +415,7 @@ void main() {
 }
 ```
 
-Die drei Hilfen kommen aus [`test/support/pump.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/test/support/pump.dart):
+Die drei Hilfen kommen aus [`test/support/pump.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/test/support/pump.dart):
 
 | Hilfe | Was sie tut |
 |---|---|
@@ -485,7 +486,7 @@ content-type: application/problem+json; charset=utf-8
 ```
 
 Die Fehlerart `input` wird zu HTTP 422, ein Dateifehler (`io`) zu 502, ein Limit zu 504 (Datei
-[`json.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_server/lib/src/json.dart), [BUILD-010](../../spec/09-build-server.md)).
+[`json.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_server/lib/src/json.dart), [BUILD-010](../../spec/09-build-server.md)).
 
 Das OpenAPI-Dokument kennt `atbash` jetzt auch. Das Eingabeschema zeigt `input` als Pflichtfeld und `mode` als
 Enum mit `encode` und `decode`:
@@ -539,7 +540,7 @@ App-Pakete (außer dem Test). Das ist die Prüfung „keine Produktionsänderung
 
 Ein `CalcTool` rechnet einmal und liefert ein `Result`. Interessant wird es, wenn die Eingabe zwar den richtigen
 Typ hat, aber fachlich nicht geht: Division durch 0. Der Prototyp-Code liegt in
-[`tools/math/divide/`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/math/divide/run.dart).
+[`tools/math/divide/`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/tools/math/divide/run.dart).
 
 ```dart
 // tools/math/divide/definition.dart (Ausschnitt)
@@ -893,7 +894,7 @@ flutter test
 ## 17. Typische Fehler und Meldungen
 
 Die Meldungen des **Generators** (`dart run tool/gen.dart`) sind im Quelltext
-[`tool/gen.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/tool/gen.dart) festgelegt und hier wörtlich genannt.
+[`tool/gen.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/tool/gen.dart) festgelegt und hier wörtlich genannt.
 Analyzer-Meldungen sind **sinngemäß** wiedergegeben.
 
 | Meldung | Ursache | Behebung |

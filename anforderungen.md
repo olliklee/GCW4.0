@@ -236,6 +236,7 @@ bis zur Freigabe durch die Maintainer unverändert; die Spalte „Vorschlag“ n
 | Web Lazy Loading | P4 | BUILD-016–019, TOOL-040 | 19 Teildateien, Sprachen deferred | Bundle-Report | adressiert |
 | Migration | P5, Z1 | ADR-0001, `85-migration` | Muster Bestand → Feldarten | Migrationsplan (Runde 7, optional) | teilweise |
 | Pipeline | P6 | CI-001–024 | `tool/setup.*`, `.woodpecker.yml` | Lauf auf Codeberg | teilweise |
+| Pflicht-Lesepfad (Maintainer-Anforderung 2026-12-08): Es MUSS einen Einstieg mit höchstens sechs ADRs geben, die die aktuelle Architektur tragen; ersetzt ein neuer ADR einen davon, wird die Liste angepasst | Z1, U1 (Einstiegshürde) | [`adr/README.md`](adr/README.md) §2a | Liste ADR-0002, 0042, 0044, 0045, 0047, 0048; Handbuch Kapitel 00 §4.0 | Prüfweg Review (Liste ≤ 6, alle Links gültig) | adressiert |
 
 Ergebnis: Jedes Konzept ist in Spezifikation und ADR adressiert; die verbleibenden „teilweise“ betreffen
 Bausteine des Zielbilds, die der Prototyp bewusst nicht baut (Abschnitt „Rest“), keine Architekturlücken.

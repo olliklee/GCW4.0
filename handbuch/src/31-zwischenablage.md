@@ -1,7 +1,7 @@
 # 31 · Zwischenablage und Kontextmenü
 Hinweis: KI-unterstützter Entwurf, nicht reviewt
 Status: Entwurf · Datum: 2026-12-02 · Betrifft: U1, U4
-Verbindlich: [STATE-039](../../spec/03-zustand.md), [STATE-030](../../spec/03-zustand.md), [UI-027](../../spec/05-ui.md); UI-Spezifikation [06-zustand.md, ST-131–137](../../../ui/doc/spec/05-zustand-und-verlauf.md); UI-Handbuch [GcwTextInput](ui/41-katalog-eingabe.html#gcwtextinput), [GcwResult](ui/42-katalog-ausgabe.html#gcwresult).
+Verbindlich: [STATE-039](../../spec/03-zustand.md), [STATE-030](../../spec/03-zustand.md), [UI-027](../../spec/05-ui.md); UI-Spezifikation [06-zustand.md, ST-131–137](../../../ui/doc/spec/06-zustand.md); UI-Handbuch [GcwTextInput](ui/41-katalog-eingabe.html#gcwtextinput), [GcwResult](ui/42-katalog-ausgabe.html#gcwresult).
 
 Beim Lösen eines Rätsels entstehen viele Zwischenergebnisse: ein dekodierter Text, eine Zahlenfolge, eine Koordinate. Man kopiert sie aus einem Tool und fügt sie in ein anderes ein. Dieses Kapitel erklärt, warum GC Wizard dafür eine **eigene App-Zwischenablage** hat, wie man sie in jedem Eingabefeld über ein **eigenes Kontextmenü** erreicht (auch per Rechtsklick im Browser), und wie beides technisch gebaut ist. Danach weißt du, welche Klasse wofür zuständig ist, und kannst den Mechanismus in einem neuen Baustein wiederverwenden.
 
@@ -9,7 +9,7 @@ Beim Lösen eines Rätsels entstehen viele Zwischenergebnisse: ein dekodierter T
 
 Die Zwischenablage des Betriebssystems merkt sich genau **einen** Text. Wer drei Zwischenergebnisse braucht, muss zwischen den Tools hin- und herspringen. Im Browser kommt hinzu, dass eine Webseite die Zwischenablage nur mit Erlaubnis des Nutzers **lesen** darf; der Einfügen-Knopf funktioniert dann nicht oder fragt jedes Mal nach.
 
-Die UI-Spezifikation löst das mit einer zweiten, app-eigenen Zwischenablage ([ST-131–137](../../../ui/doc/spec/05-zustand-und-verlauf.md), Entscheidung D7):
+Die UI-Spezifikation löst das mit einer zweiten, app-eigenen Zwischenablage ([ST-131–137](../../../ui/doc/spec/06-zustand.md), Entscheidung D7):
 
 - Sie merkt sich die **letzten Einträge**; aufgeräumt wird nach zwei Einstellungen: `keepDays` (Einträge älter als X Tage entfallen, Standard 7) und `keepEntries` (nur die neuesten Y bleiben, Standard 0 = aus), `0` = aus. Eine feste Obergrenze gibt es nicht.
 - Sie liegt im normalen App-Speicher und braucht **keine Browser-Berechtigung**.
@@ -38,26 +38,26 @@ Es gibt also drei Bausteine mit je einer Aufgabe (SOLID „S“):
 
 | Baustein | Schicht | Aufgabe | Datei |
 |---|---|---|---|
-| `ClipboardService` | Kern (reines Dart) | Einträge speichern, Aufräumen nach Tagen/Anzahl über `retention.dart` | [`clipboard.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/clipboard.dart) |
-| `GcwResult` | App, UI-Kit | Kopieren in beide Zwischenablagen | [`gcw_result.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/ui_kit/gcw_result.dart) |
-| `GcwTextInput` | App, UI-Kit | Kontextmenü mit „Zwischenablage…“, Einfügen | [`gcw_text_input.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/ui_kit/gcw_text_input.dart) |
+| `ClipboardService` | Kern (reines Dart) | Einträge speichern, Aufräumen nach Tagen/Anzahl über `retention.dart` | [`clipboard.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/src/clipboard.dart) |
+| `GcwResult` | App, UI-Kit | Kopieren in beide Zwischenablagen | [`gcw_result.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/ui_kit/gcw_result.dart) |
+| `GcwTextInput` | App, UI-Kit | Kontextmenü mit „Zwischenablage…“, Einfügen | [`gcw_text_input.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/ui_kit/gcw_text_input.dart) |
 
 ## 3. Der Kern-Dienst `ClipboardService`
 
-Warum liegt die Zwischenablage im **Kern** und nicht in der App? Weil sie reine Logik ist: eine Liste mit einer Ablage. Nichts davon braucht Flutter. Im Kern ist sie ohne Gerät testbar ([`clipboard_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/test/clipboard_test.dart)) und bleibt austauschbar: Die App gibt ihr nur einen `KeyValueStore` (Port, [Kapitel 10](10-architektur.md)).
+Warum liegt die Zwischenablage im **Kern** und nicht in der App? Weil sie reine Logik ist: eine Liste mit einer Ablage. Nichts davon braucht Flutter. Im Kern ist sie ohne Gerät testbar ([`clipboard_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/test/clipboard_test.dart)) und bleibt austauschbar: Die App gibt ihr nur einen `KeyValueStore` (Port, [Kapitel 10](10-architektur.md)).
 
 ```dart
 // packages/gcw_core/lib/src/clipboard.dart (Auszug)
 Future<List<ClipboardEntry>> add(String text) async {
   if (text.isEmpty) return load();
-  final cut = text; // keine Kürzung, keine Größenobergrenze
+  // keine Kürzung, keine Größenobergrenze
   final entries = [
-    ClipboardEntry(_newId(), cut, _now()),
-    ...(await _read()).where((e) => e.text != cut),
+    ClipboardEntry(_newId(), text, _now()),
+    ...(_cache ??= await _read()).where((e) => e.text != text),
   ];
-  final kept = _prune(entries);
-  await _store.writeString(_key, jsonEncode({'v': 1, 'data': [for (final e in kept) e.toJson()]}));
-  return kept;
+  await _store.writeString(_key, jsonEncode({'v': 1, 'data': [for (final e in entries) e.toJson()]}));
+  _cache = entries;
+  return entries;
 }
 ```
 
@@ -70,7 +70,7 @@ Die Regeln dahinter ([STATE-039](../../spec/03-zustand.md)):
 
 Uhr und ID-Erzeuger bekommt der Dienst von außen (`now`, `newId`). Darum kann der Test die Zeit vorstellen („8 Tage später“), ohne zu warten.
 
-**Zusammengesetzt** wird der Dienst in der Composition Root: `AppServices` erzeugt ihn mit dem App-Speicher ([`services.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/services.dart)), Widgets bekommen ihn über die Tool-Seite gereicht und erzeugen ihn nie selbst.
+**Zusammengesetzt** wird der Dienst in der Composition Root: `AppServices` erzeugt ihn mit dem App-Speicher ([`services.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/services.dart)), Widgets bekommen ihn über die Tool-Seite gereicht und erzeugen ihn nie selbst.
 
 ## 4. Kopieren: `GcwResult`
 
@@ -78,12 +78,17 @@ Ein Tool baut **keinen eigenen Kopierknopf**. Das Ergebnis erscheint in `GcwResu
 
 ```dart
 // packages/gcw_app/lib/src/ui_kit/gcw_result.dart (Auszug)
-onPressed: () async {
-  await Clipboard.setData(ClipboardData(text: section.copyText)); // System
-  await clipboard.add(section.copyText);                          // App (STATE-039)
+onPressed: () =>
+    copyResultText(context, locale, clipboard, section.copyText),
+
+/// Auch für eigene Ausgabe-Views (ADR-0047), damit „Kopieren“ überall gleich wirkt.
+Future<void> copyResultText(BuildContext context, String locale,
+    ClipboardService clipboard, String text) async {
+  await Clipboard.setData(ClipboardData(text: text)); // System
+  await clipboard.add(text);                          // App (STATE-039)
   if (!context.mounted) return;
   ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(tr(locale, 'copied'))));
-},
+}
 ```
 
 Weil es nur **diese eine** Stelle gibt, kann kein Tool die App-Zwischenablage vergessen. Bei mehreren Ausgaben (`GcwResult.sections`, z. B. ROT-13 mit Ergebnis und Rotationstabelle) hat jeder Abschnitt seinen eigenen Knopf; eine Tabelle wird als Tab-getrennte Zeilen kopiert, damit sie sich in eine Tabellenkalkulation einfügen lässt.
@@ -138,7 +143,7 @@ if (kIsWeb) await BrowserContextMenu.disableContextMenu();
 
 !wide[proto](proto-contextmenu "Rechtsklick ins Eingabefeld im Browser: Flutters Menü mit den Plattform-Einträgen und Zwischenablage…")
 
-**Geprüft** wurde das im echten Browser (Chrome, Web-Build): Rechtsklick ins ROT-13-Feld zeigt Flutters Menü mit „Paste“, „Select all“ und „Clipboard…“. Dass „Zwischenablage…“ das Sheet öffnet und einfügt, prüft der Widget-Test [`ui_kit_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/test/ui_kit_test.dart).
+**Geprüft** wurde das im echten Browser (Chrome, Web-Build): Rechtsklick ins ROT-13-Feld zeigt Flutters Menü mit „Paste“, „Select all“ und „Clipboard…“. Dass „Zwischenablage…“ das Sheet öffnet und einfügt, prüft der Widget-Test [`ui_kit_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/test/ui_kit_test.dart).
 
 ### 5.3 Das Sheet
 

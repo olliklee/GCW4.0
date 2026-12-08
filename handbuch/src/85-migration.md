@@ -132,9 +132,9 @@ final class Rot13Tool extends CodecTool<Rot13Model> {
   @override
   Rot13Model create(FieldValues values) => Rot13Model(values.text('input'));
   @override
-  Result<ToolOutput> encode(Rot13Model model) => encodeRot13(model);
+  Result<ToolOutput> encode(Rot13Model model, RunContext ctx) => encodeRot13(model);
   @override
-  Result<ToolOutput> decode(Rot13Model model) => decodeRot13(model);
+  Result<ToolOutput> decode(Rot13Model model, RunContext ctx) => decodeRot13(model);
 }
 ToolEntry createEntry() => const ToolEntry(Rot13Tool());
 ```

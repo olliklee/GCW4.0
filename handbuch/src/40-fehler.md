@@ -35,7 +35,7 @@ Logik einen Text wie „Bitte Eingabe prüfen“ erzeugte, hätte beides vermisc
 
 ## 2. `Result`, `Ok`, `Err` und `AppException`
 Die Typen stehen in einer einzigen Datei im Kern, ohne Flutter-Import:
-[`result.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/result.dart).
+[`result.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/src/result.dart).
 
 ```dart
 // packages/gcw_core/lib/src/result.dart
@@ -157,7 +157,7 @@ classDiagram
 
 `sealed` heißt: Alle Untertypen stehen in derselben Datei, deshalb kennt der Compiler sie alle. Ein `switch` über ein
 `Result` muss beide Fälle behandeln, sonst kompiliert der Code nicht. Das Vorbild dafür ist das Ende von `ToolEntry.runValues` in
-[`tool.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/tool.dart):
+[`tool.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/src/tool.dart):
 
 ```dart
 // packages/gcw_core/lib/src/tool.dart
@@ -176,7 +176,7 @@ steht im Kapitel 96. Der Grund für `Result` statt `throw`: Ein geworfener Fehle
 kann man nicht benutzen, ohne beide Fälle zu behandeln.
 
 > [ERR-001](../../spec/06-fehler.md) beschreibt `AppException` jetzt wie der Prototyp: eine `final class` mit `code`,
-> `ErrorKind` und `fields` (die UI-Spezifikation [ERR-11](../../../ui/doc/spec/06-fehlerbehandlung.md) will dagegen eine
+> `ErrorKind` und `fields` (die UI-Spezifikation [ERR-11](../../../ui/doc/spec/07-fehler.md) will dagegen eine
 > Hierarchie von Untertypen wie `InvalidInputException`). Eine Abweichung bleibt: Das Beispiel in ERR-005 benutzt `AppException.validation(code:, fields: {'b'})`; diese Fabrik gibt es im Prototyp
 > nicht, `fields` ist dort eine Map.
 
@@ -197,7 +197,7 @@ Result<ToolOutput> run(DivideModel model, RunContext ctx) {
 ```
 
 Der Fehler steht als `const`, weil er immer gleich ist. Der Text steht **nicht** im Code, sondern in der Textquelle
-des Tools ([`l10n/en.arb`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/math/divide/l10n/en.arb)):
+des Tools ([`l10n/en.arb`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/tools/math/divide/l10n/en.arb)):
 
 ```json
 {
@@ -236,7 +236,7 @@ Definition und im OpenAPI-Schema des Servers, ein stiller Default nirgends.
 ## 3. Fehler fangen, ohne sie zu schlucken (ERR-005)
 Manchmal wirft eine Bibliothek eine Ausnahme, die man erwartet. Dart-Funktionen wie `base64.decode` werfen eine
 `FormatException`, wenn die Eingabe kein Base64 ist. Der Kern fängt **genau diese** Ausnahme und macht daraus einen
-Fehlercode ([`codec.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/crypto/base64/codec.dart)):
+Fehlercode ([`codec.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/tools/crypto/base64/codec.dart)):
 
 ```dart
 // packages/gcw_core/lib/tools/crypto/base64/codec.dart
@@ -266,7 +266,7 @@ try {
 ```
 
 Eine bewusste Ausnahme von „nur den erwarteten Typ fangen“ steht im Flaggen-Tool
-([`flag_lookup/run.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/symbols/flag_lookup/run.dart)). Es lädt eine
+([`flag_lookup/run.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/tools/symbols/flag_lookup/run.dart)). Es lädt eine
 Symboltabelle aus den Assets. Die Quelle kann je nach Plattform eine `FileSystemException` oder ein `FlutterError`
 (ein `Error`!) werfen. Der Code fängt hier breit und sagt es im Kommentar, damit das keine Gewohnheit wird:
 
@@ -303,8 +303,8 @@ behandeln.
 | `error_member_unknown` | unbekanntes Familienmitglied | „Unknown variant.“ |
 | `error_coordinate_format` | unbekanntes Koordinatenformat | „Unknown coordinate format.“ (in der Textquelle des Koordinaten-Tools) |
 
-Diese Codes stehen zentral in [`fields.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/fields.dart), ihre Texte in
-[`common_en.arb`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/l10n/common_en.arb) (Rahmentexte), der Koordinatenfehler im
+Diese Codes stehen zentral in [`fields.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/src/fields.dart), ihre Texte in
+[`common_en.arb`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/l10n/common_en.arb) (Rahmentexte), der Koordinatenfehler im
 Koordinaten-Tool. Tool-eigene Fehler wie `error_divide_by_zero` oder `error_value_not_in_sequence` stehen in der
 `en.arb` des jeweiligen Tool-Ordners.
 
@@ -346,7 +346,7 @@ sequenceDiagram
 Ereignis im selben Datenstrom, egal ob das Tool schnell oder langsam ist ([Kapitel 45](45-jobs.md)).
 
 **Station 2: der `RunController`.** Er führt den Lauf aus, hört auf den Strom und merkt sich Ergebnis oder Fehler als `RunState`
-([`run_contract.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/run_contract.dart)):
+([`run_contract.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/src/run_contract.dart)):
 
 ```dart
 // packages/gcw_core/lib/src/run_contract.dart (RunController._onEvent, gekürzt)
@@ -374,14 +374,15 @@ gibt dem Renderer dieses Feldes den Fehlercode (UI-Regel [UI-025](../../spec/05-
 ```dart
 // packages/gcw_app/lib/src/tool_page.dart
 // Welches Feld hat der Kern beanstandet? Nur dieses wird markiert.
-final errorField = _job.error?.fields['field'];
+final runError = _session.controller.state.error;
+final errorField = runError?.fields['field'];
 // …
 buildField(
   FieldRenderContext(
     field: field,
     form: _form,
     locale: locale,
-    errorCode: errorField == field.id ? _job.error!.code : null,
+    errorCode: errorField == field.id ? runError!.code : null,
   ),
 ),
 ```
@@ -418,7 +419,7 @@ if (error != null) {
 
 Fehlt zu einem Code eine Übersetzung, zeigt die Karte den Code selbst (`message == error!.code`). Ein fehlender Text
 ist so sichtbar und nicht leer ([Kapitel 50](50-i18n.md)). Der Test „Division: Fehler markiert das Feld“
-([`field_renderer_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/test/field_renderer_test.dart)) erwartet den Text
+([`field_renderer_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/test/field_renderer_test.dart)) erwartet den Text
 **zweimal**: einmal am Feld „Nenner“, einmal in der Ergebniskarte.
 
 !shots[proto](proto-divide-error "Division durch 0 auf Englisch: Fehlertext am Feld Denominator und in der Ergebniskarte"; proto-divide-error-de "Dieselbe Seite auf Deutsch")
@@ -430,7 +431,7 @@ Stelle: Die Logik rechnet, die Oberfläche formatiert.
 
 ### 5.1 Welche Fehlerart wird wie gezeigt?
 Der Prototyp zeigt jeden `AppException` gleich: Karte im Ergebnisbereich, und am Feld, wenn `fields['field']` gesetzt
-ist. Die UI-Spezifikation will je Fehlerart eine feste Darstellung ([ERR-4 und Abschnitt 5](../../../ui/doc/spec/06-fehlerbehandlung.md)).
+ist. Die UI-Spezifikation will je Fehlerart eine feste Darstellung ([ERR-4 und Abschnitt 5](../../../ui/doc/spec/07-fehler.md)).
 Die Entscheidungstabelle des Zielbilds:
 
 | Situation | Darstellung | UI-Regel |
@@ -456,14 +457,14 @@ flowchart TB
 ```
 
 Die Zuordnung erfolgt an **einer** Stelle der Oberfläche, nicht im Tool: Ein Tool wählt nie selbst, wie sein Fehler
-aussieht ([ERR-4 der UI-Spezifikation](../../../ui/doc/spec/06-fehlerbehandlung.md)). Das macht Tools einfacher und den Rahmen
+aussieht ([ERR-4 der UI-Spezifikation](../../../ui/doc/spec/07-fehler.md)). Das macht Tools einfacher und den Rahmen
 austauschbar (Szenario 13).
 
 ## 6. Der globale Fang: kein roter, kein grauer Bildschirm
 Programmfehler lassen sich nicht vorhersagen. Wirft ein Widget beim Zeichnen eine Ausnahme, zeigt Flutter im
 Debug-Modus einen roten Fehlerbildschirm und im Release-Modus eine graue Fläche. Beides ist für Nutzer unbrauchbar.
 Darum richtet die App beim Start globale **Hooks** (Einhängepunkte) ein. Das passiert in
-[`main.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/main.dart):
+[`main.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/main.dart):
 
 ```dart
 // packages/gcw_app/lib/main.dart
@@ -528,7 +529,7 @@ sequenceDiagram
 !shot[proto](proto-error-dialog "Unerwarteter Fehler: unten die Snackbar mit Details, darüber der Dialog mit Bericht senden (Opt-in) und Schließen")
 Sichtbar wird zuerst nur eine **Snackbar** „Unerwarteter Fehler“ mit der Aktion „Details“. Erst „Details“ öffnet den
 Dialog mit dem optionalen Bericht. So unterbricht ein Fehler nie die Arbeit ([ERR-020](../../spec/06-fehler.md),
-[ERR-38](../../../ui/doc/spec/06-fehlerbehandlung.md)). Der Name `showErrorDialog` ist geblieben. Er hat drei Besonderheiten,
+[ERR-38](../../../ui/doc/spec/07-fehler.md)). Der Name `showErrorDialog` ist geblieben. Er hat drei Besonderheiten,
 alle durch Fehler im Test entdeckt:
 
 ```dart
@@ -578,7 +579,7 @@ Dass kein `BuildContext` im Hook zur Verfügung steht, lösen zwei globale Schl�
 liefert den Kontext für den Dialog.
 
 Der Test „Widget-Fehler: ruhiger Hinweis und genau ein Dialog“ in
-[`app_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/test/app_test.dart) setzt die Sperre mit `resetErrorNoticeForTest()`
+[`app_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/test/app_test.dart) setzt die Sperre mit `resetErrorNoticeForTest()`
 zurück, ruft `showErrorDialog()` zweimal auf (der zweite Aufruf innerhalb von 10 Sekunden zeigt keinen zweiten Hinweis)
 und erwartet genau **eine** Snackbar (`ValueKey('error.notice')`) und noch keinen Dialog. Nach dem Tippen auf „Details“
 steht genau **ein** Dialog (`ValueKey('error.dialog')`) mit „Send report“, und nach „Close“ ist er weg. Danach prüft der
@@ -637,7 +638,7 @@ TextButton(
 ```
 
 Ein Bericht läuft über die Schnittstelle `ReportSink` im Kern
-([`report.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/report.dart), [ERR-010](../../spec/06-fehler.md),
+([`report.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/src/report.dart), [ERR-010](../../spec/06-fehler.md),
 [ERR-016](../../spec/06-fehler.md)). Der Prototyp setzt sie so um: Der Standard `NoopReportSink` sendet nichts; erst der
 Tipp auf „Bericht senden“ im Detail-Dialog ruft `send(ErrorReport(code))` auf, und der Bericht enthält nur den
 Fehlercode. `installErrorHandlers(reports: …)` in `main.dart` ist die Stelle für einen echten Adapter; er wird als Parameter an
@@ -645,14 +646,14 @@ Fehlercode. `installErrorHandlers(reports: …)` in `main.dart` ist die Stelle f
 „Widget-Fehler: ruhiger Hinweis und genau ein Dialog“ in `app_test.dart` prüft beides: ohne Tippen kein Bericht,
 nach dem Tippen genau einer. **Zielbild** bleibt: Der Bericht wird **vor dem Senden angezeigt** und redigiert. Die UI-Spezifikation legt fest, was nie enthalten sein
 darf: Eingaben, Feldwerte, Dateinamen, Koordinaten, URLs mit Parametern, die Textform fremder Ausnahmen
-([ERR-71](../../../ui/doc/spec/06-fehlerbehandlung.md)). Erlaubt sind die App-Version, die Plattform, die Locale, der Fehlercode und
+([ERR-71](../../../ui/doc/spec/07-fehler.md)). Erlaubt sind die App-Version, die Plattform, die Locale, der Fehlercode und
 eine gekürzte Stackspur. Es gibt keinen Crash-Reporter eines Drittanbieters
-([ERR-10](../../../ui/doc/spec/06-fehlerbehandlung.md)). Das schützt Nutzer, denn gerade bei Rätseln stehen in den Eingaben oft
+([ERR-10](../../../ui/doc/spec/07-fehler.md)). Das schützt Nutzer, denn gerade bei Rätseln stehen in den Eingaben oft
 Orte und Lösungen.
 
 ## 8. Die Abbildung auf HTTP im Server
 Der Server hat kein Widget, aber dieselbe Logik und dasselbe `AppException`. Die Abbildung auf HTTP steht an **einer**
-Stelle, in [`gcw_server/lib/src/json.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_server/lib/src/json.dart). Der Kern kennt kein
+Stelle, in [`gcw_server/lib/src/json.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_server/lib/src/json.dart). Der Kern kennt kein
 HTTP ([ERR-012](../../spec/06-fehler.md), [BUILD-010](../../spec/09-build-server.md)).
 
 ```dart
@@ -679,7 +680,7 @@ Map<String, Object?> problemJson(AppException error) => {
 
 `switch` als Ausdruck über ein `enum` heißt: Kommt ein sechster `ErrorKind` dazu, kompiliert die Datei erst, wenn er
 hier eine Zeile hat. Der Aufruf `POST /tools/divide` mit `{"numerator": 1, "denominator": 0}` ergibt (Test „Fehlerpfad:
-Division durch Null → 422 + problem+json“ in [`api_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_server/test/api_test.dart)):
+Division durch Null → 422 + problem+json“ in [`api_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_server/test/api_test.dart)):
 
 ```json
 {
@@ -772,7 +773,7 @@ kein Fehler**: Ein abgebrochener Lauf endet im Zustand `cancelled`, ohne `RunErr
 4. Du schreibst einen Test im Kern, der den Fehlerpfad prüft ([ERR-014](../../spec/06-fehler.md)).
 
 Der Test nutzt die Hilfsfunktionen aus
-[`run_tool.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/test/support/run_tool.dart). `runErr` führt das Tool über
+[`run_tool.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/test/support/run_tool.dart). `runErr` führt das Tool über
 `ToolEntry.runValues` aus, also **genau wie App und Server**, einschließlich der Feldprüfung:
 
 ```dart
@@ -824,18 +825,18 @@ genau ein Dialog“, reicht für die Oberfläche. Die Hooks selbst setzt der Tes
 | `ErrorBoundary`, `ErrorCenter`, `AppLog` | [ERR-007, ERR-009, ERR-011](../../spec/06-fehler.md) | **nicht gebaut** | – |
 | HTTP-Abbildung | [ERR-012, ERR-013](../../spec/06-fehler.md), [BUILD-010](../../spec/09-build-server.md) | `json.dart`, `server.dart` | `api_test.dart` |
 | Fehler in Läufen | [ERR-018](../../spec/06-fehler.md), [RUN-005](../../spec/19-lauf.md), [RUN-015](../../spec/19-lauf.md), [RUN-018](../../spec/19-lauf.md) | `run_contract.dart` | `run_controller_test.dart`, `run_timeout_test.dart` |
-| UI-Sicht | [07-fehler.md](../../../ui/doc/spec/06-fehlerbehandlung.md) | [UI-Handbuch: Bildschirme](ui/50-bildschirme.html) | – |
+| UI-Sicht | [07-fehler.md](../../../ui/doc/spec/07-fehler.md) | [UI-Handbuch: Bildschirme](ui/50-bildschirme.html) | – |
 
 Anforderung: [Q1](../../anforderungen.md). Das Zusammenspiel mit Tests und Fehler-UI erklärt [Kapitel 60](60-tests.md).
 
 ## 13. Widersprüche zwischen den Quellen
 - Dieser frühere Widerspruch ist aufgelöst: [ERR-020](../../spec/06-fehler.md) folgt jetzt
-  [ERR-38](../../../ui/doc/spec/06-fehlerbehandlung.md). Zuerst erscheint eine **Snackbar** „Unerwarteter Fehler“ mit „Details“
+  [ERR-38](../../../ui/doc/spec/07-fehler.md). Zuerst erscheint eine **Snackbar** „Unerwarteter Fehler“ mit „Details“
   (höchstens eine je 10 s), erst „Details“ öffnet den Dialog. Der Prototyp setzt das so um.
 - [ERR-001](../../spec/06-fehler.md) nennt `AppException` als `final class` (`code`, `ErrorKind`, `fields`), wie im
-  Prototyp; die UI-Spezifikation ([ERR-11](../../../ui/doc/spec/06-fehlerbehandlung.md)) will eine Hierarchie von Untertypen
+  Prototyp; die UI-Spezifikation ([ERR-11](../../../ui/doc/spec/07-fehler.md)) will eine Hierarchie von Untertypen
   mit `messageKey`, `userAction` und `severity`. Der Prototyp hat eine einzige Klasse mit `kind`.
-- Die UI-Spezifikation ([ERR-26](../../../ui/doc/spec/06-fehlerbehandlung.md)) will den Fehlertext aus **einer** Funktion
+- Die UI-Spezifikation ([ERR-26](../../../ui/doc/spec/07-fehler.md)) will den Fehlertext aus **einer** Funktion
   `errorMessage(l, e)` mit exhaustivem `switch` beziehen. Der Prototyp übersetzt den Code direkt mit
   `tr(locale, error.code)`.
 - Das Beispiel unter [ERR-005](../../spec/06-fehler.md) verwendet `AppException.validation`, das im Prototyp nicht

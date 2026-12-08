@@ -60,32 +60,32 @@
 <p><strong>Schritt 4: Texte.</strong> Die Schlüssel <code>&lt;id&gt;_title</code>, <code>&lt;id&gt;_description</code> und <code>&lt;id&gt;_example</code> des Bestands (zusammengesetzt, in einer globalen <code>en.json</code> mit 8.359 Schlüsseln) werden zu statischen Schlüsseln in der <code>l10n/en.arb</code> des Tool-Ordners (<a href="50-i18n.html">Kapitel 50</a>). Die Übersetzungen der anderen Sprachen übernimmt der Crowdin-Workflow.</p>
 <p><strong>Schritt 5: Generator, Tests, Prüfliste.</strong> Generator laufen lassen, Tests grün, Definition of Done abhaken (Abschnitt 6).</p>
 <p>Als Beispiel das <strong>Ergebnis</strong> der Migration von ROT-13. Im Bestand ist es ein <code>GCWTool</code> mit einem Widget, einem <code>GCWTwoOptionsSwitch</code> für Encode/Decode und der Rotationslogik in <code>base_rot.dart</code> (<a href="bestand.html"><code>bestand.md</code></a>, T5). Im Prototyp besteht es aus Daten und zwei reinen Funktionen:</p>
-<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/lib/tools/crypto/rotation_rot13/definition.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_core/lib/tools/crypto/rotation_rot13/definition.dart
-const rot13Definition = ToolDefinition(
-  id: 'rotation_rot13', // stabil: Links, Verlauf, Tabs, REST
-  titleKey: 'tool.rotation_rot13', // statischer Schlüssel (L10N-002)
-  category: 'crypto',
-  codec: true,
-  body: FormBody([
-    FieldSpec('input', 'rotation_rot13.input', TextFieldKind(multiline: true)),
-  ]),
-  keywords: ['rotation_rot13.keywords'],
-  groups: ['group.letter_codes'],
-  order: 10,
-);</code></pre></div></details>
-<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/lib/tools/crypto/rotation_rot13/run.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_core/lib/tools/crypto/rotation_rot13/run.dart
-final class Rot13Tool extends CodecTool&lt;Rot13Model&gt; {
-  const Rot13Tool();
-  @override
-  ToolDefinition get definition =&gt; rot13Definition;
-  @override
-  Rot13Model create(FieldValues values) =&gt; Rot13Model(values.text('input'));
-  @override
-  Result&lt;ToolOutput&gt; encode(Rot13Model model) =&gt; encodeRot13(model);
-  @override
-  Result&lt;ToolOutput&gt; decode(Rot13Model model) =&gt; decodeRot13(model);
-}
-ToolEntry createEntry() =&gt; const ToolEntry(Rot13Tool());</code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/lib/tools/crypto/rotation_rot13/definition.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_core/lib/tools/crypto/rotation_rot13/definition.dart</span>
+<span class="k">const</span><span class="w"> </span><span class="n">rot13Definition</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ToolDefinition</span><span class="p">(</span>
+<span class="w">  </span><span class="nl">id:</span><span class="w"> </span><span class="s1">'rotation_rot13'</span><span class="p">,</span><span class="w"> </span><span class="c1">// stabil: Links, Verlauf, Tabs, REST</span>
+<span class="w">  </span><span class="nl">titleKey:</span><span class="w"> </span><span class="s1">'tool.rotation_rot13'</span><span class="p">,</span><span class="w"> </span><span class="c1">// statischer Schlüssel (L10N-002)</span>
+<span class="w">  </span><span class="nl">category:</span><span class="w"> </span><span class="s1">'crypto'</span><span class="p">,</span>
+<span class="w">  </span><span class="nl">codec:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<span class="w">  </span><span class="nl">body:</span><span class="w"> </span><span class="n">FormBody</span><span class="p">([</span>
+<span class="w">    </span><span class="n">FieldSpec</span><span class="p">(</span><span class="s1">'input'</span><span class="p">,</span><span class="w"> </span><span class="s1">'rotation_rot13.input'</span><span class="p">,</span><span class="w"> </span><span class="n">TextFieldKind</span><span class="p">(</span><span class="nl">multiline:</span><span class="w"> </span><span class="kc">true</span><span class="p">)),</span>
+<span class="w">  </span><span class="p">]),</span>
+<span class="w">  </span><span class="nl">keywords:</span><span class="w"> </span><span class="p">[</span><span class="s1">'rotation_rot13.keywords'</span><span class="p">],</span>
+<span class="w">  </span><span class="nl">groups:</span><span class="w"> </span><span class="p">[</span><span class="s1">'group.letter_codes'</span><span class="p">],</span>
+<span class="w">  </span><span class="nl">order:</span><span class="w"> </span><span class="m">10</span><span class="p">,</span>
+<span class="p">);</span></code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/lib/tools/crypto/rotation_rot13/run.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_core/lib/tools/crypto/rotation_rot13/run.dart</span>
+<span class="kd">final</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">Rot13Tool</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">CodecTool</span><span class="o">&lt;</span><span class="n">Rot13Model</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">Rot13Tool</span><span class="p">();</span>
+<span class="w">  </span><span class="nd">@override</span>
+<span class="w">  </span><span class="n">ToolDefinition</span><span class="w"> </span><span class="kd">get</span><span class="w"> </span><span class="n">definition</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">rot13Definition</span><span class="p">;</span>
+<span class="w">  </span><span class="nd">@override</span>
+<span class="w">  </span><span class="n">Rot13Model</span><span class="w"> </span><span class="n">create</span><span class="p">(</span><span class="n">FieldValues</span><span class="w"> </span><span class="n">values</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">Rot13Model</span><span class="p">(</span><span class="n">values</span><span class="p">.</span><span class="n">text</span><span class="p">(</span><span class="s1">'input'</span><span class="p">));</span>
+<span class="w">  </span><span class="nd">@override</span>
+<span class="w">  </span><span class="n">Result</span><span class="o">&lt;</span><span class="n">ToolOutput</span><span class="o">&gt;</span><span class="w"> </span><span class="n">encode</span><span class="p">(</span><span class="n">Rot13Model</span><span class="w"> </span><span class="n">model</span><span class="p">,</span><span class="w"> </span><span class="n">RunContext</span><span class="w"> </span><span class="n">ctx</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">encodeRot13</span><span class="p">(</span><span class="n">model</span><span class="p">);</span>
+<span class="w">  </span><span class="nd">@override</span>
+<span class="w">  </span><span class="n">Result</span><span class="o">&lt;</span><span class="n">ToolOutput</span><span class="o">&gt;</span><span class="w"> </span><span class="n">decode</span><span class="p">(</span><span class="n">Rot13Model</span><span class="w"> </span><span class="n">model</span><span class="p">,</span><span class="w"> </span><span class="n">RunContext</span><span class="w"> </span><span class="n">ctx</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">decodeRot13</span><span class="p">(</span><span class="n">model</span><span class="p">);</span>
+<span class="p">}</span>
+<span class="n">ToolEntry</span><span class="w"> </span><span class="n">createEntry</span><span class="p">()</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">ToolEntry</span><span class="p">(</span><span class="n">Rot13Tool</span><span class="p">());</span></code></pre></div></details>
 <p>Beachte, was <strong>weggefallen</strong> ist: der Umschalter (<code>codec: true</code> erzeugt ihn in der UI), die Verwaltung der Controller, das Zusammensetzen des Titels, der Eintrag in der Registry, die Liste auf der Startseite. Der Aufwand pro Tool schrumpft auf die beiden Dateien und die Textdatei, genau das, was der Auftrag meint, wenn er sagt, die Migration lasse sich nur mit hohem Automatisierungsgrad bewältigen.</p>
 <figure class="diagram"><a class="zoom" href="diagrams/85-migration-2.svg" data-caption="Von der Altapp zum Tool-Ordner. Die Logik wandert, die Oberfläche wird aus den Widgets zu Daten abgeleitet, die Texte werden statisch."><img src="diagrams/85-migration-2.svg" alt="Von der Altapp zum Tool-Ordner. Die Logik wandert, die Oberfläche wird aus den Widgets zu Daten abgeleitet, die Texte werden statisch."></a><figcaption>Von der Altapp zum Tool-Ordner. Die Logik wandert, die Oberfläche wird aus den Widgets zu Daten abgeleitet, die Texte werden statisch.</figcaption></figure>
 <h2 id="4-abbildung-bestand-feldarten"><a id="4-abbildung-bestand--feldarten"></a>4. Abbildung Bestand → Feldarten</h2>

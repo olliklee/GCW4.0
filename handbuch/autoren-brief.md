@@ -21,7 +21,7 @@ Pflichtlektüre vor dem Schreiben: `refactoring/arc/handbuch/anforderungen-handb
 # NN · Titel
 Hinweis: KI-unterstützter Entwurf, nicht reviewt
 Status: Entwurf (Neubau nach Review R4) · Datum: 2026-12-02 · Betrifft: <R-IDs>
-Verbindlich: [`spec/02-tool.md`](../../spec/02-tool.md) (TOOL-…), [ADR-0042](../../adr/ADR-0042-feldmodell-tool-arten.md), …
+Verbindlich: [`spec/02-tool.md`](../spec/02-tool.md) (TOOL-…), [ADR-0042](../adr/ADR-0042-feldmodell-tool-arten.md), …
 ```
 
 Danach: ein Absatz „Worum es geht und was du danach kannst“, dann nummerierte `##`-Abschnitte.
@@ -50,7 +50,7 @@ Bildunterschriften: kein `?` zwischen Buchstaben, keine doppelten Anführungszei
 | Spezifikation | `[TOOL-024](../../spec/02-tool.md)` |
 | ADR | `[ADR-0042](../../adr/ADR-0042-feldmodell-tool-arten.md)` |
 | Anforderung | `[T1](../../anforderungen.md)` |
-| Prototyp-Datei | `` [`run.dart`](../../prototype/packages/gcw_core/lib/tools/math/divide/run.dart) `` |
+| Prototyp-Datei | `` [`run.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/tools/math/divide/run.dart) `` |
 | UI-Handbuch (eingebettet) | `[UI-Handbuch: Konzepte](ui/10-konzepte.html)`; Kapitel: 00-start, 10-konzepte, 11-konzepte-rahmen, 12-tool-modell, 20-design, 30-flutter-grundlagen, 40-objektkatalog, 41-katalog-eingabe … 49-katalog-abloese, 50-bildschirme, 60-tools-bauen, 61-ausnahmen-liste, 70-testen, 80-mit-ai-arbeiten, 90-referenz |
 | UI-Spezifikation | `[05-app-rahmen.md](../../../ui/doc/spec/05-app-rahmen.md)` (Pfad relativ: `../../../ui/doc/spec/…`) |
 

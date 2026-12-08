@@ -55,9 +55,9 @@ Der Server hat **eine** Regel ([RUN-034](../../spec/19-lauf.md)): Jeder Lauf bek
 
 | Datei | Aufgabe |
 |---|---|
-| [`gcw_server/lib/src/isolate_run.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_server/lib/src/isolate_run.dart) | startet den Isolate; dort läuft `ToolEntry.runValues`; Ereignisse zurückschicken |
-| [`gcw_server/lib/src/jobs.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_server/lib/src/jobs.dart) | `JobRegistry`: Job, Zeitlimit, Abbruch, `kill` |
-| [`gcw_server/lib/src/config.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_server/lib/src/config.dart) | `useIsolate` aus `GCW_ISOLATE` |
+| [`gcw_server/lib/src/isolate_run.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_server/lib/src/isolate_run.dart) | startet den Isolate; dort läuft `ToolEntry.runValues`; Ereignisse zurückschicken |
+| [`gcw_server/lib/src/jobs.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_server/lib/src/jobs.dart) | `JobRegistry`: Job, Zeitlimit, Abbruch, `kill` |
+| [`gcw_server/lib/src/config.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_server/lib/src/config.dart) | `useIsolate` aus `GCW_ISOLATE` |
 
 Der Ablauf eines normalen Laufs:
 
@@ -105,7 +105,7 @@ stateDiagram-v2
 *Eine Aussage: Egal wie ein Job endet, der Isolate endet mit.*
 
 ## 5. Beispielablauf: ein Tool, das nie anhält
-Der Test [`isolate_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_server/test/isolate_test.dart) enthält `test_hang`, ein Tool mit `while (true)` und `timeLimit` von 1 s. Es steht nur in der Testliste (`hangCatalog`), nie im Produktkatalog.
+Der Test [`isolate_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_server/test/isolate_test.dart) enthält `test_hang`, ein Tool mit `while (true)` und `timeLimit` von 1 s. Es steht nur in der Testliste (`hangCatalog`), nie im Produktkatalog.
 
 1. Der Test schickt `POST /tools/test_hang`. Der Server startet einen Isolate; dieser dreht sich in der Schleife.
 2. **Währenddessen** ruft der Test `GET /health` und `POST /tools/rotation_rot13` auf. Beide antworten sofort (der Test fordert < 900 ms für beide zusammen). Mit dem alten Verhalten hätten sie bis zum Ende der Schleife gewartet, also ewig.

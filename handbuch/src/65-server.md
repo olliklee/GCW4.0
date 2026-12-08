@@ -56,12 +56,12 @@ Der Server besteht aus sechs kleinen Dateien. Jede hat eine Aufgabe ([BUILD-027]
 
 | Datei | Aufgabe |
 |---|---|
-| [`bin/server.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_server/bin/server.dart) | Einstiegspunkt: Port aus der Umgebung lesen, Server starten, Hinweis ausgeben. |
-| [`lib/server.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_server/lib/server.dart) | `startServer` und `GcwApi`: Port binden, Route wählen, Tool aufrufen. |
-| [`lib/src/config.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_server/lib/src/config.dart) | `ServerConfig`: Asset-Ordner, Job-Limit, Zeitlimits. |
-| [`lib/src/jobs.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_server/lib/src/jobs.dart) | `JobRegistry`: Läufe, die als Job weiterlaufen (`202`), Status, Abbruch, Isolate je Lauf. |
-| [`lib/src/json.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_server/lib/src/json.dart) | Ausgabe und Fehler in JSON; die **einzige** Stelle, die einen Fehler einem HTTP-Status zuordnet. |
-| [`lib/src/openapi.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_server/lib/src/openapi.dart) | OpenAPI-Dokument aus den Tool-Definitionen. |
+| [`bin/server.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_server/bin/server.dart) | Einstiegspunkt: Port aus der Umgebung lesen, Server starten, Hinweis ausgeben. |
+| [`lib/server.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_server/lib/server.dart) | `startServer` und `GcwApi`: Port binden, Route wählen, Tool aufrufen. |
+| [`lib/src/config.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_server/lib/src/config.dart) | `ServerConfig`: Asset-Ordner, Job-Limit, Zeitlimits. |
+| [`lib/src/jobs.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_server/lib/src/jobs.dart) | `JobRegistry`: Läufe, die als Job weiterlaufen (`202`), Status, Abbruch, Isolate je Lauf. |
+| [`lib/src/json.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_server/lib/src/json.dart) | Ausgabe und Fehler in JSON; die **einzige** Stelle, die einen Fehler einem HTTP-Status zuordnet. |
+| [`lib/src/openapi.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_server/lib/src/openapi.dart) | OpenAPI-Dokument aus den Tool-Definitionen. |
 
 (Dazu kommt `lib/file_asset_source.dart`, der Dateisystem-Adapter für Assets, siehe Abschnitt 8.)
 
@@ -402,7 +402,7 @@ stateDiagram-v2
   cancelled --> [*]
 ```
 
-Die `JobRegistry` ([`jobs.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_server/lib/src/jobs.dart)) hält alle Jobs **im Arbeitsspeicher**. Beim Neustart sind sie weg; eine Datenbank wäre für die Anschauung zu viel (Annahme A-22). Gezählt gegen das Limit gleichzeitiger Jobs (`GCW_JOB_MAX`, Standard 2) wird nur ein **beförderter** Lauf, also einer, der schon `202` bekommen hat. Ist das Limit erreicht, gibt es `429` mit `Retry-After: 5`. Die Job-ID erzeugt `Random.secure()`. Beendete Jobs entfernt die Registry nach der TTL (`GCW_JOB_TTL_MS`, Standard 10 Minuten).
+Die `JobRegistry` ([`jobs.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_server/lib/src/jobs.dart)) hält alle Jobs **im Arbeitsspeicher**. Beim Neustart sind sie weg; eine Datenbank wäre für die Anschauung zu viel (Annahme A-22). Gezählt gegen das Limit gleichzeitiger Jobs (`GCW_JOB_MAX`, Standard 2) wird nur ein **beförderter** Lauf, also einer, der schon `202` bekommen hat. Ist das Limit erreicht, gibt es `429` mit `Retry-After: 5`. Die Job-ID erzeugt `Random.secure()`. Beendete Jobs entfernt die Registry nach der TTL (`GCW_JOB_TTL_MS`, Standard 10 Minuten).
 
 Die JSON-Darstellung eines Jobs:
 
@@ -530,7 +530,7 @@ $env:PORT = 9090
 dart run packages/gcw_server/bin/server.dart
 ```
 
-**Mit `Invoke-RestMethod`** (PowerShell, in einem zweiten Fenster). Die Befehle stammen aus [`HOWTO.md`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/HOWTO.md) des Prototyps:
+**Mit `Invoke-RestMethod`** (PowerShell, in einem zweiten Fenster). Die Befehle stammen aus [`HOWTO.md`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/HOWTO.md) des Prototyps:
 
 ```powershell
 # Gesundheit und Tool-Liste
@@ -557,7 +557,7 @@ try {
 }
 ```
 
-**Einen Job starten, beobachten, abbrechen** (aus [`HOWTO.md`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/HOWTO.md)):
+**Einen Job starten, beobachten, abbrechen** (aus [`HOWTO.md`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/HOWTO.md)):
 
 ```powershell
 $job = Invoke-RestMethod -Method Post -ContentType 'application/json' `
@@ -589,7 +589,7 @@ Der zweite Aufruf mit `-i` zeigt die Kopfzeilen, darunter `content-type: applica
 `error_field_unknown`, `{"numerator":"eins","denominator":2}` ergibt 422 `error_field_type`.
 
 **Als eigenständige Datei.** Der Server braucht kein Flutter, deshalb lässt er sich zu einem Programm übersetzen
-(Beleg für P2, aus [`HOWTO.md`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/HOWTO.md) und `.woodpecker.yml`):
+(Beleg für P2, aus [`HOWTO.md`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/HOWTO.md) und `.woodpecker.yml`):
 
 ```powershell
 dart compile exe packages/gcw_server/bin/server.dart -o build/server.exe

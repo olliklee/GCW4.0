@@ -5,7 +5,7 @@ Verbindlich: Dieses Kapitel enthält keine Regeln. Die Regeln stehen in [`spec/R
 
 **Worum es geht und was du danach kannst.** Diese Referenz erklärt jedes Dart-Sprachmittel und jeden Flutter-Baustein, der im Prototyp (`refactoring/arc/prototype/packages/`) tatsächlich vorkommt. Du erfährst bei jedem Begriff, was er ist, wozu er gut ist, wann man ihn nimmt und wann nicht, wie er im Prototyp aussieht und welchen Fehler Einsteiger damit häufig machen. Wo mehrere Sprachmittel dasselbe Problem lösen, steht ein eigener Vergleich (Konstruktorarten, `final` gegen `const` gegen `late`, die Klassenmodifikatoren, Vererbung gegen Komposition gegen Mixin, Enum gegen `sealed`, die Notifier-Familie). Danach kannst du den Prototyp-Code lesen und ein Tool schreiben, ohne bei jedem Schlüsselwort nachzufragen.
 
-Die Versionen sind Dart 3.14 und Flutter 3.50 (`environment: sdk: ^3.14.0` in [`pubspec.yaml`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/pubspec.yaml)). Begriffe der Architektur (Port, Generator, Erweiterungspunkt) stehen im [Glossar](95-glossar.md). Diese Referenz erklärt nur die Sprache und das Framework.
+Die Versionen sind Dart 3.14 und Flutter 3.50 (`environment: sdk: ^3.14.0` in [`pubspec.yaml`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/pubspec.yaml)). Begriffe der Architektur (Port, Generator, Erweiterungspunkt) stehen im [Glossar](95-glossar.md). Diese Referenz erklärt nur die Sprache und das Framework.
 
 > **Was dieses Kapitel nicht ist.** Es ist kein Dart-Lehrbuch. Es nennt, was GC Wizard benutzt, und erklärt es so, dass ein Einsteiger es anwenden kann. Wer mehr will, findet die Quellen am Ende des Kapitels (Abschnitt 21). Aussagen, die sich auf die Dart- oder Flutter-Version beziehen, sind an der Dokumentation geprüft; was nicht sicher war, steht hier nicht.
 
@@ -57,7 +57,7 @@ library;
 enum ErrorKind {
 ```
 
-Beispiel aus [`result.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/result.dart). Die Direktive muss vor allen `import`-Zeilen stehen. Drei Schrägstriche (`///`) leiten einen Doc-Kommentar ein, zwei (`//`) einen normalen Kommentar.
+Beispiel aus [`result.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/src/result.dart). Die Direktive muss vor allen `import`-Zeilen stehen. Drei Schrägstriche (`///`) leiten einen Doc-Kommentar ein, zwei (`//`) einen normalen Kommentar.
 
 **Häufiger Fehler.** Du schreibst `library foo;` mit Namen, weil du es aus alten Anleitungen kennst. Das geht noch, ist aber überholt. Im Projekt steht immer `library;` ohne Namen.
 
@@ -72,18 +72,19 @@ import 'package:material_ui/material_ui.dart';
 import 'fields.dart';
 ```
 
-Die erste Zeile stammt aus [`run_contract.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/run_contract.dart), die dritte aus [`tool.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/tool.dart). Die App importiert Material-Widgets aus `package:material_ui/material_ui.dart`, nicht aus `package:flutter/material.dart` ([DEP-018](../../spec/10-abhaengigkeiten.md)).
+Die erste Zeile stammt aus [`run_contract.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/src/run_contract.dart), die dritte aus [`tool.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/src/tool.dart). Die App importiert Material-Widgets aus `package:material_ui/material_ui.dart`, nicht aus `package:flutter/material.dart` ([DEP-018](../../spec/10-abhaengigkeiten.md)).
 
 **Häufiger Fehler.** Du importierst eine Datei aus `lib/src/` eines anderen Pakets (`package:gcw_core/src/fields.dart`). Dateien unter `src/` gelten als nicht öffentlich. Importiere stattdessen die öffentliche Datei `package:gcw_core/gcw_core.dart`.
 
 ### `export`: die öffentliche Oberfläche
 
-`export` reicht Namen einer Datei an jeden weiter, der die exportierende Datei importiert. [`gcw_core.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/gcw_core.dart) ist die einzige Datei, die App und Server importieren, und sie exportiert alle Verträge. Ein neues Tool ändert diese Datei nie, weil Tool-Ordner dort nicht stehen.
+`export` reicht Namen einer Datei an jeden weiter, der die exportierende Datei importiert. [`gcw_core.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/gcw_core.dart) ist die einzige Datei, die App und Server importieren, und sie exportiert alle Verträge. Ein neues Tool ändert diese Datei nie, weil Tool-Ordner dort nicht stehen.
 
 ```dart
 // Verträge
 export 'src/fields.dart';
-export 'src/job.dart';
+export 'src/output.dart';
+export 'src/run_contract.dart';
 export 'src/result.dart';
 export 'src/tool.dart';
 ```
@@ -105,7 +106,7 @@ import 'package:gcw_core/gcw_core.dart' as core;
       loadTool: core.loadTool,
 ```
 
-Das Präfix in [`services.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/services.dart) macht beim Lesen sichtbar, dass `toolDefinitions` und `loadTool` aus dem Kern kommen. Im Generator-Ergebnis [`tool_summaries.g.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tool_summaries.g.dart) trägt jede Definition ein Präfix (`s0`, `s1` …), weil viele Dateien denselben Namen `definition` hätten.
+Das Präfix in [`services.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/services.dart) macht beim Lesen sichtbar, dass `toolDefinitions` und `loadTool` aus dem Kern kommen. Im Generator-Ergebnis [`tool_summaries.g.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/tool_summaries.g.dart) trägt jede Definition ein Präfix (`s0`, `s1` …), weil viele Dateien denselben Namen `definition` hätten.
 
 **Häufiger Fehler.** Zwei Importe liefern denselben Namen, und der Compiler meldet „ambiguous import“. Lösung: einen mit `as` trennen oder mit `show` einschränken.
 
@@ -115,7 +116,7 @@ Das Präfix in [`services.dart`](https://github.com/S-Man42/GCW4.0/blob/main/ref
 
 ### Privatheit mit `_`
 
-Ein Name, der mit `_` beginnt, ist **bibliotheksprivat**: Er ist in der eigenen Datei sichtbar, nirgends sonst. Das gilt nicht nur für Klassenmitglieder, sondern auch für Top-Level-Namen wie `_error` in [`fields.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/fields.dart) oder `_dialogOpen` in [`main.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/main.dart). Es gibt kein `private`-Schlüsselwort.
+Ein Name, der mit `_` beginnt, ist **bibliotheksprivat**: Er ist in der eigenen Datei sichtbar, nirgends sonst. Das gilt nicht nur für Klassenmitglieder, sondern auch für Top-Level-Namen wie `_error` in [`fields.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/src/fields.dart) oder `_dialogOpen` in [`main.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/main.dart). Es gibt kein `private`-Schlüsselwort.
 
 **Häufiger Fehler.** Man erwartet, dass `_feld` nur innerhalb der Klasse unsichtbar ist. Zwei Klassen in derselben Datei sehen einander. Deshalb stehen im Prototyp zusammengehörige Varianten (`sealed class` und ihre Untertypen) bewusst in einer Datei.
 
@@ -134,11 +135,11 @@ Dart kennt vier Wege, eine Variable anzulegen. `var` lässt den Compiler den Typ
 
 ### `final` gegen `const` gegen `late`: wann welches
 
-**`final`** ist der Normalfall für alles, was sich nach der Zuweisung nicht mehr ändert, aber erst zur Laufzeit bekannt wird (ein Konstruktorparameter, ein Ergebnis von `DateTime.now()`). `final` schützt die **Variable**, nicht den Inhalt: Eine `final List` darf weiter wachsen. Im Prototyp ist das gewollt, zum Beispiel `final List<TabSnapshot> tabs = [];` im [`TabsController`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/tabs_controller.dart), der `tabs.add(…)` aufruft.
+**`final`** ist der Normalfall für alles, was sich nach der Zuweisung nicht mehr ändert, aber erst zur Laufzeit bekannt wird (ein Konstruktorparameter, ein Ergebnis von `DateTime.now()`). `final` schützt die **Variable**, nicht den Inhalt: Eine `final List` darf weiter wachsen. Im Prototyp ist das gewollt, zum Beispiel `final List<TabSnapshot> tabs = [];` im [`TabsController`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/tabs_controller.dart), der `tabs.add(…)` aufruft.
 
-**`const`** ist strenger. Der Wert muss schon beim Kompilieren feststehen, und er ist **tief unveränderlich**: Auch alle Teile müssen konstant sein. Gleiche konstante Ausdrücke ergeben **dieselbe** Instanz im Speicher (kanonisierte Instanz). Das hat zwei Vorteile. Es kostet zur Laufzeit nichts, und Flutter kann ein `const`-Widget beim Neuaufbau überspringen, weil es dieselbe Instanz ist wie zuvor. Alle Tool-Definitionen des Prototyps sind `const`, siehe [`divide/definition.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/math/divide/definition.dart): `const divideDefinition = ToolDefinition(…)`. Innerhalb einer `const`-Umgebung darf das innere `const` entfallen, deshalb steht vor `FormBody([...])` und `FieldSpec(...)` dort kein eigenes `const`.
+**`const`** ist strenger. Der Wert muss schon beim Kompilieren feststehen, und er ist **tief unveränderlich**: Auch alle Teile müssen konstant sein. Gleiche konstante Ausdrücke ergeben **dieselbe** Instanz im Speicher (kanonisierte Instanz). Das hat zwei Vorteile. Es kostet zur Laufzeit nichts, und Flutter kann ein `const`-Widget beim Neuaufbau überspringen, weil es dieselbe Instanz ist wie zuvor. Alle Tool-Definitionen des Prototyps sind `const`, siehe [`divide/definition.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/tools/math/divide/definition.dart): `const divideDefinition = ToolDefinition(…)`. Innerhalb einer `const`-Umgebung darf das innere `const` entfallen, deshalb steht vor `FormBody([...])` und `FieldSpec(...)` dort kein eigenes `const`.
 
-**`late`** ist die Ausnahme. Es gilt, wenn der Wert erst nach dem Konstruktor berechnet werden kann, aber nie `null` sein soll. In [`tool_page.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/tool_page.dart) entstehen `_form` und `_job` in `initState`, weil sie das `widget` brauchen:
+**`late`** ist die Ausnahme. Es gilt, wenn der Wert erst nach dem Konstruktor berechnet werden kann, aber nie `null` sein soll. In [`tool_page.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/tool_page.dart) entstehen `_form` und `_session` in `initState`, weil sie das `widget` brauchen:
 
 ```dart
 class _ToolPageState extends State<ToolPage> with WidgetsBindingObserver {
@@ -146,7 +147,7 @@ class _ToolPageState extends State<ToolPage> with WidgetsBindingObserver {
   late final ToolSession _session;
 ```
 
-`late final` heißt: einmal zuweisen, später. Liest man die Variable vorher, wirft Dart einen `LateInitializationError`. `late` mit Initialisierer (`late final x = berechne();`) berechnet den Wert erst beim ersten Zugriff (lazy). Auch Top-Level-Variablen und `static`-Felder werden in Dart erst beim ersten Zugriff initialisiert. Deshalb darf im [Alphabet-Beitrag](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/crypto/alphabet_values/contrib/alphabets.dart) eine `final Map` mit `for`-Schleife stehen: Sie wird einmal zur Laufzeit gebaut. Eine `const`-Map erlaubt keine `for`-Schleife.
+`late final` heißt: einmal zuweisen, später. Liest man die Variable vorher, wirft Dart einen `LateInitializationError`. `late` mit Initialisierer (`late final x = berechne();`) berechnet den Wert erst beim ersten Zugriff (lazy). Auch Top-Level-Variablen und `static`-Felder werden in Dart erst beim ersten Zugriff initialisiert. Deshalb darf im [Alphabet-Beitrag](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/tools/crypto/alphabet_values/contrib/alphabets.dart) eine `final Map` mit `for`-Schleife stehen: Sie wird einmal zur Laufzeit gebaut. Eine `const`-Map erlaubt keine `for`-Schleife.
 
 | Frage | Antwort | Wahl |
 |---|---|---|
@@ -165,14 +166,14 @@ Bei lokalen Variablen genügt `final x = …;`, der Typ wird abgeleitet. Bei Fel
 
 ### Top-Level-Funktionen
 
-Eine Funktion darf direkt in einer Datei stehen, ohne Klasse. Das ist der Normalfall, wenn keine Daten zusammengehören. Der Projektgrundsatz lautet: Eine reine Funktion bleibt eine Funktion (AGENTS.md 5.8). Im Prototyp sind das `parseToolLink` ([`deeplink.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/deeplink.dart)), `buildField` ([`field_renderer.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/fields/field_renderer.dart)) und `createEntry()` in jedem `run.dart`.
+Eine Funktion darf direkt in einer Datei stehen, ohne Klasse. Das ist der Normalfall, wenn keine Daten zusammengehören. Der Projektgrundsatz lautet: Eine reine Funktion bleibt eine Funktion (AGENTS.md 5.8). Im Prototyp sind das `parseToolLink` ([`deeplink.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/deeplink.dart)), `buildField` ([`field_renderer.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/fields/field_renderer.dart)) und `createEntry()` in jedem `run.dart`.
 
 ```dart
 /// Die Naht zum Generator: genau diese Top-Level-Funktion sucht er (TOOL-038).
 ToolEntry createEntry() => const ToolEntry(Rot13Tool());
 ```
 
-Aus [`rotation_rot13/run.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/crypto/rotation_rot13/run.dart). **Häufiger Fehler.** Man verpackt eine Funktion in eine Klasse mit nur einer statischen Methode. Das bringt nichts, was die Funktion nicht auch kann.
+Aus [`rotation_rot13/run.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/tools/crypto/rotation_rot13/run.dart). **Häufiger Fehler.** Man verpackt eine Funktion in eine Klasse mit nur einer statischen Methode. Das bringt nichts, was die Funktion nicht auch kann.
 
 ### Pfeil-Syntax `=>` und Blockkörper
 
@@ -208,7 +209,7 @@ final void Function(String locale) onLocaleChanged;
 final VoidCallback onThemeToggled;
 ```
 
-Mit `typedef` gibt man einem Funktionstyp einen Namen. Das macht lange Signaturen lesbar. Aus [`services.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/services.dart):
+Mit `typedef` gibt man einem Funktionstyp einen Namen. Das macht lange Signaturen lesbar. Aus [`services.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/services.dart):
 
 ```dart
 typedef Clock = DateTime Function();
@@ -216,19 +217,19 @@ typedef IdGenerator = String Function();
 typedef ToolLoader = Future<ToolEntry> Function(String id);
 ```
 
-`typedef` darf seit Dart 2.13 jeden Typ benennen, auch Records. Der Test [`rot13_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/test/rot13_test.dart) nutzt das für eine typisierte Falltabelle: `typedef Rot13Case = ({String name, String input, String mode, String expected});`.
+`typedef` darf seit Dart 2.13 jeden Typ benennen, auch Records. Der Test [`rot13_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/test/rot13_test.dart) nutzt das für eine typisierte Falltabelle: `typedef Rot13Case = ({String name, String input, String mode, String expected});`.
 
-Ein **Tear-off** übergibt eine vorhandene Methode, ohne sie aufzurufen: `controller.addListener(notifyListeners)` in [`tool_form.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/tool_form.dart) übergibt die Methode `notifyListeners`, nicht ihr Ergebnis. **Häufiger Fehler.** `onPressed: _run()` ruft `_run` sofort auf, gemeint ist `onPressed: _run` oder `onPressed: () => _run()`.
+Ein **Tear-off** übergibt eine vorhandene Methode, ohne sie aufzurufen: `controller.addListener(notifyListeners)` in [`tool_form.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/tool_form.dart) übergibt die Methode `notifyListeners`, nicht ihr Ergebnis. **Häufiger Fehler.** `onPressed: _run()` ruft `_run` sofort auf, gemeint ist `onPressed: _run` oder `onPressed: () => _run()`.
 
 ### Getter
 
-Ein **Getter** sieht aus wie ein Feld, ist aber eine Funktion ohne Klammern: `ToolDefinition get definition => rot13Definition;`. Man nimmt ihn für Werte, die sich aus anderen ableiten und billig sind. Das ist hier etwa `ToolDefinition.acceptedKeys` (in [`tool.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/tool.dart) aus dem Body berechnet, nie gepflegt) oder `bool get hasInput` in `ToolForm`. Ein Getter darf keine Nebenwirkungen haben und nichts Teures tun. Sonst nimm eine Methode.
+Ein **Getter** sieht aus wie ein Feld, ist aber eine Funktion ohne Klammern: `ToolDefinition get definition => rot13Definition;`. Man nimmt ihn für Werte, die sich aus anderen ableiten und billig sind. Das ist hier etwa `ToolDefinition.acceptedKeys` (in [`tool.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/src/tool.dart) aus dem Body berechnet, nie gepflegt) oder `bool get hasInput` in `ToolForm`. Ein Getter darf keine Nebenwirkungen haben und nichts Teures tun. Sonst nimm eine Methode.
 
 Ein abstrakter Getter in einer Oberklasse darf in der Unterklasse durch ein einfaches **Feld** überschrieben werden. `ToolBody` deklariert `List<FieldSpec> get fields;`, `FormBody` überschreibt es mit `@override final List<FieldSpec> fields;`. Für den Aufrufer ist das nicht unterscheidbar.
 
 ### `static`
 
-`static` gehört zur Klasse, nicht zur Instanz. Der Prototyp nutzt es für Konstanten (`static const _key = 'v1/favorites';` in [`favorites.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/favorites.dart)), für Zugriffsmethoden (`AppScope.of(context)`) und für Hilfsfunktionen (`static Future<void> _noop() async {}` in [`job.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/job.dart)). Eine `static`-Methode ist von einer Top-Level-Funktion nur durch den Namensraum unterschieden. Nimm `static`, wenn die Funktion eng zur Klasse gehört und unter ihrem Namen gefunden werden soll (`AppScope.of`). Sonst reicht eine Top-Level-Funktion.
+`static` gehört zur Klasse, nicht zur Instanz. Der Prototyp nutzt es für Konstanten (`static const _key = 'v1/favorites';` in [`favorites.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/favorites.dart)), für Zugriffsmethoden (`AppScope.of(context)`) und für Hilfsfunktionen (`static Future<RetentionSettings> load(KeyValueStore store)` in [`retention_settings.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/retention_settings.dart)). Eine `static`-Methode ist von einer Top-Level-Funktion nur durch den Namensraum unterschieden. Nimm `static`, wenn die Funktion eng zur Klasse gehört und unter ihrem Namen gefunden werden soll (`AppScope.of`). Sonst reicht eine Top-Level-Funktion.
 
 ## 5. Klassen und Typhierarchie
 
@@ -287,9 +288,9 @@ final class Err<T> extends Result<T> {
 }
 ```
 
-Aus [`result.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/result.dart). Die Varianten sind `final class`: Niemand kann sie weiter ableiten, also gibt es keine dritte, unbekannte Variante.
+Aus [`result.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/src/result.dart). Die Varianten sind `final class`: Niemand kann sie weiter ableiten, also gibt es keine dritte, unbekannte Variante.
 
-**`abstract interface class`** ist ein reiner Vertrag. Er hat keine Implementierung, und andere Bibliotheken dürfen ihn nur mit `implements` erfüllen, nicht mit `extends`. Das passt zu den Ports des Kerns: `KeyValueStore` in [`key_value_store.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/key_value_store.dart) wird von `InMemoryKeyValueStore` (im Kern, für Tests) und `PrefsKeyValueStore` (in der App, mit `SharedPreferences`) erfüllt.
+**`abstract interface class`** ist ein reiner Vertrag. Er hat keine Implementierung, und andere Bibliotheken dürfen ihn nur mit `implements` erfüllen, nicht mit `extends`. Das passt zu den Ports des Kerns: `KeyValueStore` in [`key_value_store.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/src/key_value_store.dart) wird von `InMemoryKeyValueStore` (im Kern, für Tests) und `PrefsKeyValueStore` (in der App, mit `SharedPreferences`) erfüllt.
 
 **`final class`** ist eine Klasse, die niemand ableiten oder nachbauen darf. Man nimmt sie für Werttypen und für Klassen, deren Verhalten nicht ersetzt werden soll.
 
@@ -331,13 +332,13 @@ Ein **Mixin** ist ein Stück Verhalten, das man in mehrere Klassen einmischen ka
 | Komposition (Feld) | Die Klasse **hat ein** Objekt und ruft es auf | Verhalten zusammenstecken und im Test ersetzen | etwas mehr Weiterleitung | `_ToolPageState` hält `ToolForm` und die `ToolSession` des Tabs |
 | Mixin (`with`) | Die Klasse **kann auch** etwas und bekommt den Code dazu | Querschnitts-Fähigkeiten, die nicht in eine Hierarchie passen | versteckte Kopplung, wenn Mixins Zustand teilen | `with WidgetsBindingObserver` |
 
-Die Faustregel des Projekts lautet: **Komposition zuerst.** Die Tool-Seite erbt nicht von einem Formular und einer Lauf-Steuerung, sie besitzt das Formular und hört die `ToolSession` ab ([`tool_page.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/tool_page.dart)). Dadurch lassen sich `ToolForm` und `ToolSession` ohne Widget testen. Vererbung kommt nur dort vor, wo ein Vertrag eine feste Familie bildet (Tool-Arten, Ergebnis, Feldarten) oder wo Flutter eine Basisklasse vorgibt (`State`, `ChangeNotifier`, `InheritedWidget`).
+Die Faustregel des Projekts lautet: **Komposition zuerst.** Die Tool-Seite erbt nicht von einem Formular und einer Lauf-Steuerung, sie besitzt das Formular und hört die `ToolSession` ab ([`tool_page.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/tool_page.dart)). Dadurch lassen sich `ToolForm` und `ToolSession` ohne Widget testen. Vererbung kommt nur dort vor, wo ein Vertrag eine feste Familie bildet (Tool-Arten, Ergebnis, Feldarten) oder wo Flutter eine Basisklasse vorgibt (`State`, `ChangeNotifier`, `InheritedWidget`).
 
 **Häufiger Fehler.** Man baut eine tiefe Vererbungskette für gemeinsamen Code. Das Ergebnis ist die Basisklasse mit allen Optionen, die SOLID „I“ verbietet. Frage stattdessen, ob eine Funktion oder ein Feld reicht.
 
 ### Erweiterungen: `extension` und `extension type`
 
-Eine **`extension`** fügt einem vorhandenen Typ Methoden hinzu, ohne ihn zu ändern. Der Prototyp definiert keine eigene, nutzt aber die des SDK: `ThemeMode.values.asNameMap()` in [`main.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/main.dart) und `.firstOrNull` in [`tabs_controller.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/tabs_controller.dart) sind Extension-Methoden.
+Eine **`extension`** fügt einem vorhandenen Typ Methoden hinzu, ohne ihn zu ändern. Der Prototyp definiert keine eigene, nutzt aber die des SDK: `ThemeMode.values.asNameMap()` in [`main.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/main.dart) und `.firstOrNull` in [`tabs_controller.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/tabs_controller.dart) sind Extension-Methoden.
 
 Ein **`extension type`** (Dart 3.3) ist ein neuer statischer Typ um einen bestehenden, ohne Laufzeitkosten. Der Compiler behandelt ihn als eigenen Typ, zur Laufzeit ist es der darunterliegende Wert:
 
@@ -348,7 +349,7 @@ Ein **`extension type`** (Dart 3.3) ist ein neuer statischer Typ um einen besteh
 extension type const ConstantsModel(String key) {}
 ```
 
-Aus [`constants/model.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/science/constants/model.dart). Ein `ConstantsModel` ist **kein** `String` für den Compiler, `.key` liefert den Inhalt. Man nimmt ihn, wenn eine ID oder ein Wert vor Verwechslung geschützt werden soll, aber kein Objekt kosten darf. **Häufiger Fehler.** Man verlässt sich zur Laufzeit auf den Typ: `value is ConstantsModel` prüft in Wahrheit den darunterliegenden `String`.
+Aus [`constants/model.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/tools/science/constants/model.dart). Ein `ConstantsModel` ist **kein** `String` für den Compiler, `.key` liefert den Inhalt. Man nimmt ihn, wenn eine ID oder ein Wert vor Verwechslung geschützt werden soll, aber kein Objekt kosten darf. **Häufiger Fehler.** Man verlässt sich zur Laufzeit auf den Typ: `value is ConstantsModel` prüft in Wahrheit den darunterliegenden `String`.
 
 ### `@override`
 
@@ -365,7 +366,7 @@ Ein Konstruktor erzeugt ein Objekt. Dart kennt dafür mehrere Formen, die unters
 | Form | Schreibweise | Wozu | Rückgabe | `const` möglich | Beispiel im Prototyp |
 |---|---|---|---|---|---|
 | generativ | `Choice(this.id, this.labelKey);` | Felder setzen | immer ein neues Objekt dieser Klasse | ja | `Choice`, `FieldSpec` |
-| mit Initialisierungsliste | `RunContext(...) : pause = pause ?? _noop;` | Felder berechnen oder prüfen vor dem Rumpf | neues Objekt | ja, wenn alles konstant ist | `RunContext`, `AppServices`, `UnitFieldKind` |
+| mit Initialisierungsliste | `RunContext(...) : _emit = onEvent;` | Felder berechnen oder prüfen vor dem Rumpf | neues Objekt | ja, wenn alles konstant ist | `RunContext`, `AppServices`, `UnitFieldKind` |
 | benannt | `Klasse.name(...)` | mehrere Wege zum Objekt mit sprechendem Namen | neues Objekt (generativ) | ja | im Prototyp nur als `factory` |
 | weiterleitend | `Klasse.name() : this(0);` | einen Konstruktor auf einen anderen abbilden | neues Objekt | ja | im Prototyp nicht verwendet |
 | `const` | `const Choice(…)` | Compile-Zeit-Konstante | kanonische Instanz | ist selbst `const` | `ToolEntry`, `FieldSpec`, `Choice` |
@@ -385,23 +386,27 @@ final class Choice {
 }
 ```
 
-Aus [`fields.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/fields.dart). Positionale Parameter können auch optional sein, wenn man sie in eckige Klammern setzt (`const InMemoryAssetSource([this.files = const {}]);` in [`assets.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/assets.dart)). **Häufiger Fehler.** `const` auf einem Konstruktor mit nicht-`final` Feld: Der Compiler meldet das als Fehler, denn eine Konstante darf sich nicht ändern.
+Aus [`fields.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/src/fields.dart). Positionale Parameter können auch optional sein, wenn man sie in eckige Klammern setzt (`const InMemoryAssetSource([this.files = const {}]);` in [`assets.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/src/assets.dart)). **Häufiger Fehler.** `const` auf einem Konstruktor mit nicht-`final` Feld: Der Compiler meldet das als Fehler, denn eine Konstante darf sich nicht ändern.
 
 ### Initialisierungsliste
 
 Nach dem Doppelpunkt stehen Zuweisungen und Prüfungen, die **vor** dem Rumpf laufen. Man nimmt sie, wenn ein Feld aus einem Parameter berechnet wird oder `assert` den Aufruf prüfen soll. Der Rumpf kann dann entfallen.
 
 ```dart
-// gcw_core/lib/src/job.dart: Standardwert für den Funktionsparameter
-const RunContext({Future<void> Function()? pause, this.assets})
-  : pause = pause ?? _noop;
+// gcw_core/lib/src/run_contract.dart: Parameter auf ein privates Feld legen
+RunContext({
+  this.assets,
+  this.catalogs = const Catalogs(),
+  void Function(RunEvent event)? onEvent,
+  this.slice = checkpointSlice,
+}) : _emit = onEvent;
 
 // gcw_core/lib/src/fields.dart: Prüfung beim Anlegen
 const UnitFieldKind({this.category, this.categoryField})
   : assert(category != null || categoryField != null);
 ```
 
-`pause ?? _noop` funktioniert hier auch in einem `const`-Konstruktor, weil der Tear-off einer statischen Funktion konstant ist. `assert` läuft nur im Debug-Modus. Im Release ist die Prüfung weg. **Häufiger Fehler.** Man benutzt `this` in der Liste. Das geht nicht, das Objekt gibt es noch nicht. Parameter und andere Initialisierungen sind erlaubt.
+`_emit = onEvent` legt einen benannten Parameter auf ein privates Feld; ein privater benannter Parameter (`this._emit`) ist in Dart nicht erlaubt. `assert` läuft nur im Debug-Modus. Im Release ist die Prüfung weg. **Häufiger Fehler.** Man benutzt `this` in der Liste. Das geht nicht, das Objekt gibt es noch nicht. Parameter und andere Initialisierungen sind erlaubt.
 
 ### Benannte Konstruktoren
 
@@ -441,7 +446,7 @@ factory AppServices.standard() {
 }
 ```
 
-Der erste Fall schützt vor Vergessen: Wer ein Limit melden will, kann `code` und `kind` nicht falsch kombinieren. Der zweite ist die Verdrahtung der Dienste an einer Stelle, der **Composition Root** ([Kapitel 10, Abschnitt 7](10-architektur.md)). Das dritte Beispiel ist [`ServerConfig.fromEnvironment()`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_server/lib/src/config.dart): Es liest Umgebungsvariablen und fällt auf Standardwerte zurück.
+Der erste Fall schützt vor Vergessen: Wer ein Limit melden will, kann `code` und `kind` nicht falsch kombinieren. Der zweite ist die Verdrahtung der Dienste an einer Stelle, der **Composition Root** ([Kapitel 10, Abschnitt 7](10-architektur.md)). Das dritte Beispiel ist [`ServerConfig.fromEnvironment()`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_server/lib/src/config.dart): Es liest Umgebungsvariablen und fällt auf Standardwerte zurück.
 
 **Häufiger Fehler.** Man hält `factory` für „baut später“. Der Factory-Code läuft sofort, beim Aufruf. Wer den Bau verzögern will, übergibt eine Funktion (Builder, siehe unten).
 
@@ -480,7 +485,7 @@ const ServerConfig({
 const ServerConfig(maxConcurrentJobs: 4)
 ```
 
-Für veränderliche Objekte, die man schrittweise einrichtet, gibt es die **Kaskade** `..` (Abschnitt [10](#10-collections)): `_form = ToolForm(…)..addListener(_onFormChanged);`. Für unveränderliche Objekte, von denen man eine leicht geänderte Kopie braucht, hat sich in Flutter `copyWith` eingebürgert: `MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale))` in [`main.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/main.dart).
+Für veränderliche Objekte, die man schrittweise einrichtet, gibt es die **Kaskade** `..` (Abschnitt [10](#10-collections)): `_form = ToolForm(…)..addListener(_onFormChanged);`. Für unveränderliche Objekte, von denen man eine leicht geänderte Kopie braucht, hat sich in Flutter `copyWith` eingebürgert: `MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale))` in [`main.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/main.dart).
 
 Ein echter Builder lohnt sich nur, wenn der Bau **mehrere Schritte mit Prüfung** braucht, die man nicht in einem Aufruf ausdrücken kann, zum Beispiel wenn Teile erst nach und nach eintreffen. Im Prototyp gibt es keinen. Flutters `XxxBuilder`-Klassen (`LayoutBuilder`, `FutureBuilder`) sind etwas anderes: Sie sind **Widgets**, die eine Funktion bekommen, die sie später aufrufen (Abschnitt [16](#16-groessen-frames-app-ereignisse)).
 
@@ -515,7 +520,7 @@ enum FontSizeLevel {
 }
 ```
 
-Aus [`app_scope.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/app_scope.dart). Jeder Wert hat `.name` (`'medium'`), und `FontSizeLevel.values.asNameMap()[text]` macht aus einem gespeicherten Text wieder den Wert. So legt `main.dart` Einstellungen ab: `value.name` schreiben, `asNameMap()[stored]` lesen. Weitere Enums des Prototyps: `ErrorKind`, `LimitKind`, `ServerExposure`, `JobState`, `AppDestination`.
+Aus [`app_scope.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/app_scope.dart). Jeder Wert hat `.name` (`'medium'`), und `FontSizeLevel.values.asNameMap()[text]` macht aus einem gespeicherten Text wieder den Wert. So legt `main.dart` Einstellungen ab: `value.name` schreiben, `asNameMap()[stored]` lesen. Weitere Enums des Prototyps: `ErrorKind`, `LimitKind`, `ServerExposure`, `JobState`, `AppDestination`.
 
 **Häufiger Fehler.** Man speichert den Index (`.index`) statt des Namens. Fügt jemand einen Wert in der Mitte ein, passt jeder alte Eintrag nicht mehr. Speichere `.name`.
 
@@ -524,15 +529,17 @@ Aus [`app_scope.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/a
 Ein **Record** fasst mehrere Werte zusammen, ohne dass man eine Klasse schreibt. Positionale Felder heißen `$1`, `$2`; benannte Felder stehen in geschweiften Klammern.
 
 ```dart
-// gcw_app/lib/src/tabs_controller.dart: Rückgabetyp ist (toolId, values) oder null
-Future<(String, Map<String, Object?>)?> _readRecord(String key) async {
+// gcw_app/lib/src/tabs_controller.dart: benannter Record mit Liste positionaler Paare, oder null
+static ({List<(String, Map<String, Object?>)> frames, String? resultPreview})?
+_readRecord(String? raw) {
   // ...
-  return (toolId, values.cast<String, Object?>());
+  return (frames: [(toolId, values.cast<String, Object?>())], resultPreview: null);
 }
 
-// Aufrufer
-final entry = await services.loadTool(record.$1);
-loaded.add(TabSnapshot(id, entry, record.$2));
+// Aufrufer: benanntes Feld lesen, Paare direkt zerlegen
+for (final (toolId, values) in record.frames) {
+  frames.add(TabFrame('f${frames.length}', await services.loadTool(toolId), values));
+}
 ```
 
 ```dart
@@ -540,7 +547,7 @@ loaded.add(TabSnapshot(id, entry, record.$2));
 final (double, double)? Function(String input) parse;
 ```
 
-Das Muster **Destrukturierung** zerlegt einen Record in Variablen: `final (toolId, values) = record;`. Im Prototyp nicht verwendet, aber gleichwertig zu `record.$1` und `record.$2`. Benannte Records mit `typedef` taugen für Testtabellen, weil ein Tippfehler im Feldnamen sofort auffällt (`typedef Rot13Case = ({String name, String input, String mode, String expected});` in [`rot13_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/test/rot13_test.dart), [TEST-026](../../spec/08-tests.md)).
+Das Muster **Destrukturierung** zerlegt einen Record in Variablen: `final (toolId, values) = pair;`, gleichwertig zu `pair.$1` und `pair.$2`. Der Prototyp nutzt es in der `for`-Schleife oben (`for (final (toolId, values) in record.frames)`). Benannte Records mit `typedef` taugen für Testtabellen, weil ein Tippfehler im Feldnamen sofort auffällt (`typedef Rot13Case = ({String name, String input, String mode, String expected});` in [`rot13_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/test/rot13_test.dart), [TEST-026](../../spec/08-tests.md)).
 
 **Wann Record, wann Klasse.** Ein Record passt für ein kurzes, lokales Bündel. Sobald der Wert einen Namen, Methoden oder Dokumentation braucht, ist eine Klasse (`TabSnapshot`, `DeepLinkTarget`) richtiger. **Häufiger Fehler.** Man gibt Records mit sieben Positionsfeldern zurück und niemand weiß, was `$5` ist.
 
@@ -569,10 +576,11 @@ Ein `switch` kann ein **Ausdruck** sein, der einen Wert liefert (`=>` je Fall, K
 ```dart
 // gcw_app/lib/tab_host.dart: Ausdruck über ein Enum, jeder Fall ein Widget
 Widget _destinationPage() => switch (_destination) {
-  AppDestination.start => HomePage(onOpen: _open, tools: _services.tools, usage: _usage),
-  AppDestination.tools => ToolsPage(tools: _services.tools, onOpen: _open),
+  AppDestination.start => HomePage(/* ... */ lastUsed: _lastUsed, infoOf: _infoOf),
+  AppDestination.tools => ToolsPage(tools: _services.tools, onOpen: _open, infoOf: _infoOf),
   AppDestination.favorites => FavoritesPage(/* ... */),
-  AppDestination.tabs => TabsSheetLauncher(tabs: _tabs), // Tabs: Bottom-Sheet (R6)
+  // Aktionsziele werden nie als Seite gewählt (`_go`); Rückfall: Start.
+  AppDestination.tabs || AppDestination.menu => HomePage(/* ... */),
 };
 ```
 
@@ -594,11 +602,11 @@ switch (result) {
 }
 ```
 
-Der `switch` hat keinen `default`, und trotzdem ist er vollständig, weil `Result` `sealed` ist und nur `Ok` und `Err` kennt. Dasselbe Muster liest in `buildField` ([`field_renderer.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/fields/field_renderer.dart)) die Grenzen einer Ganzzahl: `IntegerFieldKind(:final min, :final max) => _textInput(…)`.
+Der `switch` hat keinen `default`, und trotzdem ist er vollständig, weil `Result` `sealed` ist und nur `Ok` und `Err` kennt. Dasselbe Muster liest in `buildField` ([`field_renderer.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/fields/field_renderer.dart)) die Grenzen einer Ganzzahl: `IntegerFieldKind(:final min, :final max) => _textInput(…)`.
 
 ### Oder-Muster
 
-Mit `||` fasst man mehrere Muster zu einem Fall zusammen: `case TextFieldKind() || CoordinateFieldKind():` in [`fields.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/fields.dart) prüft beide Feldarten gleich (beide sind Text). Ein Beispiel ist `case RunProgress() || RunPartial(): break;` für „dieser Fall ist hier nicht von Belang“ (so würde ein Server-Code, der nur auf das Ende wartet, die Zwischenereignisse zusammenfassen).
+Mit `||` fasst man mehrere Muster zu einem Fall zusammen: `case TextFieldKind() || CoordinateFieldKind():` in [`fields.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/src/fields.dart) prüft beide Feldarten gleich (beide sind Text). Ein Beispiel ist `case RunProgress() || RunPartial(): break;` für „dieser Fall ist hier nicht von Belang“ (so würde ein Server-Code, der nur auf das Ende wartet, die Zwischenereignisse zusammenfassen).
 
 ### Guard `when`
 
@@ -683,7 +691,7 @@ In Dart ist ein Typ **nicht nullable**, solange man kein `?` anhängt. `String` 
 
 `??` liefert einen Ersatz. Es ersetzt `x != null ? x : y` und ist die ehrliche Form eines **sichtbaren Standardwertes**. Das Projekt verbietet stille Defaults, die einen Fehler verstecken (ERR-004), erlaubt aber Standardwerte, die in der Definition stehen. In `main.dart` steht `ThemeMode.values.asNameMap()[theme] ?? _themeMode`: Ist der gespeicherte Name unbekannt, bleibt der aktuelle Wert.
 
-`??=` setzt nur, wenn noch nichts da ist. Im Adapter `PrefsKeyValueStore` ([`prefs_key_value_store.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/prefs_key_value_store.dart)) holt der Getter die `SharedPreferences`-Instanz beim ersten Zugriff und merkt sie sich:
+`??=` setzt nur, wenn noch nichts da ist. Im Adapter `PrefsKeyValueStore` ([`prefs_key_value_store.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/prefs_key_value_store.dart)) holt der Getter die `SharedPreferences`-Instanz beim ersten Zugriff und merkt sie sich:
 
 ```dart
 SharedPreferences? _prefs;
@@ -729,7 +737,7 @@ Im Prototyp nicht verwendet. Ein `?` vor einem Ausdruck in einem Listen-, Set- o
 
 ### `if` und `for` innerhalb von Literalen, Spread
 
-In einem Collection-Literal dürfen `if`, `for` und `...` (Spread) stehen. So entsteht eine Menge aus Bedingungen ohne Zwischenvariable. `acceptedKeys` in [`tool.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/tool.dart) baut die Menge der Schlüssel, die ein Tool annimmt, in einem einzigen Ausdruck:
+In einem Collection-Literal dürfen `if`, `for` und `...` (Spread) stehen. So entsteht eine Menge aus Bedingungen ohne Zwischenvariable. `acceptedKeys` in [`tool.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/src/tool.dart) baut die Menge der Schlüssel, die ein Tool annimmt, in einem einzigen Ausdruck:
 
 ```dart
 Set<String> get acceptedKeys {
@@ -746,7 +754,7 @@ Set<String> get acceptedKeys {
 }
 ```
 
-Das `for` hier ist kein Schleifen-Statement, sondern ein Element. `...[a, b]` fügt mehrere Elemente auf einmal ein. Spread kopiert außerdem Listen unverändert: `[..._ids, id]` in [`favorites.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/favorites.dart) hängt `id` an eine **neue** Liste an, statt die alte zu ändern. Ein null-sicherer Spread heißt `...?liste`.
+Das `for` hier ist kein Schleifen-Statement, sondern ein Element. `...[a, b]` fügt mehrere Elemente auf einmal ein. Spread kopiert außerdem Listen unverändert: `[..._ids, id]` in [`favorites.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/favorites.dart) hängt `id` an eine **neue** Liste an, statt die alte zu ändern. Ein null-sicherer Spread heißt `...?liste`.
 
 ### Kaskade `..`
 
@@ -844,7 +852,7 @@ Nach jedem `await` kann sich die Welt geändert haben. Darum steht dort `if (!mo
 
 **Häufiger Fehler.** (1) Man vergisst `await`. Der Code läuft weiter, ohne das Ergebnis, und Fehler im `Future` bleiben unbemerkt. (2) Man benutzt `setState` oder `context` nach einem `await`, ohne `mounted` zu prüfen. (3) Man schreibt `async`, obwohl nichts darin wartet. Das ist harmlos, aber unnötig.
 
-`Future.delayed(duration)` liefert ein `Future`, das nach der Zeit fertig ist. Der Prototyp nutzt es für den Haltepunkt eines Laufs: `Future<void>.delayed(Duration.zero)` in `RunContext.checkpoint` ([`run_contract.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/run_contract.dart)). `Timer(duration, callback)` ruft einen Rückruf nach der Zeit auf und lässt sich vorher mit `cancel()` abbrechen. [`tool_page.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/tool_page.dart) entprellt damit das Speichern des Tab-Standes (400 ms nach der letzten Eingabe).
+`Future.delayed(duration)` liefert ein `Future`, das nach der Zeit fertig ist. Der Prototyp nutzt es für den Haltepunkt eines Laufs: `Future<void>.delayed(Duration.zero)` in `RunContext.checkpoint` ([`run_contract.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/src/run_contract.dart)). `Timer(duration, callback)` ruft einen Rückruf nach der Zeit auf und lässt sich vorher mit `cancel()` abbrechen. [`tool_page.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/tool_page.dart) entprellt damit das Speichern des Tab-Standes (400 ms nach der letzten Eingabe).
 
 In `tab_host.dart` steht für dasselbe auch die Kettenform: `_services.history.load().then((entries) { … })`. `then` und `await` sind gleichwertig. Der Prototyp bevorzugt `await`, weil es linear zu lesen ist.
 
@@ -947,8 +955,11 @@ final class UnknownToolException implements Exception {
 ```dart
 // gcw_app/lib/src/tabs_controller.dart: nur den erwarteten Fall abfangen
 try {
-  final entry = await services.loadTool(record.$1);
-  loaded.add(TabSnapshot(id, entry, record.$2));
+  final frames = <TabFrame>[];
+  for (final (toolId, values) in record.frames) {
+    frames.add(TabFrame('f${frames.length}', await services.loadTool(toolId), values));
+  }
+  loaded.add(TabSnapshot.frames(id, frames, assets: _newStore(id)));
 } on UnknownToolException {
   continue;      // alter Tab, Tool gibt es nicht mehr: überspringen
 }
@@ -1088,9 +1099,10 @@ void dispose() {
   WidgetsBinding.instance.removeObserver(this);
   _snapshotTimer?.cancel();
   unawaited(_saveOnLeave());
-  _job
-    ..removeListener(_rebuild)
-    ..dispose(); // beendet ein laufendes Abo (JOB-013)
+  unawaited(_runSub?.cancel());
+  // Nur eine selbst gebaute Sitzung endet mit der Seite; die eines Tabs
+  // gehört dem `TabsController` (RUN-017).
+  if (_ownsSession) _session.dispose();
   _form
     ..removeListener(_onFormChanged)
     ..dispose();
@@ -1127,7 +1139,7 @@ if (context.mounted) {
 
 ### `BuildContext`
 
-Der `BuildContext` ist die **Position eines Widgets im Baum**. Man fragt ihn nach Dingen oberhalb: `Theme.of(context)`, `MediaQuery.sizeOf(context)`, `AppScope.of(context)`, `Navigator.of(context)`. Zwei Regeln. Erstens: Ein `context` gehört zu **einem** Widget. Hat man ihn in einem Callback, der später läuft, kann das Widget schon weg sein (siehe `mounted`). Zweitens: Ein Kontext sieht nur, was **oberhalb** liegt. `Theme.of(context)` auf einer Ebene, die selbst das Theme erst einfügt, findet es nicht. Darum steht in [`main.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/main.dart) für den Platzhalter eines kaputten Widgets ein `Builder`:
+Der `BuildContext` ist die **Position eines Widgets im Baum**. Man fragt ihn nach Dingen oberhalb: `Theme.of(context)`, `MediaQuery.sizeOf(context)`, `AppScope.of(context)`, `Navigator.of(context)`. Zwei Regeln. Erstens: Ein `context` gehört zu **einem** Widget. Hat man ihn in einem Callback, der später läuft, kann das Widget schon weg sein (siehe `mounted`). Zweitens: Ein Kontext sieht nur, was **oberhalb** liegt. `Theme.of(context)` auf einer Ebene, die selbst das Theme erst einfügt, findet es nicht. Darum steht in [`main.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/main.dart) für den Platzhalter eines kaputten Widgets ein `Builder`:
 
 ```dart
 Widget errorPlaceholder(FlutterErrorDetails details) => Builder(
@@ -1155,7 +1167,7 @@ ToolPage _toolPage(TabSnapshot tab, {required bool preview}) => ToolPage(
 );
 ```
 
-Ein `ValueKey` vergleicht nach Wert. Zwei `ValueKey('tab-7')` sind gleich. Der Test [`tabs_close_regression_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/test/tabs_close_regression_test.dart) sichert, dass das Schließen eines Tabs den Nachbarn nicht verändert (STATE-033).
+Ein `ValueKey` vergleicht nach Wert. Zwei `ValueKey('tab-7')` sind gleich. Der Test [`tabs_close_regression_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/test/tabs_close_regression_test.dart) sichert, dass das Schließen eines Tabs den Nachbarn nicht verändert (STATE-033).
 
 Ein **`GlobalKey`** ist im ganzen Baum eindeutig und gibt Zugriff auf den `State` oder den `BuildContext` des markierten Widgets von außen. Der Prototyp hat genau einen: `final navigatorKey = GlobalKey<NavigatorState>();` in `main.dart`. Er wird dem `MaterialApp` übergeben und liefert den Kontext des Navigators, damit der globale Fehlerhandler einen Dialog zeigen kann, ohne selbst ein Widget zu sein. Nimm `GlobalKey` selten: Er ist teuer und macht Abhängigkeiten schwer sichtbar.
 
@@ -1329,7 +1341,7 @@ Die Builder-Familie heißt so, weil sie eine **Funktion** bekommt, die sie spät
 
 Flutter zeichnet in **Frames**. `WidgetsBinding.instance.addPostFrameCallback(callback)` ruft den Rückruf **einmal nach dem nächsten fertigen Frame** auf. Er plant selbst keinen Frame. Der Prototyp nutzt das an zwei Stellen. Der `TabHost` öffnet einen Deeplink erst, wenn der Baum steht: `WidgetsBinding.instance.addPostFrameCallback((_) => _openFromLink());`. Der globale Fehlerhandler zeigt einen Dialog erst nach dem Frame, damit ein Fehler in `build` den Baum nicht weiter stört.
 
-Wenn ein Fehler **zwischen** zwei Frames auftritt (typisch bei einem `Future`), läuft ohne weiteren Anlass kein Frame, und der Rückruf würde spät oder nie laufen. Darum fordert `showErrorDialog` (für die Snackbar) mit `WidgetsBinding.instance.scheduleFrame()` ausdrücklich einen an. Der Kommentar in [`main.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/main.dart) nennt den Grund: Der Fehler zeigte sich im Test erst beim nächsten Tippen.
+Wenn ein Fehler **zwischen** zwei Frames auftritt (typisch bei einem `Future`), läuft ohne weiteren Anlass kein Frame, und der Rückruf würde spät oder nie laufen. Darum fordert `showErrorDialog` (für die Snackbar) mit `WidgetsBinding.instance.scheduleFrame()` ausdrücklich einen an. Der Kommentar in [`main.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/main.dart) nennt den Grund: Der Fehler zeigte sich im Test erst beim nächsten Tippen.
 
 **Häufiger Fehler.** Man ruft `showDialog` direkt in `build` oder in `initState` auf. Das ist während des Baus nicht erlaubt. Erst nach dem Frame (`addPostFrameCallback`) ist der Baum fertig.
 
@@ -1351,7 +1363,7 @@ void didChangeAppLifecycleState(AppLifecycleState state) {
 
 ### Globale Fehler-Hooks
 
-Flutter kennt drei Stellen, an denen ein Fehler ankommt. Ohne Eingriff zeigt der Debug-Modus einen roten Bildschirm und der Release-Modus einen grauen. Der Prototyp setzt in `installErrorHandlers()` ([`main.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/main.dart)) alle drei:
+Flutter kennt drei Stellen, an denen ein Fehler ankommt. Ohne Eingriff zeigt der Debug-Modus einen roten Bildschirm und der Release-Modus einen grauen. Der Prototyp setzt in `installErrorHandlers()` ([`main.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/main.dart)) alle drei:
 
 | Hook | Fängt | Was der Prototyp tut |
 |---|---|---|
@@ -1465,11 +1477,11 @@ MaterialApp(
 )
 ```
 
-`buildTheme` in [`theme.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/theme.dart) ist die einzige Stelle mit Farbwerten. Es erzeugt mit `ColorScheme.fromSeed(…)` ein vollständiges Schema, überschreibt danach jede Rolle mit `copyWith` und setzt die Komponenten-Themes. `ThemeExtension` (eigene Theme-Daten) nutzt der Prototyp nicht, das Zielbild schon ([Kapitel 09](09-ui-design.md)). **Häufiger Fehler.** Man schreibt `Color(0xFF…)` oder `Colors.red` in ein Widget ([U6](../../anforderungen.md)).
+`buildTheme` in [`theme.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/theme.dart) ist die einzige Stelle mit Farbwerten. Es erzeugt mit `ColorScheme.fromSeed(…)` ein vollständiges Schema, überschreibt danach jede Rolle mit `copyWith` und setzt die Komponenten-Themes. `ThemeExtension` (eigene Theme-Daten) nutzt der Prototyp nicht, das Zielbild schon ([Kapitel 09](09-ui-design.md)). **Häufiger Fehler.** Man schreibt `Color(0xFF…)` oder `Colors.red` in ein Widget ([U6](../../anforderungen.md)).
 
 ## 18. Deferred Loading im Web
 
-`import '…' deferred as d4;` lädt eine Bibliothek erst, wenn `await d4.loadLibrary();` läuft. Der Web-Build für JavaScript legt solche Bibliotheken in eigene Teildateien, sodass der Browser nur lädt, was gebraucht wird ([P4](../../anforderungen.md)). Der Generator schreibt die Datei [`tool_summaries.g.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tool_summaries.g.dart), in der jedes Tool-Modul `deferred` importiert wird:
+`import '…' deferred as d4;` lädt eine Bibliothek erst, wenn `await d4.loadLibrary();` läuft. Der Web-Build für JavaScript legt solche Bibliotheken in eigene Teildateien, sodass der Browser nur lädt, was gebraucht wird ([P4](../../anforderungen.md)). Der Generator schreibt die Datei [`tool_summaries.g.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/tool_summaries.g.dart), in der jedes Tool-Modul `deferred` importiert wird:
 
 ```dart
 import 'tools/crypto/rotation_rot13/definition.dart' as s4;
@@ -1487,7 +1499,7 @@ Future<ToolEntry> loadTool(String id) async {
 }
 ```
 
-Drei Dinge sind wichtig. Erstens: `definition.dart` (nur Daten) wird normal importiert, `run.dart` (Logik) verzögert. So kann die App beim Start die Liste und die Suche zeigen, ohne eine Zeile Tool-Logik zu laden. Zweitens: Auf die verzögerte Bibliothek greift man nur über das Präfix zu (`d4.createEntry()`), und erst nach `loadLibrary()`. Die Rückgabe `ToolEntry` stammt aus dem **nicht** verzögerten Kern, deshalb braucht der Aufrufer keine Typen aus `run.dart`. Drittens: Tests und Server importieren die Tools sofort (`tool_entries.g.dart`), weil sie keine Teildateien haben. Die Test-Dienste liegen darum bewusst außerhalb von `lib/` ([`test_services.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/test/support/test_services.dart)), damit die Produktions-App die sofort geladene Liste nicht benutzt.
+Drei Dinge sind wichtig. Erstens: `definition.dart` (nur Daten) wird normal importiert, `run.dart` (Logik) verzögert. So kann die App beim Start die Liste und die Suche zeigen, ohne eine Zeile Tool-Logik zu laden. Zweitens: Auf die verzögerte Bibliothek greift man nur über das Präfix zu (`d4.createEntry()`), und erst nach `loadLibrary()`. Die Rückgabe `ToolEntry` stammt aus dem **nicht** verzögerten Kern, deshalb braucht der Aufrufer keine Typen aus `run.dart`. Drittens: Tests und Server importieren die Tools sofort (`tool_entries.g.dart`), weil sie keine Teildateien haben. Die Test-Dienste liegen darum bewusst außerhalb von `lib/` ([`test_services.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/test/support/test_services.dart)), damit die Produktions-App die sofort geladene Liste nicht benutzt.
 
 Auf Android und iOS liegt der Code ohnehin im App-Paket, dort schadet `loadLibrary()` nicht. Den Nutzen bringt der Web-Build. Die Messung und der Stand des Wasm-Renderers stehen in [Kapitel 15, Abschnitt 5](15-generator.md).
 
@@ -1516,7 +1528,7 @@ for (final c in cases) {
 }
 ```
 
-Die Hilfen `runOk` und `runErr` aus [`run_tool.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/test/support/run_tool.dart) führen ein Tool über `ToolEntry.runValues` aus, genau wie App und Server. `expect(event, isA<RunDone>())` prüft den Typ des Ereignisses.
+Die Hilfen `runOk` und `runErr` aus [`run_tool.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/test/support/run_tool.dart) führen ein Tool über `ToolEntry.runValues` aus, genau wie App und Server. `expect(event, isA<RunDone>())` prüft den Typ des Ereignisses.
 
 ### Widget-Test: `testWidgets`, `pump`, `pumpAndSettle`
 
@@ -1551,7 +1563,7 @@ Future<void> run(WidgetTester tester) async {
 }
 ```
 
-Ein fachlicher UI-Test sieht dann so aus (aus [`field_renderer_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/test/field_renderer_test.dart)):
+Ein fachlicher UI-Test sieht dann so aus (aus [`field_renderer_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/test/field_renderer_test.dart)):
 
 ```dart
 testWidgets('Division: Fehler markiert das Feld (ERR-006)', (tester) async {
@@ -1566,7 +1578,7 @@ testWidgets('Division: Fehler markiert das Feld (ERR-006)', (tester) async {
 
 `pumpTool` zeigt **eine** Tool-Seite ohne Rahmen, `pumpApp` die ganze App ([TEST-005](../../spec/08-tests.md)). Beide nutzen `inMemoryServices()`: Der Speicher liegt im RAM, die Uhr ist fest, die IDs zählen fortlaufend. Dadurch ist jeder Lauf gleich. Die Größe der Testfläche setzt `setSurface` mit `tester.view.physicalSize` und räumt sie mit `addTearDown` wieder auf.
 
-Der Test `jedes Tool rendert jedes Feld` ([`field_renderer_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/test/field_renderer_test.dart)) läuft über `toolEntries` und prüft für jedes Feld, dass sein Widget (Schlüssel `field:<id>`) existiert. Ein neues Tool ist damit ohne eigenen Testcode abgedeckt, und ein Flutter-Update, das ein zentrales Widget bricht, fällt auf (Q2).
+Der Test `jedes Tool rendert jedes Feld` ([`field_renderer_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/test/field_renderer_test.dart)) läuft über `toolEntries` und prüft für jedes Feld, dass sein Widget (Schlüssel `field:<id>`) existiert. Ein neues Tool ist damit ohne eigenen Testcode abgedeckt, und ein Flutter-Update, das ein zentrales Widget bricht, fällt auf (Q2).
 
 **Häufiger Fehler.** (1) Man vergisst `pump` nach einer Aktion und prüft den alten Stand. (2) `pumpAndSettle` hängt, wenn eine Endlos-Animation läuft (zum Beispiel ein drehender Fortschrittsanzeiger): Es bricht nach einer Zeitüberschreitung ab. Dann nimmt man `pump(duration)`. (3) `find.text('Tools')` trifft mehrere Widgets, und `tap` meldet mehrdeutig. Nimm `.first`, `.last`, `find.descendant` oder besser einen Schlüssel. (4) Man verändert den Zustand zwischen Tests, weil ein Test Speicher teilt. `inMemoryServices()` liefert deshalb in jedem Test einen frischen.
 

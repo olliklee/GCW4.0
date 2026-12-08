@@ -138,8 +138,8 @@ Die Mitglieder einer Familie stehen in einer Datei, die das Tool selbst liest.
 | Fehler bei unbekanntem Schlüssel | `error_coordinate_format` | `error_member_unknown` | `error_choice_unknown` | `error_choice_unknown` | 404 `unknown_tool` |
 | Test, der Vergessenes findet | `registry_coverage_test` | `members_consistency_test` | `members_consistency_test` | `registry_coverage_test` | `registry_coverage_test` |
 
-(Die Fehlercodes stammen aus `validateValues` in [`fields.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/fields.dart), das 404 aus
-[`server.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_server/lib/server.dart).) Deeplinks zu Familienmitgliedern stehen in [Kapitel 21](21-familien.md).
+(Die Fehlercodes stammen aus `validateValues` in [`fields.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/src/fields.dart), das 404 aus
+[`server.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_server/lib/server.dart).) Deeplinks zu Familienmitgliedern stehen in [Kapitel 21](21-familien.md).
 
 ## 5. Grenzen: was **keine** Erweiterung ist
 
@@ -174,10 +174,10 @@ einheitliche Oberfläche verlässt ([ADR-0033](../../adr/ADR-0033-body-varianten
 Wenn **keiner** der Punkte passt und mehrere gleichartige Einträge zu erwarten sind, wird ein neuer Punkt angelegt. Die Spezifikation verlangt
 zuerst die Dokumentation: Tabelle und ADR zuerst, **dann** Code ([EXT-021](../../spec/17-erweiterungen.md)). Im Prototyp kostet der Code vier Dinge:
 
-1. eine Zeile in der Tabelle `_extensionPoints` in [`tool/gen.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/tool/gen.dart) (Typname, Typdatei, Listenname, Ausgabedatei);
+1. eine Zeile in der Tabelle `_extensionPoints` in [`tool/gen.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/tool/gen.dart) (Typname, Typdatei, Listenname, Ausgabedatei);
 2. die Typdatei in `packages/gcw_core/lib/src/`;
 3. ein Export der generierten Liste in `packages/gcw_core/lib/gcw_core.dart`;
-4. eine Zeile in der Punktetabelle von [`registry_coverage_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/test/registry_coverage_test.dart).
+4. eine Zeile in der Punktetabelle von [`registry_coverage_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/test/registry_coverage_test.dart).
 
 Ein neuer **Eintrag** braucht keinen dieser Schritte. Das ist der Unterschied zwischen Erweitern und Umbauen.
 

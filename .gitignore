@@ -1,0 +1,65 @@
+# .gitignore des Repositorys refactoring/arc/ (github.com/S-Man42/GCW4.0).
+# Eingecheckt werden nur Quellen. Alles hier Gelistete entsteht beim Setup
+# (prototype/tool/setup.ps1 bzw. setup.sh), beim Bauen oder in der IDE.
+# Ergänzend gelten prototype/packages/gcw_app/.gitignore und
+# prototype/packages/gcw_app/android/.gitignore (Flutter-Standard).
+
+# Dart/Flutter: Paketauflösung und Build-Ausgaben (alle Ebenen)
+.dart_tool/
+.packages
+.pub/
+.pub-cache/
+build/
+coverage/
+.flutter-plugins
+.flutter-plugins-dependencies
+# prototype/pubspec.lock wird eingecheckt (DEP-004).
+
+# Generiert vom Generator (ADR-0040, TOOL-010). Der Asset-Block in
+# prototype/packages/gcw_core/pubspec.yaml wird dagegen eingecheckt.
+prototype/packages/gcw_core/lib/*.g.dart
+
+# Android (Gradle, Kotlin, lokaler SDK-Pfad, von Flutter erzeugte Dateien)
+**/android/.gradle/
+**/android/.kotlin/
+**/android/.cxx/
+**/android/app/.cxx/
+**/android/captures/
+**/android/local.properties
+**/android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java
+**/android/key.properties
+*.keystore
+*.jks
+
+# iOS/macOS/Desktop (falls später angelegt): von Flutter erzeugt
+**/ios/Flutter/ephemeral/
+**/ios/Flutter/Generated.xcconfig
+**/ios/Flutter/flutter_export_environment.sh
+**/ios/Flutter/.last_build_id
+**/ios/Runner/GeneratedPluginRegistrant.*
+**/ios/Pods/
+**/macos/Flutter/ephemeral/
+**/windows/flutter/ephemeral/
+**/linux/flutter/ephemeral/
+
+# Handbuch: Python-Cache des Build-Werkzeugs.
+# handbuch/html/ ist zwar von handbuch/tool/build.py erzeugt, bleibt aber
+# eingecheckt: Es ist das lesbare Handbuch, und die Mermaid-Diagramme darin
+# (html/diagrams/) bräuchten sonst Node und mermaid-cli zum Neuerzeugen.
+# Wer es nicht versionieren will, nimmt das Kommentarzeichen weg:
+# handbuch/html/
+__pycache__/
+*.pyc
+
+# IDE und Betriebssystem
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.DS_Store
+Thumbs.db
+*.log
+
+# Temporäre Dateien von AI-Sitzungen (AGENTS.md §2.1)
+_tmp_agent_*/

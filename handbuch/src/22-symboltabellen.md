@@ -113,9 +113,9 @@ flowchart TB
 
 | Umsetzung | Datei | Wie sie liest |
 |---|---|---|
-| `RootBundleAssetSource` | [`gcw_app/lib/src/root_bundle_asset_source.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/root_bundle_asset_source.dart) | `rootBundle.loadString('packages/gcw_core/$path')` |
-| `FileAssetSource` | [`gcw_server/lib/file_asset_source.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_server/lib/file_asset_source.dart) | `File('$root/$path').readAsString()` |
-| `InMemoryAssetSource` | [`gcw_core/lib/src/assets.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/assets.dart) | eine `Map<String, String>` aus dem Test |
+| `RootBundleAssetSource` | [`gcw_app/lib/src/root_bundle_asset_source.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/root_bundle_asset_source.dart) | `rootBundle.loadString('packages/gcw_core/$path')` |
+| `FileAssetSource` | [`gcw_server/lib/file_asset_source.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_server/lib/file_asset_source.dart) | `File('$root/$path').readAsString()` |
+| `InMemoryAssetSource` | [`gcw_core/lib/src/assets.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/src/assets.dart) | eine `Map<String, String>` aus dem Test |
 
 Das Tool nennt immer denselben Pfad (`flagTablePath = 'lib/tools/symbols/flag_lookup/assets/flags.json'`, relativ zur Paketwurzel von `gcw_core`) und bekommt über `RunContext.assets` die Quelle der
 jeweiligen Umgebung. Das ist das Prinzip der **Abhängigkeitsumkehr** (Dependency Inversion): Der Kern definiert,
@@ -123,13 +123,17 @@ was er braucht, und die Außenschichten erfüllen es. Wie die Quelle in `RunCont
 Composition Root `AppServices` in der App und `GcwApi` im Server ([Kapitel 10](10-architektur.md)).
 
 ```dart
-// packages/gcw_core/lib/src/job.dart (Ausschnitt)
+// packages/gcw_core/lib/src/run_contract.dart (Ausschnitt)
 final class RunContext {
-  final Future<void> Function() pause;
+  RunContext({
+    this.assets,
+    this.catalogs = const Catalogs(),
+    void Function(RunEvent event)? onEvent,
+    this.slice = checkpointSlice,
+  }) : _emit = onEvent;
+
   final AssetSource? assets; // null = keine Assets
-  const RunContext({Future<void> Function()? pause, this.assets})
-    : pause = pause ?? _noop;
-  static Future<void> _noop() async {}
+  // … catalogs, progress(), checkpoint(), partial()
 }
 ```
 
@@ -138,7 +142,7 @@ Der Typ `AssetSource?` ist **nullable**: Eine Umgebung ohne Assets gibt `null` m
 
 ## 4. `flag_lookup`: zwei Fehlerarten sauber getrennt
 
-Das Tool [`flag_lookup`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/symbols/flag_lookup/run.dart) sucht zu einem
+Das Tool [`flag_lookup`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/tools/symbols/flag_lookup/run.dart) sucht zu einem
 ISO-Ländercode den Namen und das Flaggen-Emoji. Die Tabelle ist eine JSON-Liste:
 
 ```json
@@ -148,7 +152,7 @@ ISO-Ländercode den Namen und das Flaggen-Emoji. Die Tabelle ist eine JSON-Liste
 ]
 ```
 
-Datei im Tool-Ordner: [`packages/gcw_core/lib/tools/symbols/flag_lookup/assets/flags.json`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/symbols/flag_lookup/assets/flags.json) (10 Einträge im Prototyp).
+Datei im Tool-Ordner: [`packages/gcw_core/lib/tools/symbols/flag_lookup/assets/flags.json`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/tools/symbols/flag_lookup/assets/flags.json) (10 Einträge im Prototyp).
 Die Logik ist ein `CalcTool`. Sie darf asynchron sein, weil `run` ein `FutureOr` liefert ([Kapitel 12](12-tool-modell.md)):
 
 ```dart
@@ -186,7 +190,7 @@ Future<Result<ToolOutput>> run(FlagLookupModel model, RunContext ctx) async {
 }
 ```
 
-Der Datensatz selbst ist ein kleiner Wertetyp in [`src/symbols.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/symbols.dart):
+Der Datensatz selbst ist ein kleiner Wertetyp in [`src/symbols.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/src/symbols.dart):
 `SymbolEntry.fromJson` liefert `null`, wenn ein Pflichtfeld fehlt, und der Aufrufer entscheidet, was das heißt (hier:
 der Eintrag wird übersprungen).
 
@@ -230,7 +234,7 @@ leeres `catch`: Der Fehler wird nicht verschluckt, sondern als `error_symbol_ass
 
 ### Tests ohne echte Datei
 
-Der Logiktest füllt `InMemoryAssetSource` mit dem Inhalt, den er braucht ([`flag_asset_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/test/flag_asset_test.dart)):
+Der Logiktest füllt `InMemoryAssetSource` mit dem Inhalt, den er braucht ([`flag_asset_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/test/flag_asset_test.dart)):
 
 ```dart
 // packages/gcw_core/test/flag_asset_test.dart (Ausschnitt)

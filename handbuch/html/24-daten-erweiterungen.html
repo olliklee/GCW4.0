@@ -45,7 +45,7 @@
 <h2 id="1-das-gemeinsame-muster">1. Das gemeinsame Muster</h2>
 <p>Alle drei Punkte funktionieren gleich. Ein Beitrag ist eine Liste in einer Datei mit festem Namen. Der Generator liest alle Dateien dieses Namens unter <code>tools/**/contrib/</code> und baut eine Liste:</p>
 <div class="table-wrap"><table><thead><tr><th>Erweiterungspunkt</th><th>Beitragsdatei</th><th>Liste in der Datei</th><th>Generierte Liste</th><th>Typ im Kern</th><th>Regel</th></tr></thead><tbody><tr><td>Einheiten</td><td><code>contrib/unit_categories.dart</code></td><td><code>unitCategoriesContributions</code></td><td><code>unitCategories</code></td><td><code>UnitCategory</code>, <code>UnitInfo</code></td><td><a href="spec/17-erweiterungen.html">EXT-038</a></td></tr><tr><td>Konstanten</td><td><code>contrib/constants.dart</code></td><td><code>constantsContributions</code></td><td><code>constants</code></td><td><code>ConstantInfo</code></td><td><a href="spec/17-erweiterungen.html">EXT-039</a></td></tr><tr><td>Alphabete</td><td><code>contrib/alphabets.dart</code></td><td><code>alphabetsContributions</code></td><td><code>alphabets</code></td><td><code>AlphabetInfo</code></td><td><a href="spec/17-erweiterungen.html">EXT-040</a></td></tr></tbody></table></div>
-<p>Die Namensregel ist ein Vertrag mit dem Generator (<a href="https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/tool/gen.dart"><code>tool/gen.dart</code></a>): Aus <code>unit_categories</code> wird <code>unitCategories</code> und mit angehängtem <code>Contributions</code> der Name der Liste. Fehlt die Liste, bricht der Generator mit <code>&lt;datei&gt;: Liste unitCategoriesContributions fehlt</code> ab.</p>
+<p>Die Namensregel ist ein Vertrag mit dem Generator (<a href="https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/tool/gen.dart"><code>tool/gen.dart</code></a>): Aus <code>unit_categories</code> wird <code>unitCategories</code> und mit angehängtem <code>Contributions</code> der Name der Liste. Fehlt die Liste, bricht der Generator mit <code>&lt;datei&gt;: Liste unitCategoriesContributions fehlt</code> ab.</p>
 <figure class="diagram"><a class="zoom" href="diagrams/24-daten-erweiterungen-1.svg" data-caption="Einheiten, Konstanten und Alphabete: Beiträge aus mehreren Ordnern, eine generierte Liste, viele Nutzer"><img src="diagrams/24-daten-erweiterungen-1.svg" alt="Einheiten, Konstanten und Alphabete: Beiträge aus mehreren Ordnern, eine generierte Liste, viele Nutzer"></a><figcaption>Einheiten, Konstanten und Alphabete: Beiträge aus mehreren Ordnern, eine generierte Liste, viele Nutzer</figcaption></figure>
 <p><strong>Warum ist das eine Definition <code>final</code> und manchmal <code>const</code>?</strong> Eine <code>const</code>-Definition darf nur Konstanten enthalten. Eine Liste, die der Generator zur Laufzeit zusammensetzt (<code>for (final c in unitCategories) …</code>), ist keine Konstante. Darum ist <code>unitConverterDefinition</code> ein <code>final</code> (<a href="spec/02-tool.html">TOOL-002</a>), <code>averageSpeedDefinition</code> weiter unten aber ein <code>const</code>, weil es nur den <strong>Namen</strong> einer Kategorie (<code>'speed'</code>) kennt. Eine <code>definition.dart</code> darf diese <strong>reinen Datenlisten</strong> über <code>&lt;punkt&gt;_registry.g.dart</code> importieren, <strong>Listen mit Funktionen</strong> (Multitool-Decoder) aber nicht (<a href="spec/17-erweiterungen.html">EXT-041</a>, <a href="spec/02-tool.html">TOOL-023</a>).</p>
 <p><strong>Nach jedem Eintrag</strong> gilt die Definition of Done für Beiträge (<a href="spec/17-erweiterungen.html"><code>spec/17-erweiterungen.md</code></a>, Abschnitt 3): Eintrag im richtigen Ordner, stabiler und eindeutiger Schlüssel (<a href="spec/17-erweiterungen.html">EXT-007</a>), Texte in <code>en.arb</code>, ein Test, <code>dart run tool/gen.dart --check</code> grün, und im Diff <strong>keine</strong> Datei der Oberfläche, des Routers oder der <code>pubspec.yaml</code> (<a href="spec/17-erweiterungen.html">EXT-008</a>).</p>
@@ -53,15 +53,15 @@
 <h3 id="2-1-wie-die-umrechnung-funktioniert-factor-und-offset"><a id="21-wie-die-umrechnung-funktioniert-factor-und-offset"></a>2.1 Wie die Umrechnung funktioniert: <code>factor</code> und <code>offset</code></h3>
 <p>Jede Kategorie hat eine <strong>Basiseinheit</strong>. Länge: der Meter. Temperatur: das Grad Celsius. Jede andere Einheit der Kategorie beschreibt nur, wie man <strong>in die Basiseinheit</strong> umrechnet:</p>
 <blockquote class="note"><code>basis = wert · factor + offset</code></blockquote>
-<p>Zwischen zwei Einheiten der Kategorie wird immer <strong>über die Basis</strong> gerechnet. Das spart Paarvergleiche: Bei 5 Einheiten braucht man 5 Beschreibungen statt 20 Umrechnungsformeln. Der Code ist die Funktion <code>convertUnit</code> (<a href="https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/units.dart"><code>src/units.dart</code></a>):</p>
-<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/lib/src/units.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_core/lib/src/units.dart
-double convertUnit(double value, UnitInfo from, UnitInfo to) {
-  final base = value * from.factor + from.offset;   // Quelle -&gt; Basis
-  return (base - to.offset) / to.factor;            // Basis -&gt; Ziel
-}</code></pre></div></details>
+<p>Zwischen zwei Einheiten der Kategorie wird immer <strong>über die Basis</strong> gerechnet. Das spart Paarvergleiche: Bei 5 Einheiten braucht man 5 Beschreibungen statt 20 Umrechnungsformeln. Der Code ist die Funktion <code>convertUnit</code> (<a href="https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/src/units.dart"><code>src/units.dart</code></a>):</p>
+<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/lib/src/units.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_core/lib/src/units.dart</span>
+<span class="kt">double</span><span class="w"> </span><span class="n">convertUnit</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="n">value</span><span class="p">,</span><span class="w"> </span><span class="n">UnitInfo</span><span class="w"> </span><span class="n">from</span><span class="p">,</span><span class="w"> </span><span class="n">UnitInfo</span><span class="w"> </span><span class="n">to</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">final</span><span class="w"> </span><span class="n">base</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">value</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">from</span><span class="p">.</span><span class="n">factor</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">from</span><span class="p">.</span><span class="n">offset</span><span class="p">;</span><span class="w">   </span><span class="c1">// Quelle -&gt; Basis</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span><span class="n">base</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">to</span><span class="p">.</span><span class="n">offset</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">to</span><span class="p">.</span><span class="n">factor</span><span class="p">;</span><span class="w">            </span><span class="c1">// Basis -&gt; Ziel</span>
+<span class="p">}</span></code></pre></div></details>
 <p>Die zweite Zeile ist die <strong>Umkehrung</strong> der Formel: Aus <code>basis = wert · factor + offset</code> folgt <code>wert = (basis − offset) / factor</code>.</p>
 <figure class="diagram"><a class="zoom" href="diagrams/24-daten-erweiterungen-2.svg" data-caption="convertUnit: über die Basiseinheit, erst in die Basis, dann ins Ziel"><img src="diagrams/24-daten-erweiterungen-2.svg" alt="convertUnit: über die Basiseinheit, erst in die Basis, dann ins Ziel"></a><figcaption>convertUnit: über die Basiseinheit, erst in die Basis, dann ins Ziel</figcaption></figure>
-<p><strong>Lineare Einheiten</strong> haben nur <code>factor</code> und <code>offset: 0</code> (Standard). Meter sind <code>factor: 1</code>, Kilometer <code>factor: 1000</code>, die Meile <code>factor: 1609.344</code> („1 Meile sind 1609,344 Meter“). Bei <strong>verschobenen Skalen</strong>, die ihren Nullpunkt anderswo haben, kommt der <code>offset</code> ins Spiel. Hier die Temperaturen aus <a href="https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/science/unit_converter/contrib/unit_categories.dart"><code>unit_categories.dart</code></a>:</p>
+<p><strong>Lineare Einheiten</strong> haben nur <code>factor</code> und <code>offset: 0</code> (Standard). Meter sind <code>factor: 1</code>, Kilometer <code>factor: 1000</code>, die Meile <code>factor: 1609.344</code> („1 Meile sind 1609,344 Meter“). Bei <strong>verschobenen Skalen</strong>, die ihren Nullpunkt anderswo haben, kommt der <code>offset</code> ins Spiel. Hier die Temperaturen aus <a href="https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/tools/science/unit_converter/contrib/unit_categories.dart"><code>unit_categories.dart</code></a>:</p>
 <div class="table-wrap"><table><thead><tr><th>Einheit</th><th><code>factor</code></th><th><code>offset</code></th><th>Herleitung</th></tr></thead><tbody><tr><td>Grad Celsius (Basis)</td><td>1</td><td>0</td><td>ist die Basis</td></tr><tr><td>Kelvin</td><td>1</td><td>−273,15</td><td>°C = K − 273,15</td></tr><tr><td>Grad Fahrenheit</td><td>5/9</td><td>−160/9</td><td>°C = (°F − 32) · 5/9 = °F · 5/9 − 32 · 5/9 = °F · 5/9 − 160/9</td></tr></tbody></table></div>
 <p>Fahrenheit ist die Stelle, an der viele stolpern. Die bekannte Formel lautet <code>(°F − 32) · 5/9</code>. Sie hat die Form <code>(wert − 32) · 5/9</code>, das Modell will aber <code>wert · factor + offset</code>. Du multiplizierst die Klammer aus: <code>wert · 5/9 − 32 · 5/9</code>. Damit ist <code>factor = 5/9</code> und <code>offset = −32 · 5/9 = −160/9</code>. Im Code steht das als <code>factor: 5 / 9, offset: -160 / 9</code>, also <strong>als Bruch</strong>, nicht als gerundete Kommazahl. So bleibt die Rechnung so genau, wie <code>double</code> es erlaubt.</p>
 <p>Zwei Beispiele zum Nachrechnen:</p>
@@ -72,50 +72,50 @@ double convertUnit(double value, UnitInfo from, UnitInfo to) {
 <h3 id="2-2-eine-neue-einheit-das-yard"><a id="22-eine-neue-einheit-das-yard"></a>2.2 Eine neue Einheit: das Yard</h3>
 <p>Ein Yard sind 0,9144 Meter. Das ist <strong>eine Zeile</strong> in der vorhandenen Länge-Kategorie.</p>
 <p><strong>Schritt 1: die Zeile in die Beitragsdatei.</strong> Hänge sie ans Ende der Länge-Liste, damit sich die Reihenfolge der bestehenden Einheiten nicht verschiebt:</p>
-<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/lib/tools/science/unit_converter/contrib/unit_categories.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_core/lib/tools/science/unit_converter/contrib/unit_categories.dart
-UnitCategory('length', 'unit.length', [
-  UnitInfo('meter', 'unit.meter', 'm', factor: 1),
-  UnitInfo('kilometer', 'unit.kilometer', 'km', factor: 1000),
-  UnitInfo('foot', 'unit.foot', 'ft', factor: 0.3048),
-  UnitInfo('mile', 'unit.mile', 'mi', factor: 1609.344),
-  UnitInfo('nautical_mile', 'unit.nautical_mile', 'sm', factor: 1852),
-  UnitInfo('yard', 'unit.yard', 'yd', factor: 0.9144), // neu
-]),</code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/lib/tools/science/unit_converter/contrib/unit_categories.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_core/lib/tools/science/unit_converter/contrib/unit_categories.dart</span>
+<span class="n">UnitCategory</span><span class="p">(</span><span class="s1">'length'</span><span class="p">,</span><span class="w"> </span><span class="s1">'unit.length'</span><span class="p">,</span><span class="w"> </span><span class="p">[</span>
+<span class="w">  </span><span class="n">UnitInfo</span><span class="p">(</span><span class="s1">'meter'</span><span class="p">,</span><span class="w"> </span><span class="s1">'unit.meter'</span><span class="p">,</span><span class="w"> </span><span class="s1">'m'</span><span class="p">,</span><span class="w"> </span><span class="nl">factor:</span><span class="w"> </span><span class="m">1</span><span class="p">),</span>
+<span class="w">  </span><span class="n">UnitInfo</span><span class="p">(</span><span class="s1">'kilometer'</span><span class="p">,</span><span class="w"> </span><span class="s1">'unit.kilometer'</span><span class="p">,</span><span class="w"> </span><span class="s1">'km'</span><span class="p">,</span><span class="w"> </span><span class="nl">factor:</span><span class="w"> </span><span class="m">1000</span><span class="p">),</span>
+<span class="w">  </span><span class="n">UnitInfo</span><span class="p">(</span><span class="s1">'foot'</span><span class="p">,</span><span class="w"> </span><span class="s1">'unit.foot'</span><span class="p">,</span><span class="w"> </span><span class="s1">'ft'</span><span class="p">,</span><span class="w"> </span><span class="nl">factor:</span><span class="w"> </span><span class="m">0.3048</span><span class="p">),</span>
+<span class="w">  </span><span class="n">UnitInfo</span><span class="p">(</span><span class="s1">'mile'</span><span class="p">,</span><span class="w"> </span><span class="s1">'unit.mile'</span><span class="p">,</span><span class="w"> </span><span class="s1">'mi'</span><span class="p">,</span><span class="w"> </span><span class="nl">factor:</span><span class="w"> </span><span class="m">1609.344</span><span class="p">),</span>
+<span class="w">  </span><span class="n">UnitInfo</span><span class="p">(</span><span class="s1">'nautical_mile'</span><span class="p">,</span><span class="w"> </span><span class="s1">'unit.nautical_mile'</span><span class="p">,</span><span class="w"> </span><span class="s1">'sm'</span><span class="p">,</span><span class="w"> </span><span class="nl">factor:</span><span class="w"> </span><span class="m">1852</span><span class="p">),</span>
+<span class="w">  </span><span class="n">UnitInfo</span><span class="p">(</span><span class="s1">'yard'</span><span class="p">,</span><span class="w"> </span><span class="s1">'unit.yard'</span><span class="p">,</span><span class="w"> </span><span class="s1">'yd'</span><span class="p">,</span><span class="w"> </span><span class="nl">factor:</span><span class="w"> </span><span class="m">0.9144</span><span class="p">),</span><span class="w"> </span><span class="c1">// neu</span>
+<span class="p">]),</span></code></pre></div></details>
 <p>Die Parameter von <code>UnitInfo(key, labelKey, symbol, {factor, offset})</code>: <code>key</code> ist die stabile ID (Link, Verlauf, REST, <strong>eindeutig</strong> in der Kategorie und besser im ganzen Punkt, weil das OpenAPI-Enum alle Einheiten sammelt), <code>labelKey</code> der Textschlüssel des Namens, <code>symbol</code> das Kürzel, das die Oberfläche in Klammern anzeigt („Foot (ft)“).</p>
 <p><strong>Schritt 2: die Texte.</strong> In <code>packages/gcw_core/lib/tools/science/unit_converter/l10n/en.arb</code>:</p>
-<details class="code" open><summary><span class="code-lang">Code (json)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-json hl">  "unit.yard": "Yard",</code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (json)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-json hl"><span class="w">  </span><span class="nt">"unit.yard"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Yard"</span><span class="p">,</span></code></pre></div></details>
 <p>und deutsch am Ende von <code>packages/gcw_core/lib/l10n/app_de.arb</code>:</p>
-<details class="code" open><summary><span class="code-lang">Code (json)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-json hl">  "unit.yard": "Yard",</code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (json)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-json hl"><span class="w">  </span><span class="nt">"unit.yard"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Yard"</span><span class="p">,</span></code></pre></div></details>
 <p><strong>Schritt 3: Generator</strong> (wegen des neuen Texts):</p>
-<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl">cd refactoring\arc\prototype\packages\gcw_core
-dart run tool/gen.dart</code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl"><span class="nb">cd </span><span class="n">refactoring</span><span class="p">\</span><span class="n">arc</span><span class="p">\</span><span class="n">prototype</span><span class="p">\</span><span class="n">packages</span><span class="p">\</span><span class="n">gcw_core</span>
+<span class="n">dart</span> <span class="n">run</span> <span class="n">tool</span><span class="p">/</span><span class="n">gen</span><span class="p">.</span><span class="n">dart</span></code></pre></div></details>
 <p><strong>Schritt 4: Tests.</strong> Du ergänzt eine Falltabelle. Jede Zeile ist ein eigener Test:</p>
-<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/test/units_yard_test.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_core/test/units_yard_test.dart
-import 'package:gcw_core/gcw_core.dart';
-import 'package:test/test.dart';
+<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/test/units_yard_test.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_core/test/units_yard_test.dart</span>
+<span class="k">import</span><span class="w"> </span><span class="s1">'package:gcw_core/gcw_core.dart'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="s1">'package:test/test.dart'</span><span class="p">;</span>
 
-import 'support/run_tool.dart';
+<span class="k">import</span><span class="w"> </span><span class="s1">'support/run_tool.dart'</span><span class="p">;</span>
 
-typedef UnitCase = ({String from, String to, double value, double expected});
+<span class="kd">typedef</span><span class="w"> </span><span class="n">UnitCase</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">({</span><span class="kt">String</span><span class="w"> </span><span class="n">from</span><span class="p">,</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="n">to</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">value</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">expected</span><span class="p">});</span>
 
-void main() {
-  final cases = &lt;UnitCase&gt;[
-    (from: 'yard', to: 'meter', value: 1, expected: 0.9144),
-    (from: 'yard', to: 'foot', value: 1, expected: 3),
-    (from: 'mile', to: 'yard', value: 1, expected: 1760),
-  ];
-  for (final c in cases) {
-    test('${c.value} ${c.from} -&gt; ${c.expected} ${c.to}', () async {
-      final output = await runOk('unit_converter', {
-        'category': 'length',
-        'value': c.value,
-        'from': c.from,
-        'to': c.to,
-      });
-      expect((output as NumberOutput).value, closeTo(c.expected, 1e-9));
-    });
-  }
-}</code></pre></div></details>
+<span class="kt">void</span><span class="w"> </span><span class="n">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">final</span><span class="w"> </span><span class="n">cases</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&lt;</span><span class="n">UnitCase</span><span class="o">&gt;</span><span class="p">[</span>
+<span class="w">    </span><span class="p">(</span><span class="nl">from:</span><span class="w"> </span><span class="s1">'yard'</span><span class="p">,</span><span class="w"> </span><span class="nl">to:</span><span class="w"> </span><span class="s1">'meter'</span><span class="p">,</span><span class="w"> </span><span class="nl">value:</span><span class="w"> </span><span class="m">1</span><span class="p">,</span><span class="w"> </span><span class="nl">expected:</span><span class="w"> </span><span class="m">0.9144</span><span class="p">),</span>
+<span class="w">    </span><span class="p">(</span><span class="nl">from:</span><span class="w"> </span><span class="s1">'yard'</span><span class="p">,</span><span class="w"> </span><span class="nl">to:</span><span class="w"> </span><span class="s1">'foot'</span><span class="p">,</span><span class="w"> </span><span class="nl">value:</span><span class="w"> </span><span class="m">1</span><span class="p">,</span><span class="w"> </span><span class="nl">expected:</span><span class="w"> </span><span class="m">3</span><span class="p">),</span>
+<span class="w">    </span><span class="p">(</span><span class="nl">from:</span><span class="w"> </span><span class="s1">'mile'</span><span class="p">,</span><span class="w"> </span><span class="nl">to:</span><span class="w"> </span><span class="s1">'yard'</span><span class="p">,</span><span class="w"> </span><span class="nl">value:</span><span class="w"> </span><span class="m">1</span><span class="p">,</span><span class="w"> </span><span class="nl">expected:</span><span class="w"> </span><span class="m">1760</span><span class="p">),</span>
+<span class="w">  </span><span class="p">];</span>
+<span class="w">  </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kd">final</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">cases</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">test</span><span class="p">(</span><span class="s1">'</span><span class="si">${</span><span class="n">c</span><span class="p">.</span><span class="n">value</span><span class="si">}</span><span class="s1"> </span><span class="si">${</span><span class="n">c</span><span class="p">.</span><span class="n">from</span><span class="si">}</span><span class="s1"> -&gt; </span><span class="si">${</span><span class="n">c</span><span class="p">.</span><span class="n">expected</span><span class="si">}</span><span class="s1"> </span><span class="si">${</span><span class="n">c</span><span class="p">.</span><span class="n">to</span><span class="si">}</span><span class="s1">'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="kd">async</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="kd">final</span><span class="w"> </span><span class="n">output</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kd">await</span><span class="w"> </span><span class="n">runOk</span><span class="p">(</span><span class="s1">'unit_converter'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="s1">'category'</span><span class="o">:</span><span class="w"> </span><span class="s1">'length'</span><span class="p">,</span>
+<span class="w">        </span><span class="s1">'value'</span><span class="o">:</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="n">value</span><span class="p">,</span>
+<span class="w">        </span><span class="s1">'from'</span><span class="o">:</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="n">from</span><span class="p">,</span>
+<span class="w">        </span><span class="s1">'to'</span><span class="o">:</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="n">to</span><span class="p">,</span>
+<span class="w">      </span><span class="p">});</span>
+<span class="w">      </span><span class="n">expect</span><span class="p">((</span><span class="n">output</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="n">NumberOutput</span><span class="p">).</span><span class="n">value</span><span class="p">,</span><span class="w"> </span><span class="n">closeTo</span><span class="p">(</span><span class="n">c</span><span class="p">.</span><span class="n">expected</span><span class="p">,</span><span class="w"> </span><span class="m">1e-9</span><span class="p">));</span>
+<span class="w">    </span><span class="p">});</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span></code></pre></div></details>
 <p>Die Kategorie <code>length</code> ist auch der Startwert der Definition. Du schreibst sie trotzdem hin, damit der Test seine Annahme zeigt. Die Oberfläche braucht <strong>keinen</strong> neuen Test: Das Yard erscheint in den Auswahlen „From“ und „To“, weil <code>UnitFieldKind</code> die Liste der Kategorie liest.</p>
 <h3 id="2-3-eine-neue-kategorie-in-einem-anderen-tool-ordner-geschwindigkeit"><a id="23-eine-neue-kategorie-in-einem-anderen-tool-ordner-geschwindigkeit"></a>2.3 Eine neue Kategorie in einem anderen Tool-Ordner: Geschwindigkeit</h3>
 <p>Der Beitrag muss nicht in der Datei des Umrechners stehen. Im Beispiel entsteht ein neues Tool <code>average_speed</code> (Durchschnittsgeschwindigkeit). Sein Ordner <strong>steuert</strong> die Kategorie <code>speed</code> bei und <strong>nutzt</strong> sie. Der Umrechner bekommt die Kategorie dadurch, ohne dass du ihn anfasst.</p>
@@ -129,305 +129,306 @@ void main() {
 └─ l10n/
    └─ en.arb</code></pre></div></details>
 <p><strong>Der Beitrag.</strong> Basis der Kategorie ist Meter pro Sekunde:</p>
-<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/lib/tools/science/average_speed/contrib/unit_categories.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_core/lib/tools/science/average_speed/contrib/unit_categories.dart
-library;
+<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/lib/tools/science/average_speed/contrib/unit_categories.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_core/lib/tools/science/average_speed/contrib/unit_categories.dart</span>
+<span class="k">library</span><span class="p">;</span>
 
-import '../../../../src/units.dart';
+<span class="k">import</span><span class="w"> </span><span class="s1">'../../../../src/units.dart'</span><span class="p">;</span>
 
-/// Name ist Vertrag mit tool/gen.dart (&lt;camelCase(punkt)&gt;Contributions).
-const List&lt;UnitCategory&gt; unitCategoriesContributions = [
-  UnitCategory('speed', 'unit.speed', [
-    UnitInfo('meter_per_second', 'unit.meter_per_second', 'm/s', factor: 1),
-    UnitInfo('kilometer_per_hour', 'unit.kilometer_per_hour', 'km/h', factor: 1000 / 3600),
-    UnitInfo('mile_per_hour', 'unit.mile_per_hour', 'mph', factor: 0.44704),
-    UnitInfo('knot', 'unit.knot', 'kn', factor: 1852 / 3600),
-  ]),
-];</code></pre></div></details>
+<span class="c1">/// Name ist Vertrag mit tool/gen.dart (&lt;camelCase(punkt)&gt;Contributions).</span>
+<span class="k">const</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">UnitCategory</span><span class="o">&gt;</span><span class="w"> </span><span class="n">unitCategoriesContributions</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span>
+<span class="w">  </span><span class="n">UnitCategory</span><span class="p">(</span><span class="s1">'speed'</span><span class="p">,</span><span class="w"> </span><span class="s1">'unit.speed'</span><span class="p">,</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="n">UnitInfo</span><span class="p">(</span><span class="s1">'meter_per_second'</span><span class="p">,</span><span class="w"> </span><span class="s1">'unit.meter_per_second'</span><span class="p">,</span><span class="w"> </span><span class="s1">'m/s'</span><span class="p">,</span><span class="w"> </span><span class="nl">factor:</span><span class="w"> </span><span class="m">1</span><span class="p">),</span>
+<span class="w">    </span><span class="n">UnitInfo</span><span class="p">(</span><span class="s1">'kilometer_per_hour'</span><span class="p">,</span><span class="w"> </span><span class="s1">'unit.kilometer_per_hour'</span><span class="p">,</span><span class="w"> </span><span class="s1">'km/h'</span><span class="p">,</span><span class="w"> </span><span class="nl">factor:</span><span class="w"> </span><span class="m">1000</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="m">3600</span><span class="p">),</span>
+<span class="w">    </span><span class="n">UnitInfo</span><span class="p">(</span><span class="s1">'mile_per_hour'</span><span class="p">,</span><span class="w"> </span><span class="s1">'unit.mile_per_hour'</span><span class="p">,</span><span class="w"> </span><span class="s1">'mph'</span><span class="p">,</span><span class="w"> </span><span class="nl">factor:</span><span class="w"> </span><span class="m">0.44704</span><span class="p">),</span>
+<span class="w">    </span><span class="n">UnitInfo</span><span class="p">(</span><span class="s1">'knot'</span><span class="p">,</span><span class="w"> </span><span class="s1">'unit.knot'</span><span class="p">,</span><span class="w"> </span><span class="s1">'kn'</span><span class="p">,</span><span class="w"> </span><span class="nl">factor:</span><span class="w"> </span><span class="m">1852</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="m">3600</span><span class="p">),</span>
+<span class="w">  </span><span class="p">]),</span>
+<span class="p">];</span></code></pre></div></details>
 <p>Wie kommen die Faktoren zustande? Ein Kilometer pro Stunde sind 1000 m in 3600 s, also <code>1000 / 3600</code> m/s. Ein Knoten ist eine Seemeile (1852 m) pro Stunde, also <code>1852 / 3600</code>. Eine Meile pro Stunde sind exakt 0,44704 m/s. Alle haben <code>offset: 0</code>, weil jede Geschwindigkeit bei 0 beginnt. Der Ausdruck <code>1000 / 3600</code> ist in Dart eine Konstante; die Liste darf also <code>const</code> sein.</p>
 <p><strong>Das Tool mit eigener Feldart.</strong> <code>UnitFieldKind(category: 'length')</code> fordert eine Einheit <strong>genau dieser</strong> Kategorie, im Unterschied zum Umrechner, der mit <code>categoryField</code> die Kategorie in einem anderen Feld wählen lässt:</p>
 <div class="table-wrap"><table><thead><tr><th>Variante</th><th>Bedeutung</th><th>Beispiel</th></tr></thead><tbody><tr><td><code>UnitFieldKind(category: 'length')</code></td><td>die Kategorie steht fest</td><td>alle Längeneinheiten, im eigenen Tool</td></tr><tr><td><code>UnitFieldKind(categoryField: 'category')</code></td><td>die Kategorie steht im Feld <code>category</code></td><td>Umrechner: die Einheiten folgen der Auswahl</td></tr></tbody></table></div>
-<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/lib/tools/science/average_speed/definition.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_core/lib/tools/science/average_speed/definition.dart
-library;
+<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/lib/tools/science/average_speed/definition.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_core/lib/tools/science/average_speed/definition.dart</span>
+<span class="k">library</span><span class="p">;</span>
 
-import '../../../src/fields.dart';
-import '../../../src/tool.dart';
+<span class="k">import</span><span class="w"> </span><span class="s1">'../../../src/fields.dart'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="s1">'../../../src/tool.dart'</span><span class="p">;</span>
 
-const averageSpeedDefinition = ToolDefinition(
-  id: 'average_speed',
-  titleKey: 'tool.average_speed',
-  category: 'science',
-  body: FormBody([
-    FieldSpec('distance', 'average_speed.distance', DecimalFieldKind(), defaultValue: 100.0),
-    FieldSpec(
-      'distance_unit',
-      'average_speed.distance_unit',
-      UnitFieldKind(category: 'length'),
-      defaultValue: 'kilometer',
-    ),
-    FieldSpec('hours', 'average_speed.hours', DecimalFieldKind(), defaultValue: 2.0),
-    FieldSpec(
-      'speed_unit',
-      'average_speed.speed_unit',
-      UnitFieldKind(category: 'speed'),
-      defaultValue: 'kilometer_per_hour',
-    ),
-  ]),
-  keywords: ['average_speed.keywords'],
-  groups: ['group.science'],
-  order: 30,
-);</code></pre></div></details>
+<span class="k">const</span><span class="w"> </span><span class="n">averageSpeedDefinition</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ToolDefinition</span><span class="p">(</span>
+<span class="w">  </span><span class="nl">id:</span><span class="w"> </span><span class="s1">'average_speed'</span><span class="p">,</span>
+<span class="w">  </span><span class="nl">titleKey:</span><span class="w"> </span><span class="s1">'tool.average_speed'</span><span class="p">,</span>
+<span class="w">  </span><span class="nl">category:</span><span class="w"> </span><span class="s1">'science'</span><span class="p">,</span>
+<span class="w">  </span><span class="nl">body:</span><span class="w"> </span><span class="n">FormBody</span><span class="p">([</span>
+<span class="w">    </span><span class="n">FieldSpec</span><span class="p">(</span><span class="s1">'distance'</span><span class="p">,</span><span class="w"> </span><span class="s1">'average_speed.distance'</span><span class="p">,</span><span class="w"> </span><span class="n">DecimalFieldKind</span><span class="p">(),</span><span class="w"> </span><span class="nl">defaultValue:</span><span class="w"> </span><span class="m">100.0</span><span class="p">),</span>
+<span class="w">    </span><span class="n">FieldSpec</span><span class="p">(</span>
+<span class="w">      </span><span class="s1">'distance_unit'</span><span class="p">,</span>
+<span class="w">      </span><span class="s1">'average_speed.distance_unit'</span><span class="p">,</span>
+<span class="w">      </span><span class="n">UnitFieldKind</span><span class="p">(</span><span class="nl">category:</span><span class="w"> </span><span class="s1">'length'</span><span class="p">),</span>
+<span class="w">      </span><span class="nl">defaultValue:</span><span class="w"> </span><span class="s1">'kilometer'</span><span class="p">,</span>
+<span class="w">    </span><span class="p">),</span>
+<span class="w">    </span><span class="n">FieldSpec</span><span class="p">(</span><span class="s1">'hours'</span><span class="p">,</span><span class="w"> </span><span class="s1">'average_speed.hours'</span><span class="p">,</span><span class="w"> </span><span class="n">DecimalFieldKind</span><span class="p">(),</span><span class="w"> </span><span class="nl">defaultValue:</span><span class="w"> </span><span class="m">2.0</span><span class="p">),</span>
+<span class="w">    </span><span class="n">FieldSpec</span><span class="p">(</span>
+<span class="w">      </span><span class="s1">'speed_unit'</span><span class="p">,</span>
+<span class="w">      </span><span class="s1">'average_speed.speed_unit'</span><span class="p">,</span>
+<span class="w">      </span><span class="n">UnitFieldKind</span><span class="p">(</span><span class="nl">category:</span><span class="w"> </span><span class="s1">'speed'</span><span class="p">),</span>
+<span class="w">      </span><span class="nl">defaultValue:</span><span class="w"> </span><span class="s1">'kilometer_per_hour'</span><span class="p">,</span>
+<span class="w">    </span><span class="p">),</span>
+<span class="w">  </span><span class="p">]),</span>
+<span class="w">  </span><span class="nl">keywords:</span><span class="w"> </span><span class="p">[</span><span class="s1">'average_speed.keywords'</span><span class="p">],</span>
+<span class="w">  </span><span class="nl">groups:</span><span class="w"> </span><span class="p">[</span><span class="s1">'group.science'</span><span class="p">],</span>
+<span class="w">  </span><span class="nl">order:</span><span class="w"> </span><span class="m">30</span><span class="p">,</span>
+<span class="p">);</span></code></pre></div></details>
 <p>Die Definition importiert <strong>nichts</strong> aus dem Erweiterungspunkt. <code>UnitFieldKind(category: 'speed')</code> ist nur ein Name. Die Liste braucht erst <code>run.dart</code>. Darum bleibt die Definition <code>const</code>.</p>
-<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/lib/tools/science/average_speed/model.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_core/lib/tools/science/average_speed/model.dart
-library;
+<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/lib/tools/science/average_speed/model.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_core/lib/tools/science/average_speed/model.dart</span>
+<span class="k">library</span><span class="p">;</span>
 
-final class AverageSpeedModel {
-  final double distance;
-  final String distanceUnit;
-  final double hours;
-  final String speedUnit;
-  const AverageSpeedModel(this.distance, this.distanceUnit, this.hours, this.speedUnit);
-}</code></pre></div></details>
-<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/lib/tools/science/average_speed/run.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_core/lib/tools/science/average_speed/run.dart
-library;
+<span class="kd">final</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">AverageSpeedModel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">final</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">distance</span><span class="p">;</span>
+<span class="w">  </span><span class="kd">final</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="n">distanceUnit</span><span class="p">;</span>
+<span class="w">  </span><span class="kd">final</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">hours</span><span class="p">;</span>
+<span class="w">  </span><span class="kd">final</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="n">speedUnit</span><span class="p">;</span>
+<span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">AverageSpeedModel</span><span class="p">(</span><span class="k">this</span><span class="p">.</span><span class="n">distance</span><span class="p">,</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="n">distanceUnit</span><span class="p">,</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="n">hours</span><span class="p">,</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="n">speedUnit</span><span class="p">);</span>
+<span class="p">}</span></code></pre></div></details>
+<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/lib/tools/science/average_speed/run.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_core/lib/tools/science/average_speed/run.dart</span>
+<span class="k">library</span><span class="p">;</span>
 
-import '../../../src/fields.dart';
-import '../../../src/job.dart';
-import '../../../src/result.dart';
-import '../../../src/tool.dart';
-import '../../../src/units.dart';
-import '../../../unit_registry.g.dart';
-import 'definition.dart';
-import 'model.dart';
+<span class="k">import</span><span class="w"> </span><span class="s1">'../../../src/fields.dart'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="s1">'../../../src/output.dart'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="s1">'../../../src/result.dart'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="s1">'../../../src/run_contract.dart'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="s1">'../../../src/tool.dart'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="s1">'../../../src/units.dart'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="s1">'../../../unit_registry.g.dart'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="s1">'definition.dart'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="s1">'model.dart'</span><span class="p">;</span>
 
-final class AverageSpeedTool extends CalcTool&lt;AverageSpeedModel&gt; {
-  const AverageSpeedTool();
+<span class="kd">final</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">AverageSpeedTool</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">CalcTool</span><span class="o">&lt;</span><span class="n">AverageSpeedModel</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">AverageSpeedTool</span><span class="p">();</span>
 
-  @override
-  ToolDefinition get definition =&gt; averageSpeedDefinition;
+<span class="w">  </span><span class="nd">@override</span>
+<span class="w">  </span><span class="n">ToolDefinition</span><span class="w"> </span><span class="kd">get</span><span class="w"> </span><span class="n">definition</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">averageSpeedDefinition</span><span class="p">;</span>
 
-  @override
-  AverageSpeedModel create(FieldValues values) =&gt; AverageSpeedModel(
-    values.decimal('distance'),
-    values.unit('distance_unit'),
-    values.decimal('hours'),
-    values.unit('speed_unit'),
-  );
+<span class="w">  </span><span class="nd">@override</span>
+<span class="w">  </span><span class="n">AverageSpeedModel</span><span class="w"> </span><span class="n">create</span><span class="p">(</span><span class="n">FieldValues</span><span class="w"> </span><span class="n">values</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">AverageSpeedModel</span><span class="p">(</span>
+<span class="w">    </span><span class="n">values</span><span class="p">.</span><span class="n">decimal</span><span class="p">(</span><span class="s1">'distance'</span><span class="p">),</span>
+<span class="w">    </span><span class="n">values</span><span class="p">.</span><span class="n">unit</span><span class="p">(</span><span class="s1">'distance_unit'</span><span class="p">),</span>
+<span class="w">    </span><span class="n">values</span><span class="p">.</span><span class="n">decimal</span><span class="p">(</span><span class="s1">'hours'</span><span class="p">),</span>
+<span class="w">    </span><span class="n">values</span><span class="p">.</span><span class="n">unit</span><span class="p">(</span><span class="s1">'speed_unit'</span><span class="p">),</span>
+<span class="w">  </span><span class="p">);</span>
 
-  @override
-  Result&lt;ToolOutput&gt; run(AverageSpeedModel model, RunContext ctx) {
-    if (model.hours &lt;= 0) {
-      return const Err(
-        AppException('error_average_speed_time', fields: {'field': 'hours'}),
-      );
-    }
-    // Die Einheiten sind vom Kern geprüft; firstWhere findet sie sicher.
-    final length = unitCategories.firstWhere((c) =&gt; c.key == 'length');
-    final speed = unitCategories.firstWhere((c) =&gt; c.key == 'speed');
-    final meters = convertUnit(
-      model.distance,
-      length.unitByKey(model.distanceUnit),
-      length.unitByKey('meter'),
-    );
-    final metersPerSecond = meters / (model.hours * 3600);
-    return Ok(NumberOutput(convertUnit(
-      metersPerSecond,
-      speed.unitByKey('meter_per_second'),
-      speed.unitByKey(model.speedUnit),
-    )));
-  }
-}
+<span class="w">  </span><span class="nd">@override</span>
+<span class="w">  </span><span class="n">Result</span><span class="o">&lt;</span><span class="n">ToolOutput</span><span class="o">&gt;</span><span class="w"> </span><span class="n">run</span><span class="p">(</span><span class="n">AverageSpeedModel</span><span class="w"> </span><span class="n">model</span><span class="p">,</span><span class="w"> </span><span class="n">RunContext</span><span class="w"> </span><span class="n">ctx</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">model</span><span class="p">.</span><span class="n">hours</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="m">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="k">return</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">Err</span><span class="p">(</span>
+<span class="w">        </span><span class="n">AppException</span><span class="p">(</span><span class="s1">'error_average_speed_time'</span><span class="p">,</span><span class="w"> </span><span class="nl">fields:</span><span class="w"> </span><span class="p">{</span><span class="s1">'field'</span><span class="o">:</span><span class="w"> </span><span class="s1">'hours'</span><span class="p">}),</span>
+<span class="w">      </span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="c1">// Die Einheiten sind vom Kern geprüft; firstWhere findet sie sicher.</span>
+<span class="w">    </span><span class="kd">final</span><span class="w"> </span><span class="n">length</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">unitCategories</span><span class="p">.</span><span class="n">firstWhere</span><span class="p">((</span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="n">key</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s1">'length'</span><span class="p">);</span>
+<span class="w">    </span><span class="kd">final</span><span class="w"> </span><span class="n">speed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">unitCategories</span><span class="p">.</span><span class="n">firstWhere</span><span class="p">((</span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="n">key</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s1">'speed'</span><span class="p">);</span>
+<span class="w">    </span><span class="kd">final</span><span class="w"> </span><span class="n">meters</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">convertUnit</span><span class="p">(</span>
+<span class="w">      </span><span class="n">model</span><span class="p">.</span><span class="n">distance</span><span class="p">,</span>
+<span class="w">      </span><span class="n">length</span><span class="p">.</span><span class="n">unitByKey</span><span class="p">(</span><span class="n">model</span><span class="p">.</span><span class="n">distanceUnit</span><span class="p">),</span>
+<span class="w">      </span><span class="n">length</span><span class="p">.</span><span class="n">unitByKey</span><span class="p">(</span><span class="s1">'meter'</span><span class="p">),</span>
+<span class="w">    </span><span class="p">);</span>
+<span class="w">    </span><span class="kd">final</span><span class="w"> </span><span class="n">metersPerSecond</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">meters</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="p">(</span><span class="n">model</span><span class="p">.</span><span class="n">hours</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="m">3600</span><span class="p">);</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">Ok</span><span class="p">(</span><span class="n">NumberOutput</span><span class="p">(</span><span class="n">convertUnit</span><span class="p">(</span>
+<span class="w">      </span><span class="n">metersPerSecond</span><span class="p">,</span>
+<span class="w">      </span><span class="n">speed</span><span class="p">.</span><span class="n">unitByKey</span><span class="p">(</span><span class="s1">'meter_per_second'</span><span class="p">),</span>
+<span class="w">      </span><span class="n">speed</span><span class="p">.</span><span class="n">unitByKey</span><span class="p">(</span><span class="n">model</span><span class="p">.</span><span class="n">speedUnit</span><span class="p">),</span>
+<span class="w">    </span><span class="p">)));</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
 
-ToolEntry createEntry() =&gt; const ToolEntry(AverageSpeedTool());</code></pre></div></details>
+<span class="n">ToolEntry</span><span class="w"> </span><span class="n">createEntry</span><span class="p">()</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">ToolEntry</span><span class="p">(</span><span class="n">AverageSpeedTool</span><span class="p">());</span></code></pre></div></details>
 <p>Die Rechnung in Worten: Strecke in Meter umrechnen, durch die Zeit in Sekunden teilen (das ergibt Meter pro Sekunde, die Basis der Kategorie <code>speed</code>) und von dort in die gewünschte Einheit umrechnen. Die Zeit null oder negativ ist ein <strong>erwarteter Eingabefehler</strong> mit dem Feld <code>hours</code> (<a href="spec/06-fehler.html">ERR-002</a>, <a href="spec/05-ui.html">UI-025</a>), keine Ausnahme und keine stille <code>0</code>. Das Tool importiert <code>unit_registry.g.dart</code>, nicht den Beitrag eines anderen Ordners. Der Architekturtest erlaubt das, weil die generierte Datei kein Tool-Ordner ist.</p>
 <p><strong>Texte.</strong> Alle Schlüssel des Beitrags stehen im <code>l10n/en.arb</code> desselben Ordners:</p>
-<details class="code" open><summary><span class="code-lang">Code (json)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-json hl">{
-  "tool.average_speed": "Average speed",
-  "average_speed.keywords": "speed tempo average velocity",
-  "average_speed.distance": "Distance",
-  "average_speed.distance_unit": "Distance unit",
-  "average_speed.hours": "Time (hours)",
-  "average_speed.speed_unit": "Speed unit",
-  "error_average_speed_time": "The time must be greater than zero.",
-  "unit.speed": "Speed",
-  "unit.meter_per_second": "Meter per second",
-  "unit.kilometer_per_hour": "Kilometer per hour",
-  "unit.mile_per_hour": "Mile per hour",
-  "unit.knot": "Knot"
-}</code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (json)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-json hl"><span class="p">{</span>
+<span class="w">  </span><span class="nt">"tool.average_speed"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Average speed"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"average_speed.keywords"</span><span class="p">:</span><span class="w"> </span><span class="s2">"speed tempo average velocity"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"average_speed.distance"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Distance"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"average_speed.distance_unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Distance unit"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"average_speed.hours"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Time (hours)"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"average_speed.speed_unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Speed unit"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"error_average_speed_time"</span><span class="p">:</span><span class="w"> </span><span class="s2">"The time must be greater than zero."</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"unit.speed"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Speed"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"unit.meter_per_second"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Meter per second"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"unit.kilometer_per_hour"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Kilometer per hour"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"unit.mile_per_hour"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Mile per hour"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"unit.knot"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Knot"</span>
+<span class="p">}</span></code></pre></div></details>
 <p>Deutsch an <code>packages/gcw_core/lib/l10n/app_de.arb</code> anhängen (Komma an der bisher letzten Zeile beachten):</p>
-<details class="code" open><summary><span class="code-lang">Code (json)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-json hl">  "tool.average_speed": "Durchschnittsgeschwindigkeit",
-  "average_speed.distance": "Strecke",
-  "average_speed.distance_unit": "Einheit der Strecke",
-  "average_speed.hours": "Zeit (Stunden)",
-  "average_speed.speed_unit": "Einheit der Geschwindigkeit",
-  "error_average_speed_time": "Die Zeit muss größer als null sein.",
-  "unit.speed": "Geschwindigkeit",
-  "unit.meter_per_second": "Meter pro Sekunde",
-  "unit.kilometer_per_hour": "Kilometer pro Stunde",
-  "unit.mile_per_hour": "Meile pro Stunde",
-  "unit.knot": "Knoten"</code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (json)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-json hl"><span class="w">  </span><span class="nt">"tool.average_speed"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Durchschnittsgeschwindigkeit"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"average_speed.distance"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Strecke"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"average_speed.distance_unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Einheit der Strecke"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"average_speed.hours"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Zeit (Stunden)"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"average_speed.speed_unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Einheit der Geschwindigkeit"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"error_average_speed_time"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Die Zeit muss größer als null sein."</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"unit.speed"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Geschwindigkeit"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"unit.meter_per_second"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Meter pro Sekunde"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"unit.kilometer_per_hour"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Kilometer pro Stunde"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"unit.mile_per_hour"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Meile pro Stunde"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"unit.knot"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Knoten"</span></code></pre></div></details>
 <p><strong>Generator.</strong></p>
-<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl">cd refactoring\arc\prototype\packages\gcw_core
-dart run tool/gen.dart</code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl"><span class="nb">cd </span><span class="n">refactoring</span><span class="p">\</span><span class="n">arc</span><span class="p">\</span><span class="n">prototype</span><span class="p">\</span><span class="n">packages</span><span class="p">\</span><span class="n">gcw_core</span>
+<span class="n">dart</span> <span class="n">run</span> <span class="n">tool</span><span class="p">/</span><span class="n">gen</span><span class="p">.</span><span class="n">dart</span></code></pre></div></details>
 <p>Die Ausgabe zeigt jetzt <code>unit_categories=2</code> (zwei Beitragsdateien) und ein Tool mehr. Der Generator hat zwei neue Zeilen in <code>unit_registry.g.dart</code> (die zweite Beitragsdatei) und je einen Eintrag in <code>tool_summaries.g.dart</code> und <code>tool_entries.g.dart</code> erzeugt.</p>
 <p><strong>Reihenfolge beachten.</strong> Der Generator sammelt Beiträge in <strong>Pfadreihenfolge</strong> (<a href="spec/02-tool.html">TOOL-035</a>). <code>average_speed</code> steht alphabetisch <strong>vor</strong> <code>unit_converter</code>. Die Kategorie „Speed“ erscheint daher in der Kategorie-Auswahl des Umrechners <strong>vor</strong> „Length“. Der Startwert (<code>length</code>) bleibt davon unberührt. Eine ausdrückliche Reihenfolge (<code>order</code>) kennt der Prototyp für Einheiten nicht (<a href="spec/17-erweiterungen.html">EXT-032</a> fordert sie im Zielbild). Willst du „Speed“ hinten, gibst du dem Ordner einen Namen, der später im Alphabet kommt. Das ist ein Behelf, kein Ziel.</p>
 <p><strong>Tests.</strong></p>
-<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/test/average_speed_test.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_core/test/average_speed_test.dart
-import 'package:gcw_core/gcw_core.dart';
-import 'package:test/test.dart';
+<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/test/average_speed_test.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_core/test/average_speed_test.dart</span>
+<span class="k">import</span><span class="w"> </span><span class="s1">'package:gcw_core/gcw_core.dart'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="s1">'package:test/test.dart'</span><span class="p">;</span>
 
-import 'support/run_tool.dart';
+<span class="k">import</span><span class="w"> </span><span class="s1">'support/run_tool.dart'</span><span class="p">;</span>
 
-void main() {
-  test('100 km in 2 h -&gt; 50 km/h (Startwerte der Einheiten)', () async {
-    final output = await runOk('average_speed', {'distance': 100, 'hours': 2});
-    expect((output as NumberOutput).value, closeTo(50, 1e-9));
-  });
+<span class="kt">void</span><span class="w"> </span><span class="n">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="n">test</span><span class="p">(</span><span class="s1">'100 km in 2 h -&gt; 50 km/h (Startwerte der Einheiten)'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="kd">async</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">final</span><span class="w"> </span><span class="n">output</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kd">await</span><span class="w"> </span><span class="n">runOk</span><span class="p">(</span><span class="s1">'average_speed'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="s1">'distance'</span><span class="o">:</span><span class="w"> </span><span class="m">100</span><span class="p">,</span><span class="w"> </span><span class="s1">'hours'</span><span class="o">:</span><span class="w"> </span><span class="m">2</span><span class="p">});</span>
+<span class="w">    </span><span class="n">expect</span><span class="p">((</span><span class="n">output</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="n">NumberOutput</span><span class="p">).</span><span class="n">value</span><span class="p">,</span><span class="w"> </span><span class="n">closeTo</span><span class="p">(</span><span class="m">50</span><span class="p">,</span><span class="w"> </span><span class="m">1e-9</span><span class="p">));</span>
+<span class="w">  </span><span class="p">});</span>
 
-  test('1 Meile in 1 h -&gt; 1 mph', () async {
-    final output = await runOk('average_speed', {
-      'distance': 1,
-      'distance_unit': 'mile',
-      'hours': 1,
-      'speed_unit': 'mile_per_hour',
-    });
-    expect((output as NumberOutput).value, closeTo(1, 1e-9));
-  });
+<span class="w">  </span><span class="n">test</span><span class="p">(</span><span class="s1">'1 Meile in 1 h -&gt; 1 mph'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="kd">async</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">final</span><span class="w"> </span><span class="n">output</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kd">await</span><span class="w"> </span><span class="n">runOk</span><span class="p">(</span><span class="s1">'average_speed'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="s1">'distance'</span><span class="o">:</span><span class="w"> </span><span class="m">1</span><span class="p">,</span>
+<span class="w">      </span><span class="s1">'distance_unit'</span><span class="o">:</span><span class="w"> </span><span class="s1">'mile'</span><span class="p">,</span>
+<span class="w">      </span><span class="s1">'hours'</span><span class="o">:</span><span class="w"> </span><span class="m">1</span><span class="p">,</span>
+<span class="w">      </span><span class="s1">'speed_unit'</span><span class="o">:</span><span class="w"> </span><span class="s1">'mile_per_hour'</span><span class="p">,</span>
+<span class="w">    </span><span class="p">});</span>
+<span class="w">    </span><span class="n">expect</span><span class="p">((</span><span class="n">output</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="n">NumberOutput</span><span class="p">).</span><span class="n">value</span><span class="p">,</span><span class="w"> </span><span class="n">closeTo</span><span class="p">(</span><span class="m">1</span><span class="p">,</span><span class="w"> </span><span class="m">1e-9</span><span class="p">));</span>
+<span class="w">  </span><span class="p">});</span>
 
-  test('0 Stunden -&gt; error_average_speed_time am Feld hours', () async {
-    final error = await runErr('average_speed', {'distance': 1, 'hours': 0});
-    expect(error.code, 'error_average_speed_time');
-    expect(error.fields['field'], 'hours');
-  });
+<span class="w">  </span><span class="n">test</span><span class="p">(</span><span class="s1">'0 Stunden -&gt; error_average_speed_time am Feld hours'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="kd">async</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">final</span><span class="w"> </span><span class="n">error</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kd">await</span><span class="w"> </span><span class="n">runErr</span><span class="p">(</span><span class="s1">'average_speed'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="s1">'distance'</span><span class="o">:</span><span class="w"> </span><span class="m">1</span><span class="p">,</span><span class="w"> </span><span class="s1">'hours'</span><span class="o">:</span><span class="w"> </span><span class="m">0</span><span class="p">});</span>
+<span class="w">    </span><span class="n">expect</span><span class="p">(</span><span class="n">error</span><span class="p">.</span><span class="n">code</span><span class="p">,</span><span class="w"> </span><span class="s1">'error_average_speed_time'</span><span class="p">);</span>
+<span class="w">    </span><span class="n">expect</span><span class="p">(</span><span class="n">error</span><span class="p">.</span><span class="n">fields</span><span class="p">[</span><span class="s1">'field'</span><span class="p">],</span><span class="w"> </span><span class="s1">'hours'</span><span class="p">);</span>
+<span class="w">  </span><span class="p">});</span>
 
-  test('Meter ist keine Geschwindigkeit -&gt; error_choice_unknown', () async {
-    final error = await runErr('average_speed', {'speed_unit': 'meter'});
-    expect(error.code, 'error_choice_unknown');
-    expect(error.fields['field'], 'speed_unit');
-  });
+<span class="w">  </span><span class="n">test</span><span class="p">(</span><span class="s1">'Meter ist keine Geschwindigkeit -&gt; error_choice_unknown'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="kd">async</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">final</span><span class="w"> </span><span class="n">error</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kd">await</span><span class="w"> </span><span class="n">runErr</span><span class="p">(</span><span class="s1">'average_speed'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="s1">'speed_unit'</span><span class="o">:</span><span class="w"> </span><span class="s1">'meter'</span><span class="p">});</span>
+<span class="w">    </span><span class="n">expect</span><span class="p">(</span><span class="n">error</span><span class="p">.</span><span class="n">code</span><span class="p">,</span><span class="w"> </span><span class="s1">'error_choice_unknown'</span><span class="p">);</span>
+<span class="w">    </span><span class="n">expect</span><span class="p">(</span><span class="n">error</span><span class="p">.</span><span class="n">fields</span><span class="p">[</span><span class="s1">'field'</span><span class="p">],</span><span class="w"> </span><span class="s1">'speed_unit'</span><span class="p">);</span>
+<span class="w">  </span><span class="p">});</span>
 
-  test('der Umrechner kennt die neue Kategorie ohne Änderung', () async {
-    final output = await runOk('unit_converter', {
-      'category': 'speed',
-      'value': 36,
-      'from': 'kilometer_per_hour',
-      'to': 'meter_per_second',
-    });
-    expect((output as NumberOutput).value, closeTo(10, 1e-9));
-  });
-}</code></pre></div></details>
+<span class="w">  </span><span class="n">test</span><span class="p">(</span><span class="s1">'der Umrechner kennt die neue Kategorie ohne Änderung'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="kd">async</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">final</span><span class="w"> </span><span class="n">output</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kd">await</span><span class="w"> </span><span class="n">runOk</span><span class="p">(</span><span class="s1">'unit_converter'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="s1">'category'</span><span class="o">:</span><span class="w"> </span><span class="s1">'speed'</span><span class="p">,</span>
+<span class="w">      </span><span class="s1">'value'</span><span class="o">:</span><span class="w"> </span><span class="m">36</span><span class="p">,</span>
+<span class="w">      </span><span class="s1">'from'</span><span class="o">:</span><span class="w"> </span><span class="s1">'kilometer_per_hour'</span><span class="p">,</span>
+<span class="w">      </span><span class="s1">'to'</span><span class="o">:</span><span class="w"> </span><span class="s1">'meter_per_second'</span><span class="p">,</span>
+<span class="w">    </span><span class="p">});</span>
+<span class="w">    </span><span class="n">expect</span><span class="p">((</span><span class="n">output</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="n">NumberOutput</span><span class="p">).</span><span class="n">value</span><span class="p">,</span><span class="w"> </span><span class="n">closeTo</span><span class="p">(</span><span class="m">10</span><span class="p">,</span><span class="w"> </span><span class="m">1e-9</span><span class="p">));</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="p">}</span></code></pre></div></details>
 <p>Der letzte Test ist der Beweis für das Muster: Du hast den Umrechner <strong>nicht</strong> angefasst, und er rechnet bereits Geschwindigkeiten. Er prüft auch die Feldprüfung der Einheit: Eine Einheit aus der falschen Kategorie lehnt der Kern ab. Der UI-Test ist der generische aus <code>field_renderer_test.dart</code>, der jedes Tool öffnet und für jedes Feld ein Widget sucht (<a href="spec/08-tests.html">TEST-006</a>). Ein fachlicher UI-Test ist optional.</p>
 <p><strong>REST und OpenAPI.</strong> Nach dem Neustart des Servers:</p>
-<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl">'{"distance":100,"hours":2}' | curl.exe -s -X POST http://127.0.0.1:8080/tools/average_speed -H "Content-Type: application/json" --data-binary "@-"</code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl"><span class="s1">'{"distance":100,"hours":2}'</span> <span class="p">|</span> <span class="n">curl</span><span class="p">.</span><span class="n">exe</span> <span class="n">-s</span> <span class="n">-X</span> <span class="n">POST</span> <span class="n">http</span><span class="p">://</span><span class="n">127</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">1</span><span class="p">:</span><span class="n">8080</span><span class="p">/</span><span class="n">tools</span><span class="p">/</span><span class="n">average_speed</span> <span class="n">-H</span> <span class="s2">"Content-Type: application/json"</span> <span class="p">-</span><span class="n">-data-binary</span> <span class="s2">"@-"</span></code></pre></div></details>
 <p>Antwort: <code>{"type":"number","value":50}</code> (oder eine Zahl mit Rundungsrest wie <code>50.00000000000001</code>: Der Server rundet nicht).</p>
 <h3 id="2-4-das-enum-im-openapi"><a id="24-das-enum-im-openapi"></a>2.4 Das Enum im OpenAPI</h3>
-<p>Der Server kennt die Feldart und baut daraus das Schema (<a href="https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_server/lib/src/openapi.dart"><code>openapi.dart</code></a>, <code>fieldSchema</code>). Jede Einheit wird so zu einem erlaubten Wert eines Enums. Du schreibst dafür <strong>nichts</strong>:</p>
-<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl">(Invoke-RestMethod http://127.0.0.1:8080/openapi.json).paths.'/tools/average_speed'.post.requestBody.content.'application/json'.schema.properties.speed_unit | ConvertTo-Json</code></pre></div></details>
-<details class="code" open><summary><span class="code-lang">Code (json)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-json hl">{
-  "type": "string",
-  "enum": ["meter_per_second", "kilometer_per_hour", "mile_per_hour", "knot"],
-  "default": "kilometer_per_hour"
-}</code></pre></div></details>
+<p>Der Server kennt die Feldart und baut daraus das Schema (<a href="https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_server/lib/src/openapi.dart"><code>openapi.dart</code></a>, <code>fieldSchema</code>). Jede Einheit wird so zu einem erlaubten Wert eines Enums. Du schreibst dafür <strong>nichts</strong>:</p>
+<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl"><span class="p">(</span><span class="nb">Invoke-RestMethod</span> <span class="n">http</span><span class="p">://</span><span class="n">127</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">1</span><span class="p">:</span><span class="n">8080</span><span class="p">/</span><span class="n">openapi</span><span class="p">.</span><span class="n">json</span><span class="p">).</span><span class="n">paths</span><span class="p">.</span><span class="s1">'/tools/average_speed'</span><span class="p">.</span><span class="n">post</span><span class="p">.</span><span class="n">requestBody</span><span class="p">.</span><span class="n">content</span><span class="p">.</span><span class="s1">'application/json'</span><span class="p">.</span><span class="n">schema</span><span class="p">.</span><span class="n">properties</span><span class="p">.</span><span class="n">speed_unit</span> <span class="p">|</span> <span class="nb">ConvertTo-Json</span></code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (json)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-json hl"><span class="p">{</span>
+<span class="w">  </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"string"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"enum"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"meter_per_second"</span><span class="p">,</span><span class="w"> </span><span class="s2">"kilometer_per_hour"</span><span class="p">,</span><span class="w"> </span><span class="s2">"mile_per_hour"</span><span class="p">,</span><span class="w"> </span><span class="s2">"knot"</span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"default"</span><span class="p">:</span><span class="w"> </span><span class="s2">"kilometer_per_hour"</span>
+<span class="p">}</span></code></pre></div></details>
 <p>(Die tatsächliche Ausgabe von <code>ConvertTo-Json</code> ist mehrzeilig eingerückt; der Inhalt ist derselbe.) Beim Umrechner ist das Feld <code>from</code> ein <code>UnitFieldKind(categoryField: …)</code>. Weil die Kategorie erst zur Laufzeit feststeht, listet das Enum <strong>alle</strong> Einheiten <strong>aller</strong> Kategorien, auch <code>yard</code> und <code>knot</code>. Die genaue Prüfung (passt die Einheit zur gewählten Kategorie?) macht der Kern und antwortet sonst mit HTTP 422 und <code>error_choice_unknown</code>. Deshalb sollen Einheiten-Schlüssel auch <strong>kategorieübergreifend eindeutig</strong> sein, sonst enthält das Enum Dubletten.</p>
 <h3 id="2-5-angefasste-dateien"><a id="25-angefasste-dateien"></a>2.5 Angefasste Dateien</h3>
 <div class="table-wrap"><table><thead><tr><th>Fall</th><th>Dateien</th></tr></thead><tbody><tr><td>Yard (nur Einheit)</td><td><code>unit_converter/contrib/unit_categories.dart</code> (eine Zeile), <code>unit_converter/l10n/en.arb</code>, <code>lib/l10n/app_de.arb</code>, ein Test</td></tr><tr><td>Geschwindigkeit (Kategorie + Tool)</td><td>neuer Ordner <code>tools/science/average_speed/</code> (mit <code>contrib/unit_categories.dart</code> und <code>l10n/en.arb</code>), <code>lib/l10n/app_de.arb</code>, ein Test; <code>unit_converter</code> <strong>unverändert</strong></td></tr></tbody></table></div>
 <h2 id="3-konstanten">3. Konstanten</h2>
-<p>Eine <strong>Konstante</strong> ist ein Datensatz <code>ConstantInfo</code> (<a href="https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/constants.dart"><code>src/constants.dart</code></a>):</p>
+<p>Eine <strong>Konstante</strong> ist ein Datensatz <code>ConstantInfo</code> (<a href="https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/src/constants.dart"><code>src/constants.dart</code></a>):</p>
 <div class="table-wrap"><table><thead><tr><th>Feld</th><th>Bedeutung</th></tr></thead><tbody><tr><td><code>key</code></td><td>stabile ID (Positionsargument 1)</td></tr><tr><td><code>labelKey</code></td><td>Textschlüssel des Namens (Positionsargument 2)</td></tr><tr><td><code>group</code></td><td>Gruppe zur Anzeige, im Prototyp <code>mathematical</code> oder <code>physical</code></td></tr><tr><td><code>symbol</code></td><td>Zeichen (π, c, N_A)</td></tr><tr><td><code>value</code></td><td>der Wert <strong>als Text</strong>, damit keine Stelle verloren geht</td></tr><tr><td><code>unit</code></td><td>Einheit als Text, leer bei einheitenlosen Konstanten</td></tr></tbody></table></div>
 <p>Der Wert ist Text und keine Zahl, weil eine <code>double</code>-Zahl nur etwa 15 bis 17 Stellen genau ist. π mit 21 Stellen oder <code>6.02214076 × 10^23</code> lässt sich damit nicht darstellen. Als Text bleibt jede Stelle erhalten (<a href="spec/17-erweiterungen.html">EXT-039</a>).</p>
 <div class="figures"><figure><a class="zoom" href="assets/img/proto/proto-constants.png" data-dark="assets/img/proto/proto-constants.dark.png" data-caption="Flutter-Prototyp: Konstanten: Auswahl und Anzeige mit Symbol, Wert und Einheit (hell)"><img class="img-light" src="assets/img/proto/proto-constants.png" alt="Konstanten: Auswahl und Anzeige mit Symbol, Wert und Einheit (hell)"><img class="img-dark" src="assets/img/proto/proto-constants.dark.png" alt="Konstanten: Auswahl und Anzeige mit Symbol, Wert und Einheit (dunkel)"></a><figcaption>Flutter-Prototyp: Konstanten: Auswahl und Anzeige mit Symbol, Wert und Einheit</figcaption></figure></div>
 <h3 id="3-1-eine-neue-konstante-der-goldene-schnitt"><a id="31-eine-neue-konstante-der-goldene-schnitt"></a>3.1 Eine neue Konstante: der goldene Schnitt</h3>
 <p><strong>Schritt 1: der Datensatz.</strong> In <code>packages/gcw_core/lib/tools/science/constants/contrib/constants.dart</code> ans Ende der Liste:</p>
-<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/lib/tools/science/constants/contrib/constants.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_core/lib/tools/science/constants/contrib/constants.dart
-const List&lt;ConstantInfo&gt; constantsContributions = [
-  // ... pi, e, speed_of_light, avogadro (unverändert) ...
-  ConstantInfo(
-    'golden_ratio',
-    'constant.golden_ratio',
-    group: 'mathematical',
-    symbol: 'φ',
-    value: '1.61803398874989484820',
-  ),
-];</code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/lib/tools/science/constants/contrib/constants.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_core/lib/tools/science/constants/contrib/constants.dart</span>
+<span class="k">const</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">ConstantInfo</span><span class="o">&gt;</span><span class="w"> </span><span class="n">constantsContributions</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span>
+<span class="w">  </span><span class="c1">// ... pi, e, speed_of_light, avogadro (unverändert) ...</span>
+<span class="w">  </span><span class="n">ConstantInfo</span><span class="p">(</span>
+<span class="w">    </span><span class="s1">'golden_ratio'</span><span class="p">,</span>
+<span class="w">    </span><span class="s1">'constant.golden_ratio'</span><span class="p">,</span>
+<span class="w">    </span><span class="nl">group:</span><span class="w"> </span><span class="s1">'mathematical'</span><span class="p">,</span>
+<span class="w">    </span><span class="nl">symbol:</span><span class="w"> </span><span class="s1">'φ'</span><span class="p">,</span>
+<span class="w">    </span><span class="nl">value:</span><span class="w"> </span><span class="s1">'1.61803398874989484820'</span><span class="p">,</span>
+<span class="w">  </span><span class="p">),</span>
+<span class="p">];</span></code></pre></div></details>
 <p><strong>Schritt 2: die Texte.</strong> <code>constants/l10n/en.arb</code>: <code>"constant.golden_ratio": "Golden ratio",</code>, in <code>app_de.arb</code>: <code>"constant.golden_ratio": "Goldener Schnitt",</code>.</p>
 <p><strong>Schritt 3: Generator.</strong> Die Konstanten-Definition liest <code>constants</code> aus der generierten Liste. Nach dem Lauf ist <code>golden_ratio</code> in der Auswahl, im Kern (die Option ist gültig) und im OpenAPI-Enum:</p>
-<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl">cd refactoring\arc\prototype\packages\gcw_core
-dart run tool/gen.dart</code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (powershell)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-powershell hl"><span class="nb">cd </span><span class="n">refactoring</span><span class="p">\</span><span class="n">arc</span><span class="p">\</span><span class="n">prototype</span><span class="p">\</span><span class="n">packages</span><span class="p">\</span><span class="n">gcw_core</span>
+<span class="n">dart</span> <span class="n">run</span> <span class="n">tool</span><span class="p">/</span><span class="n">gen</span><span class="p">.</span><span class="n">dart</span></code></pre></div></details>
 <p><strong>Schritt 4: Tests.</strong></p>
-<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/test/constant_golden_ratio_test.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_core/test/constant_golden_ratio_test.dart
-import 'package:gcw_core/gcw_core.dart';
-import 'package:test/test.dart';
+<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/test/constant_golden_ratio_test.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_core/test/constant_golden_ratio_test.dart</span>
+<span class="k">import</span><span class="w"> </span><span class="s1">'package:gcw_core/gcw_core.dart'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="s1">'package:test/test.dart'</span><span class="p">;</span>
 
-import 'support/run_tool.dart';
+<span class="k">import</span><span class="w"> </span><span class="s1">'support/run_tool.dart'</span><span class="p">;</span>
 
-void main() {
-  test('golden_ratio -&gt; φ = 1.61803398874989484820', () async {
-    final output = await runOk('constants', {'constant': 'golden_ratio'});
-    expect((output as TextOutput).value, 'φ = 1.61803398874989484820');
-  });
-}</code></pre></div></details>
+<span class="kt">void</span><span class="w"> </span><span class="n">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="n">test</span><span class="p">(</span><span class="s1">'golden_ratio -&gt; φ = 1.61803398874989484820'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="kd">async</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">final</span><span class="w"> </span><span class="n">output</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kd">await</span><span class="w"> </span><span class="n">runOk</span><span class="p">(</span><span class="s1">'constants'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="s1">'constant'</span><span class="o">:</span><span class="w"> </span><span class="s1">'golden_ratio'</span><span class="p">});</span>
+<span class="w">    </span><span class="n">expect</span><span class="p">((</span><span class="n">output</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="n">TextOutput</span><span class="p">).</span><span class="n">value</span><span class="p">,</span><span class="w"> </span><span class="s1">'φ = 1.61803398874989484820'</span><span class="p">);</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="p">}</span></code></pre></div></details>
 <p>UI-Test (wie der vorhandene „Konstanten: Auswahl zeigt Wert“):</p>
-<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_app/test/constant_golden_ratio_ui_test.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_app/test/constant_golden_ratio_ui_test.dart
-import 'package:flutter_test/flutter_test.dart';
+<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_app/test/constant_golden_ratio_ui_test.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_app/test/constant_golden_ratio_ui_test.dart</span>
+<span class="k">import</span><span class="w"> </span><span class="s1">'package:flutter_test/flutter_test.dart'</span><span class="p">;</span>
 
-import 'support/pump.dart';
+<span class="k">import</span><span class="w"> </span><span class="s1">'support/pump.dart'</span><span class="p">;</span>
 
-void main() {
-  testWidgets('Konstanten: goldener Schnitt', (tester) async {
-    await pumpTool(tester, 'constants');
-    await choose(tester, 'constant', 'Golden ratio');
-    await run(tester);
-    expect(find.text('φ = 1.61803398874989484820'), findsOneWidget);
-  });
-}</code></pre></div></details>
+<span class="kt">void</span><span class="w"> </span><span class="n">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="n">testWidgets</span><span class="p">(</span><span class="s1">'Konstanten: goldener Schnitt'</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="n">tester</span><span class="p">)</span><span class="w"> </span><span class="kd">async</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">await</span><span class="w"> </span><span class="n">pumpTool</span><span class="p">(</span><span class="n">tester</span><span class="p">,</span><span class="w"> </span><span class="s1">'constants'</span><span class="p">);</span>
+<span class="w">    </span><span class="kd">await</span><span class="w"> </span><span class="n">choose</span><span class="p">(</span><span class="n">tester</span><span class="p">,</span><span class="w"> </span><span class="s1">'constant'</span><span class="p">,</span><span class="w"> </span><span class="s1">'Golden ratio'</span><span class="p">);</span>
+<span class="w">    </span><span class="kd">await</span><span class="w"> </span><span class="n">run</span><span class="p">(</span><span class="n">tester</span><span class="p">);</span>
+<span class="w">    </span><span class="n">expect</span><span class="p">(</span><span class="n">find</span><span class="p">.</span><span class="n">text</span><span class="p">(</span><span class="s1">'φ = 1.61803398874989484820'</span><span class="p">),</span><span class="w"> </span><span class="n">findsOneWidget</span><span class="p">);</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="p">}</span></code></pre></div></details>
 <h3 id="3-2-konstanten-aus-einem-anderen-tool-ordner"><a id="32-konstanten-aus-einem-anderen-tool-ordner"></a>3.2 Konstanten aus einem anderen Tool-Ordner</h3>
 <p>Ein anderes Tool (zum Beispiel ein künftiges Tool „Irrationale Zahlen“) kann <strong>eigene</strong> Konstanten beisteuern, ohne die Datei des Konstanten-Tools anzufassen. Es legt in seinem Ordner eine Datei <code>contrib/constants.dart</code> mit derselben Listenform an:</p>
-<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/lib/tools/numbers/irrational_numbers/contrib/constants.dart (Beispiel)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_core/lib/tools/numbers/irrational_numbers/contrib/constants.dart (Beispiel)
-library;
+<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/lib/tools/numbers/irrational_numbers/contrib/constants.dart (Beispiel)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_core/lib/tools/numbers/irrational_numbers/contrib/constants.dart (Beispiel)</span>
+<span class="k">library</span><span class="p">;</span>
 
-import '../../../../src/constants.dart';
+<span class="k">import</span><span class="w"> </span><span class="s1">'../../../../src/constants.dart'</span><span class="p">;</span>
 
-const List&lt;ConstantInfo&gt; constantsContributions = [
-  ConstantInfo('sqrt2', 'constant.sqrt2', group: 'mathematical', symbol: '√2', value: '1.41421356237309504880'),
-];</code></pre></div></details>
+<span class="k">const</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">ConstantInfo</span><span class="o">&gt;</span><span class="w"> </span><span class="n">constantsContributions</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span>
+<span class="w">  </span><span class="n">ConstantInfo</span><span class="p">(</span><span class="s1">'sqrt2'</span><span class="p">,</span><span class="w"> </span><span class="s1">'constant.sqrt2'</span><span class="p">,</span><span class="w"> </span><span class="nl">group:</span><span class="w"> </span><span class="s1">'mathematical'</span><span class="p">,</span><span class="w"> </span><span class="nl">symbol:</span><span class="w"> </span><span class="s1">'√2'</span><span class="p">,</span><span class="w"> </span><span class="nl">value:</span><span class="w"> </span><span class="s1">'1.41421356237309504880'</span><span class="p">),</span>
+<span class="p">];</span></code></pre></div></details>
 <p>Der Generator sammelt beide Dateien in <code>constants</code>, das Konstanten-Tool zeigt alle. Bei sehr langen Werten (Pi mit Millionen Stellen) ist ein Dart-Literal falsch: Daten über 100 KB gehören als Asset geladen (<a href="spec/02-tool.html">TOOL-021</a>, <a href="22-symboltabellen.html">Kapitel 22</a>).</p>
 <h2 id="4-alphabete">4. Alphabete</h2>
-<p>Ein <strong>Alphabet</strong> ist ein <code>AlphabetInfo(key, labelKey, values, {caseSensitive})</code> (<a href="https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/alphabets.dart"><code>src/alphabets.dart</code></a>): eine Abbildung von Zeichen auf Zahlenwerte. Das Tool „Buchstabenwerte“ nutzt ein Feld <code>AlphabetFieldKind()</code>, die App zeigt dafür eine Auswahl, und der Kern prüft, dass die gewählte ID existiert.</p>
+<p>Ein <strong>Alphabet</strong> ist ein <code>AlphabetInfo(key, labelKey, values, {caseSensitive})</code> (<a href="https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/src/alphabets.dart"><code>src/alphabets.dart</code></a>): eine Abbildung von Zeichen auf Zahlenwerte. Das Tool „Buchstabenwerte“ nutzt ein Feld <code>AlphabetFieldKind()</code>, die App zeigt dafür eine Auswahl, und der Kern prüft, dass die gewählte ID existiert.</p>
 <div class="figures"><figure><a class="zoom" href="assets/img/proto/proto-alphabet-values.png" data-dark="assets/img/proto/proto-alphabet-values.dark.png" data-caption="Flutter-Prototyp: Buchstabenwerte: GRÜSSE im deutschen Alphabet (hell)"><img class="img-light" src="assets/img/proto/proto-alphabet-values.png" alt="Buchstabenwerte: GRÜSSE im deutschen Alphabet (hell)"><img class="img-dark" src="assets/img/proto/proto-alphabet-values.dark.png" alt="Buchstabenwerte: GRÜSSE im deutschen Alphabet (dunkel)"></a><figcaption>Flutter-Prototyp: Buchstabenwerte: GRÜSSE im deutschen Alphabet</figcaption></figure></div>
 <p>Zwei Eigenschaften der Methode <code>valueOf</code> sind wichtig. Sie schlägt <strong>erst das Zeichen selbst</strong> nach und, wenn <code>caseSensitive</code> falsch ist, danach die Großform. Das Zeichen <code>ß</code> bleibt so ein eigener Schlüssel (die Großform wäre <code>SS</code> und stünde nie im Alphabet). Und ein Zeichen, das im Alphabet fehlt, liefert <code>null</code>; das Tool zählt es dann nicht, nennt aber die Anzahl in der Ausgabe, damit nichts unbemerkt verschwindet (<a href="spec/06-fehler.html">ERR-004</a>).</p>
 <h3 id="4-1-ein-neues-alphabet-daenisch"><a id="41-ein-neues-alphabet-dänisch"></a>4.1 Ein neues Alphabet: Dänisch</h3>
 <p>Das dänische Alphabet hat nach dem Z noch Æ, Ø und Å. Die Beitragsdatei steht im Ordner von „Buchstabenwerte“. Dort gibt es die Latein-Basis <code>_latin</code> (A = 1 bis Z = 26), die du wiederverwenden kannst, weil sie in <strong>derselben Datei</strong> liegt:</p>
-<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/lib/tools/crypto/alphabet_values/contrib/alphabets.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_core/lib/tools/crypto/alphabet_values/contrib/alphabets.dart
-final List&lt;AlphabetInfo&gt; alphabetsContributions = [
-  AlphabetInfo('az', 'alphabet.az', _latin),
-  AlphabetInfo('de', 'alphabet.de', {..._latin, 'Ä': 27, 'Ö': 28, 'Ü': 29, 'ß': 30}),
-  AlphabetInfo('da', 'alphabet.da', {..._latin, 'Æ': 27, 'Ø': 28, 'Å': 29}), // neu
-];</code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/lib/tools/crypto/alphabet_values/contrib/alphabets.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_core/lib/tools/crypto/alphabet_values/contrib/alphabets.dart</span>
+<span class="kd">final</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">AlphabetInfo</span><span class="o">&gt;</span><span class="w"> </span><span class="n">alphabetsContributions</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span>
+<span class="w">  </span><span class="n">AlphabetInfo</span><span class="p">(</span><span class="s1">'az'</span><span class="p">,</span><span class="w"> </span><span class="s1">'alphabet.az'</span><span class="p">,</span><span class="w"> </span><span class="n">_latin</span><span class="p">),</span>
+<span class="w">  </span><span class="n">AlphabetInfo</span><span class="p">(</span><span class="s1">'de'</span><span class="p">,</span><span class="w"> </span><span class="s1">'alphabet.de'</span><span class="p">,</span><span class="w"> </span><span class="p">{...</span><span class="n">_latin</span><span class="p">,</span><span class="w"> </span><span class="s1">'Ä'</span><span class="o">:</span><span class="w"> </span><span class="m">27</span><span class="p">,</span><span class="w"> </span><span class="s1">'Ö'</span><span class="o">:</span><span class="w"> </span><span class="m">28</span><span class="p">,</span><span class="w"> </span><span class="s1">'Ü'</span><span class="o">:</span><span class="w"> </span><span class="m">29</span><span class="p">,</span><span class="w"> </span><span class="s1">'ß'</span><span class="o">:</span><span class="w"> </span><span class="m">30</span><span class="p">}),</span>
+<span class="w">  </span><span class="n">AlphabetInfo</span><span class="p">(</span><span class="s1">'da'</span><span class="p">,</span><span class="w"> </span><span class="s1">'alphabet.da'</span><span class="p">,</span><span class="w"> </span><span class="p">{...</span><span class="n">_latin</span><span class="p">,</span><span class="w"> </span><span class="s1">'Æ'</span><span class="o">:</span><span class="w"> </span><span class="m">27</span><span class="p">,</span><span class="w"> </span><span class="s1">'Ø'</span><span class="o">:</span><span class="w"> </span><span class="m">28</span><span class="p">,</span><span class="w"> </span><span class="s1">'Å'</span><span class="o">:</span><span class="w"> </span><span class="m">29</span><span class="p">}),</span><span class="w"> </span><span class="c1">// neu</span>
+<span class="p">];</span></code></pre></div></details>
 <p><code>{..._latin, 'Æ': 27}</code> ist ein Map-Literal mit <strong>Spread</strong>: <code>..._latin</code> kopiert alle Einträge der Basis, die weiteren Paare kommen dazu. Die Liste ist <code>final</code> und nicht <code>const</code>, weil <code>_latin</code> mit einer <code>for</code>-Schleife gebaut wird, was in einem konstanten Ausdruck nicht geht.</p>
 <p>Texte: <code>"alphabet.da": "Danish (A–Z, Æ, Ø, Å)"</code> in <code>alphabet_values/l10n/en.arb</code>, <code>"alphabet.da": "Dänisch (A–Z, Æ, Ø, Å)"</code> in <code>app_de.arb</code>. Danach den Generator laufen lassen.</p>
 <p>Der Test zeigt die zwei Eigenschaften: Das Zeichen zählt nur im dänischen Alphabet, und Kleinbuchstaben werden über die Großform gefunden.</p>
-<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/test/alphabet_danish_test.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// packages/gcw_core/test/alphabet_danish_test.dart
-import 'package:gcw_core/gcw_core.dart';
-import 'package:test/test.dart';
+<details class="code"><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">packages/gcw_core/test/alphabet_danish_test.dart</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// packages/gcw_core/test/alphabet_danish_test.dart</span>
+<span class="k">import</span><span class="w"> </span><span class="s1">'package:gcw_core/gcw_core.dart'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="s1">'package:test/test.dart'</span><span class="p">;</span>
 
-import 'support/run_tool.dart';
+<span class="k">import</span><span class="w"> </span><span class="s1">'support/run_tool.dart'</span><span class="p">;</span>
 
-void main() {
-  test('ÆB mit da = 27 2 = 29', () async {
-    final output = await runOk('alphabet_values', {'input': 'ÆB', 'alphabet': 'da'});
-    expect((output as TextOutput).value, '27 2 = 29');
-  });
+<span class="kt">void</span><span class="w"> </span><span class="n">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="n">test</span><span class="p">(</span><span class="s1">'ÆB mit da = 27 2 = 29'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="kd">async</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">final</span><span class="w"> </span><span class="n">output</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kd">await</span><span class="w"> </span><span class="n">runOk</span><span class="p">(</span><span class="s1">'alphabet_values'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="s1">'input'</span><span class="o">:</span><span class="w"> </span><span class="s1">'ÆB'</span><span class="p">,</span><span class="w"> </span><span class="s1">'alphabet'</span><span class="o">:</span><span class="w"> </span><span class="s1">'da'</span><span class="p">});</span>
+<span class="w">    </span><span class="n">expect</span><span class="p">((</span><span class="n">output</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="n">TextOutput</span><span class="p">).</span><span class="n">value</span><span class="p">,</span><span class="w"> </span><span class="s1">'27 2 = 29'</span><span class="p">);</span>
+<span class="w">  </span><span class="p">});</span>
 
-  test('klein: æb mit da = 27 2 = 29', () async {
-    final output = await runOk('alphabet_values', {'input': 'æb', 'alphabet': 'da'});
-    expect((output as TextOutput).value, '27 2 = 29');
-  });
+<span class="w">  </span><span class="n">test</span><span class="p">(</span><span class="s1">'klein: æb mit da = 27 2 = 29'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="kd">async</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">final</span><span class="w"> </span><span class="n">output</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kd">await</span><span class="w"> </span><span class="n">runOk</span><span class="p">(</span><span class="s1">'alphabet_values'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="s1">'input'</span><span class="o">:</span><span class="w"> </span><span class="s1">'æb'</span><span class="p">,</span><span class="w"> </span><span class="s1">'alphabet'</span><span class="o">:</span><span class="w"> </span><span class="s1">'da'</span><span class="p">});</span>
+<span class="w">    </span><span class="n">expect</span><span class="p">((</span><span class="n">output</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="n">TextOutput</span><span class="p">).</span><span class="n">value</span><span class="p">,</span><span class="w"> </span><span class="s1">'27 2 = 29'</span><span class="p">);</span>
+<span class="w">  </span><span class="p">});</span>
 
-  test('Æ zählt nicht im Standardalphabet, der Hinweis nennt es', () async {
-    final output = await runOk('alphabet_values', {'input': 'Æ', 'alphabet': 'az'});
-    expect((output as TextOutput).value, contains('+1'));
-  });
-}</code></pre></div></details>
+<span class="w">  </span><span class="n">test</span><span class="p">(</span><span class="s1">'Æ zählt nicht im Standardalphabet, der Hinweis nennt es'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="kd">async</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">final</span><span class="w"> </span><span class="n">output</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kd">await</span><span class="w"> </span><span class="n">runOk</span><span class="p">(</span><span class="s1">'alphabet_values'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="s1">'input'</span><span class="o">:</span><span class="w"> </span><span class="s1">'Æ'</span><span class="p">,</span><span class="w"> </span><span class="s1">'alphabet'</span><span class="o">:</span><span class="w"> </span><span class="s1">'az'</span><span class="p">});</span>
+<span class="w">    </span><span class="n">expect</span><span class="p">((</span><span class="n">output</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="n">TextOutput</span><span class="p">).</span><span class="n">value</span><span class="p">,</span><span class="w"> </span><span class="n">contains</span><span class="p">(</span><span class="s1">'+1'</span><span class="p">));</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="p">}</span></code></pre></div></details>
 <p>Gehört ein Alphabet in den Ordner eines <strong>anderen</strong> Tools, legst du dort <code>contrib/alphabets.dart</code> mit der Liste <code>alphabetsContributions</code> an. <code>_latin</code> ist dann nicht erreichbar, denn der Unterstrich macht es <em>privat</em> für seine Datei. Du schreibst die Basis neu oder legst gemeinsamen Code nach <code>tools/crypto/_common/</code> (<a href="spec/01-architektur.html">ARC-008</a>).</p>
 <blockquote class="note"><strong>Eigene Alphabete der Nutzer sind keine Beiträge.</strong> Ein Alphabet, das jemand in der App selbst anlegt, ist Nutzerdatei und liegt im Speicher unter <code>v1/tool_data/shared/&lt;art&gt;</code>, nicht im Code (<a href="spec/03-zustand.html">STATE-029</a>). Es ergänzt die Liste der Beiträge zur Laufzeit. Das ist im Prototyp nicht umgesetzt (Zielbild).</blockquote>
 <h3 id="4-2-angefasste-dateien"><a id="42-angefasste-dateien"></a>4.2 Angefasste Dateien</h3>
@@ -436,14 +437,14 @@ void main() {
 <h2 id="5-typische-fehler-und-meldungen">5. Typische Fehler und Meldungen</h2>
 <div class="table-wrap"><table><thead><tr><th>Symptom</th><th>Ursache</th><th>Behebung</th></tr></thead><tbody><tr><td><code>&lt;datei&gt;: Liste unitCategoriesContributions fehlt</code></td><td>die Liste in der Beitragsdatei heißt anders</td><td>Namen nach dem Schema <code>&lt;camelCase(punkt)&gt;Contributions</code></td></tr><tr><td>Auswahl zeigt <code>unit.yard</code> im Klartext</td><td>Text fehlt oder Generator nicht neu gelaufen</td><td><code>en.arb</code> ergänzen, <code>dart run tool/gen.dart</code></td></tr><tr><td><code>error_choice_unknown</code> beim Test</td><td>Einheit gehört nicht zur gewählten Kategorie, oder der Schlüssel ist falsch geschrieben</td><td>Kategorie im Test mitgeben, Schlüssel prüfen</td></tr><tr><td>Ergebnis falsch um den Faktor 1000</td><td><code>factor</code> vertauscht (Meter pro Einheit, nicht Einheiten pro Meter)</td><td><code>factor</code> heißt „so viele Basiseinheiten ist <strong>eine</strong> Einheit“</td></tr><tr><td>Fahrenheit-Ergebnis um 32 verschoben</td><td><code>offset</code> ohne den Faktor multipliziert (<code>-32</code> statt <code>-160/9</code>)</td><td>Klammer ausmultiplizieren, Abschnitt 2.1</td></tr><tr><td><code>registry_coverage_test</code>: Text fehlt für <code>unit.knot</code></td><td>Text der neuen Einheit nur in der deutschen Datei</td><td>Quelle ist <code>l10n/en.arb</code>, nicht <code>app_de.arb</code></td></tr><tr><td>Architekturtest „importiert Logik“</td><td><code>definition.dart</code> importiert eine Funktionsdatei</td><td>nur <code>*_registry.g.dart</code> (reine Daten), Abschnitt 1</td></tr><tr><td>Ausdruck in <code>const</code>-Liste „ist keine Konstante“</td><td><code>for</code>-Schleife oder Funktionsaufruf in einer Konstante</td><td>die Liste <code>final</code> statt <code>const</code> machen</td></tr></tbody></table></div>
 <p><strong>Richtig und falsch:</strong></p>
-<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">FALSCH: eigene Einheitenliste im Tool (EXT-038)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">// FALSCH: eigene Einheitenliste im Tool (EXT-038)
-const speedUnits = {'kmh': 3.6, 'mph': 2.23694};
+<details class="code" open><summary><span class="code-lang">Code (dart)</span> <span class="code-sep">·</span> <span class="code-hint">FALSCH: eigene Einheitenliste im Tool (EXT-038)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="c1">// FALSCH: eigene Einheitenliste im Tool (EXT-038)</span>
+<span class="k">const</span><span class="w"> </span><span class="n">speedUnits</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="s1">'kmh'</span><span class="o">:</span><span class="w"> </span><span class="m">3.6</span><span class="p">,</span><span class="w"> </span><span class="s1">'mph'</span><span class="o">:</span><span class="w"> </span><span class="m">2.23694</span><span class="p">};</span>
 
-// FALSCH: factor als gerundete Dezimalzahl, Genauigkeit geht verloren
-UnitInfo('fahrenheit', 'unit.fahrenheit', '°F', factor: 0.5555556, offset: -17.77778)
+<span class="c1">// FALSCH: factor als gerundete Dezimalzahl, Genauigkeit geht verloren</span>
+<span class="n">UnitInfo</span><span class="p">(</span><span class="s1">'fahrenheit'</span><span class="p">,</span><span class="w"> </span><span class="s1">'unit.fahrenheit'</span><span class="p">,</span><span class="w"> </span><span class="s1">'°F'</span><span class="p">,</span><span class="w"> </span><span class="nl">factor:</span><span class="w"> </span><span class="m">0.5555556</span><span class="p">,</span><span class="w"> </span><span class="nl">offset:</span><span class="w"> </span><span class="o">-</span><span class="m">17.77778</span><span class="p">)</span>
 
-// RICHTIG: Beitrag mit Brüchen
-UnitInfo('fahrenheit', 'unit.fahrenheit', '°F', factor: 5 / 9, offset: -160 / 9)</code></pre></div></details>
+<span class="c1">// RICHTIG: Beitrag mit Brüchen</span>
+<span class="n">UnitInfo</span><span class="p">(</span><span class="s1">'fahrenheit'</span><span class="p">,</span><span class="w"> </span><span class="s1">'unit.fahrenheit'</span><span class="p">,</span><span class="w"> </span><span class="s1">'°F'</span><span class="p">,</span><span class="w"> </span><span class="nl">factor:</span><span class="w"> </span><span class="m">5</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="m">9</span><span class="p">,</span><span class="w"> </span><span class="nl">offset:</span><span class="w"> </span><span class="o">-</span><span class="m">160</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="m">9</span><span class="p">)</span></code></pre></div></details>
 <h2 id="6-zusammenfassung">6. Zusammenfassung</h2>
 <div class="table-wrap"><table><thead><tr><th>Aufgabe</th><th>Szenario</th><th>Dateien</th></tr></thead><tbody><tr><td>Einheit ergänzen</td><td>Art A (Daten)</td><td>eine Zeile in <code>contrib/unit_categories.dart</code>, Texte, Test</td></tr><tr><td>Kategorie in anderem Ordner</td><td>Art A + eigenes Tool</td><td><code>contrib/unit_categories.dart</code> im Ordner des Nutzers, Texte, Test</td></tr><tr><td>Konstante ergänzen</td><td>Art A</td><td>ein Datensatz in <code>contrib/constants.dart</code>, Texte, Test</td></tr><tr><td>Alphabet ergänzen</td><td>Art A</td><td>ein <code>AlphabetInfo</code> in <code>contrib/alphabets.dart</code>, Texte, Test</td></tr></tbody></table></div>
 <p>In keinem Fall änderst du eine Oberfläche, einen Router, eine zentrale Liste oder die <code>pubspec.yaml</code> (<a href="spec/17-erweiterungen.html">EXT-008</a>). Den Überblick über alle Erweiterungspunkte mit Entscheidungsbaum gibt <a href="58-erweiterungen.html">Kapitel 58</a>. Die Teilfelder von Koordinatenformaten und die Multitool-Decoder stehen in <a href="23-coord-multitool.html">Kapitel 23</a>.</p>

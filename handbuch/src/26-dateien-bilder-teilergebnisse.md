@@ -38,7 +38,7 @@ Diese Entscheidung steht in [ADR-0052](../../adr/ADR-0052-dateien-assetref-teile
 
 ## 2. Die Begriffe
 
-Alle Namen stammen aus dem Code. Die Kerntypen stehen in [`gcw_core/lib/src/files.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/src/files.dart) und sind flutterfrei (sie brauchen nur `dart:typed_data` und `dart:convert`). Der Dateidialog gehört zur App.
+Alle Namen stammen aus dem Code. Die Kerntypen stehen in [`gcw_core/lib/src/files.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/src/files.dart) und sind flutterfrei (sie brauchen nur `dart:typed_data` und `dart:convert`). Der Dateidialog gehört zur App.
 
 | Begriff | Wo | Was es ist | Darf gespeichert werden? |
 |---|---|---|---|
@@ -76,7 +76,7 @@ flowchart TB
 
 Das Beispiel ist `hex_dump`. Das Tool nimmt eine beliebige Datei und zeigt sie als Hex-Dump (Offset, Hexwerte, ASCII). Es hat keine Bibliothek und keinen Dateidialog im Code. Das ist der Punkt: Das Tool bekommt Bytes und rechnet.
 
-Du legst genau **einen** Ordner an: [`gcw_core/lib/tools/files/hex_dump/`](https://github.com/S-Man42/GCW4.0/tree/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/files/hex_dump/) ([T1](../../anforderungen.md)). Keine zentrale Datei wird angefasst.
+Du legst genau **einen** Ordner an: [`gcw_core/lib/tools/files/hex_dump/`](https://github.com/S-Man42/GCW4.0/tree/main/prototype/packages/gcw_core/lib/tools/files/hex_dump/) ([T1](../../anforderungen.md)). Keine zentrale Datei wird angefasst.
 
 ```text
 gcw_core/lib/tools/files/hex_dump/
@@ -121,7 +121,7 @@ Ohne Filter ist jede Datei erlaubt. Die Filter sind in erster Linie eine Hilfe f
 
 ### Schritt 2: Das Modell
 
-Das Modell ist die geprüfte Eingabe, die dein Tool wirklich braucht ([`model.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/files/hex_dump/model.dart)):
+Das Modell ist die geprüfte Eingabe, die dein Tool wirklich braucht ([`model.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/tools/files/hex_dump/model.dart)):
 
 ```dart
 final class HexDumpModel {
@@ -132,7 +132,7 @@ final class HexDumpModel {
 
 ### Schritt 3: Die Logik
 
-In [`run.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/files/hex_dump/run.dart) steht die Tool-Klasse. `values.file('file')` ist sicher eine `FileValue`: Typ, Größe und Filter hat der Kern schon geprüft ([TOOL-055](../../spec/02-tool.md)).
+In [`run.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/tools/files/hex_dump/run.dart) steht die Tool-Klasse. `values.file('file')` ist sicher eine `FileValue`: Typ, Größe und Filter hat der Kern schon geprüft ([TOOL-055](../../spec/02-tool.md)).
 
 ```dart
 final class HexDumpTool extends CalcTool<HexDumpModel> {
@@ -185,7 +185,7 @@ Mehr ist nicht nötig. Das Tool erscheint in der Liste, in der Suche, im Server-
 
 ### Schritt 6: Wie das Feld in der App aussieht
 
-Die App zeichnet für `FileFieldKind` ein Dateifeld ([`file_field.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/fields/file_field.dart)): einen Knopf „Datei wählen“, eine Zeile mit Name und Größe (`a.txt · 5 B`) und einen Knopf „Entfernen“. Du schreibst dafür keinen Widget-Code. Der Knopf ruft den `FilePickerPort`, den der Rahmen über `AppServices` bekommt:
+Die App zeichnet für `FileFieldKind` ein Dateifeld ([`file_field.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/fields/file_field.dart)): einen Knopf „Datei wählen“, eine Zeile mit Name und Größe (`a.txt · 5 B`) und einen Knopf „Entfernen“. Du schreibst dafür keinen Widget-Code. Der Knopf ruft den `FilePickerPort`, den der Rahmen über `AppServices` bekommt:
 
 ```dart
 abstract interface class FilePickerPort {
@@ -203,7 +203,7 @@ Im Prototyp ist der Standard `UnwiredFilePicker` (`isWired == false`). Dann zeig
 
 Du brauchst drei Arten von Tests. Alle drei liegen im Prototyp als Vorlage vor.
 
-**Logik** ([`gcw_core/test/files_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/test/files_test.dart)): reine Dart-Tests ohne Flutter. Die Datei kommt direkt als `FileValue`, ohne Dialog:
+**Logik** ([`gcw_core/test/files_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/test/files_test.dart)): reine Dart-Tests ohne Flutter. Die Datei kommt direkt als `FileValue`, ohne Dialog:
 
 ```dart
 final file = FileValue('a.txt', Uint8List.fromList('Hi'.codeUnits));
@@ -212,7 +212,7 @@ final out = await runOk('hex_dump', {'file': file});
 
 Typische Fälle: leere Datei, Kürzung ab 1024 Bytes, Datei über der Grenze (`error_file_too_large`, das Tool läuft nicht), Verweis ohne Datei (`error_file_gone`).
 
-**Oberfläche** ([`gcw_app/test/files_app_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/test/files_app_test.dart)): mit `FakeFilePicker`, der beim nächsten `pick()` vorgegebene Bytes liefert:
+**Oberfläche** ([`gcw_app/test/files_app_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/test/files_app_test.dart)): mit `FakeFilePicker`, der beim nächsten `pick()` vorgegebene Bytes liefert:
 
 ```dart
 final picker = FakeFilePicker(FileValue('a.txt', Uint8List.fromList('Hello'.codeUnits)));
@@ -225,7 +225,7 @@ expect(find.textContaining('48 65 6c 6c 6f'), findsWidgets);
 
 Der Test belegt auch, was ohne Verdrahtung passiert (Hinweis, Knopf gesperrt, **kein** Fehlerkasten „Bitte Feld ausfüllen“, solange der Nutzer nichts getan hat), dass Abbruch im Dialog nichts ändert und dass die Filter des Feldes an den Port gehen ([TEST-041](../../spec/08-tests.md)).
 
-**Server** ([`gcw_server/test/files_api_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_server/test/files_api_test.dart)): Datei als Base64 im JSON (Abschnitt 7).
+**Server** ([`gcw_server/test/files_api_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_server/test/files_api_test.dart)): Datei als Base64 im JSON (Abschnitt 7).
 
 > **Tipp:** Schreibe zuerst den Logiktest. Wenn `hexDump` mit einer `FileValue` stimmt, stimmt es in der App und im Server auch, denn alle drei rufen dieselbe Funktion.
 
@@ -249,7 +249,7 @@ Ein Bild hat keine sinnvolle Textform. Die Kopierregeln der Ausgaben verlangen, 
 
 ### Die Logik
 
-Die Definition ([`definition.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/images/checker_image/definition.dart)) ist ein normales Formular mit zwei Ganzzahlfeldern. Die `run.dart` füllt ein Graustufen-Raster und gibt ein `BinaryOutput` zurück:
+Die Definition ([`definition.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/tools/images/checker_image/definition.dart)) ist ein normales Formular mit zwei Ganzzahlfeldern. Die `run.dart` füllt ein Graustufen-Raster und gibt ein `BinaryOutput` zurück:
 
 ```dart
 @override
@@ -272,7 +272,7 @@ Result<ToolOutput> run(CheckerImageModel model, RunContext ctx) {
 }
 ```
 
-Das PNG schreibt [`png.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/images/checker_image/png.dart) in reinem Dart (Signatur, drei Blöcke, unkomprimierte Daten). Das hat einen Grund: Das Beispiel soll keine Bild-Bibliothek brauchen und damit die Abhängigkeitspolitik ([Q4](../../anforderungen.md)) nicht belasten. Für echte Tools suchst du eine Bibliothek nach der Checkliste aus (Kapitel [75](75-abhaengigkeiten.md)) und kapselst sie hinter einem Wrapper.
+Das PNG schreibt [`png.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/tools/images/checker_image/png.dart) in reinem Dart (Signatur, drei Blöcke, unkomprimierte Daten). Das hat einen Grund: Das Beispiel soll keine Bild-Bibliothek brauchen und damit die Abhängigkeitspolitik ([Q4](../../anforderungen.md)) nicht belasten. Für echte Tools suchst du eine Bibliothek nach der Checkliste aus (Kapitel [75](75-abhaengigkeiten.md)) und kapselst sie hinter einem Wrapper.
 
 ### Was die App daraus macht
 
@@ -350,7 +350,7 @@ Die beiden Übersetzungen sind die Methoden `AssetStore.keep` (Datei → Verweis
 
 Ein langsames Tool braucht oft ein Weilchen. Der Nutzer sieht dann Fortschritt (Kapitel [45](45-jobs.md)). Manche Tools haben aber **schon etwas zu zeigen**, bevor sie fertig sind: „bisher 3 Treffer“, „Zählerstand 12 000“. Dafür gibt es `ctx.partial(output)`.
 
-Im Prototyp nutzt `slow_counter` es ([`run.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/tools/jobs/slow_counter/run.dart)):
+Im Prototyp nutzt `slow_counter` es ([`run.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/tools/jobs/slow_counter/run.dart)):
 
 ```dart
 final total = model.limit;
@@ -406,7 +406,7 @@ stateDiagram-v2
 
 ### Test
 
-Im Kern prüft [`run_partial_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/test/run_partial_test.dart) den Zustand: nur das letzte zählt, das Ende ersetzt es, Abbruch, Fehler und Zeitlimit verwerfen es, ein Teilergebnis nach dem Ende wird ignoriert. In der App prüft `run_area_test.dart` mit einem gefälschten `RunController`, dass die Fläche erst ab `runningVisible` zeigt, durch das Endergebnis ersetzt und nach „Abbrechen“ leer ist.
+Im Kern prüft [`run_partial_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/test/run_partial_test.dart) den Zustand: nur das letzte zählt, das Ende ersetzt es, Abbruch, Fehler und Zeitlimit verwerfen es, ein Teilergebnis nach dem Ende wird ignoriert. In der App prüft `run_area_test.dart` mit einem gefälschten `RunController`, dass die Fläche erst ab `runningVisible` zeigt, durch das Endergebnis ersetzt und nach „Abbrechen“ leer ist.
 
 ## 7. Server: Dateien als Base64, Teilergebnisse im Job
 

@@ -64,7 +64,7 @@ Beispiel: Das Tool `divide` soll Zähler und Nenner nebeneinander mit einem „�
 
 **Schritt 1: Die Definition sagt „eigene Eingabe“.** In `gcw_core/lib/tools/math/divide/definition.dart` steht `body: CustomBody(kind: CustomKind.input, fields: [...])`. Die Felder bleiben Standardfelder: Sie sind der Zustand, den Tabs, Verlauf und Links speichern ([BODY-002](../../spec/20-ausgabe-body.md)). `kind` ist `input` (eigene Eingabe), `output` (eigene Ausgabe) oder `full` (beides, [BODY-001](../../spec/20-ausgabe-body.md)).
 
-**Schritt 2: Die View-Datei anlegen.** Neu ist nur [`gcw_app/lib/tools/math/divide/view.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/tools/math/divide/view.dart):
+**Schritt 2: Die View-Datei anlegen.** Neu ist nur [`gcw_app/lib/tools/math/divide/view.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/tools/math/divide/view.dart):
 
 ```dart
 import '../../../src/views/tool_view.dart';
@@ -178,7 +178,7 @@ Warum ist `image` nur ein Pfad? Der Kern darf `dart:ui` nicht kennen ([ARCH-017]
 **Schritt für Schritt: ein Maler für `flag_lookup`.** Das Beispiel zeichnet die Länderfolge als Streifen farbiger Kacheln; Bilddateien braucht es nicht.
 
 1. Der Kern bleibt, wie er ist: `flag_lookup/hooks.dart` liefert `encodeFlags` (zwei Buchstaben = ein Land).
-2. Neu ist nur [`gcw_app/lib/tools/symbols/flag_lookup/painter.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/tools/symbols/flag_lookup/painter.dart):
+2. Neu ist nur [`gcw_app/lib/tools/symbols/flag_lookup/painter.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/tools/symbols/flag_lookup/painter.dart):
 
    ```dart
    SymbolPainterBuilder createPainter() => const FlagStripPainterBuilder();

@@ -133,7 +133,7 @@ nachgeschlagen. Die Spezifikation verlangt zusätzlich eine aus `pubspec.lock` e
 `package:material_ui/material_ui.dart` importiert und die Warnung `deprecated_member_use` **nicht** global
 unterdrückt ([DEP-018](../../spec/10-abhaengigkeiten.md)). Das ist im Prototyp umgesetzt: 0 Dateien in `gcw_app/lib` und
 `gcw_app/test` importieren `package:flutter/material`, und `analysis_options.yaml` unterdrückt nichts. Die Prüfung
-läuft über `flutter analyze` mit 0 Hinweisen ([`prototype/README.md`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/README.md)).
+läuft über `flutter analyze` mit 0 Hinweisen ([`prototype/README.md`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/README.md)).
 
 Ein Hinweis zu Einsteiger-Fragen: Sprachfeatures wie `final`, `sealed` oder `const` brauchen keine Pakete, sie sind
 Teil von Dart ([Kapitel 96](96-dart-flutter-referenz.md)).
@@ -162,12 +162,15 @@ eine `Map` im Arbeitsspeicher). Der Adapter für das echte Paket liegt im App-Pa
 ```dart
 // packages/gcw_app/lib/src/prefs_key_value_store.dart
 final class PrefsKeyValueStore implements KeyValueStore {
-  PrefsKeyValueStore({this.prefix = ''});
+  PrefsKeyValueStore({
+    this.prefix = '',
+    Future<SharedPreferencesWithCache> Function()? open,
+  }) : _open = open ?? _openDefault;
   final String prefix;
-  SharedPreferences? _prefs;
+  final Future<SharedPreferencesWithCache> Function() _open;
+  Future<SharedPreferencesWithCache>? _prefs;
 
-  Future<SharedPreferences> get _instance async =>
-      _prefs ??= await SharedPreferences.getInstance();
+  Future<SharedPreferencesWithCache> get _instance => _prefs ??= _open();
   String _key(String key) => '$prefix$key';
 
   @override
@@ -178,7 +181,7 @@ final class PrefsKeyValueStore implements KeyValueStore {
 ```
 
 `implements KeyValueStore` verpflichtet die Klasse, alle sechs Methoden bereitzustellen; der Compiler meldet jede
-fehlende. Die Instanz `SharedPreferences.getInstance()` wird beim ersten Zugriff geladen und dann wiederverwendet
+fehlende. Die Instanz (`SharedPreferencesWithCache`, geöffnet über `_openDefault` oder im Test über `open`) wird beim ersten Zugriff geladen und dann wiederverwendet
 (`??=` weist nur zu, wenn der Wert noch `null` ist). Dieser Adapter trägt außerdem das Präfix für die Build-Varianten
 ([Kapitel 70](70-varianten.md)), also Plattformwissen, das nicht in die Stores gehört.
 
@@ -199,7 +202,7 @@ Es gibt kein Paket `flutter_secure_storage` und keinen Port `SecretStore`: Alle 
 
 > **Änderung (Review R6):** Der bisherige Abschnitt zu `flutter_secure_storage` samt Demo-Token entfällt, weil es keine vertraulichen Nutzerdaten gibt ([ADR-0043](../../adr/ADR-0043-vereinfachungen-ohne-limits-und-geheimnisse.md)).
 
-Die Abhängigkeitstabelle in [`prototype/README.md`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/README.md) ist an anderen Stellen veraltet (Tool- und Testzahlen); im Zweifel
+Die Abhängigkeitstabelle in [`prototype/README.md`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/README.md) ist an anderen Stellen veraltet (Tool- und Testzahlen); im Zweifel
 gelten `pubspec.yaml` und dieses Kapitel.
 
 ## 6. Die Wrapper-Pflicht in der Praxis
@@ -302,7 +305,7 @@ flowchart TB
 | Exakte Versionen ([ADR-0011](../../adr/ADR-0011-abhaengigkeiten.md), Policy 2) | ADR: „kein `^`“ | ADR-0027 und DEP-003 ersetzen das durch Caret mit Ausnahme `material_ui`; ADR-0011 ist hier überholt |
 | `imports_test.dart`, `pubspec_test.dart`, Lizenzliste ([DEP-012, DEP-017](../../spec/10-abhaengigkeiten.md)) | verlangt | nicht vorhanden |
 | Ablage der Wrapper ([DEP-008](../../spec/10-abhaengigkeiten.md)) | `platform/` und `ui_kit/` | `lib/src/` im App-Paket |
-| `packages/DEPENDENCIES.md` ([DEP-013](../../spec/10-abhaengigkeiten.md)) | Paketliste | Tabelle in [`prototype/README.md`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/README.md) (teils veraltet, Abschnitt 5) |
+| `packages/DEPENDENCIES.md` ([DEP-013](../../spec/10-abhaengigkeiten.md)) | Paketliste | Tabelle in [`prototype/README.md`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/README.md) (teils veraltet, Abschnitt 5) |
 
 ## 9. Häufige Fehler
 | Fehler | Richtig |

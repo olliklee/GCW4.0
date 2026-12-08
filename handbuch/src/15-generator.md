@@ -37,7 +37,7 @@ Ordner ([TOOL-009](../../spec/02-tool.md), [TOOL-010](../../spec/02-tool.md)).
 ## 2. Eingaben und Ausgaben
 
 Der Generator liegt in
-[`packages/gcw_core/tool/gen.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/tool/gen.dart) (320 Zeilen) und
+[`packages/gcw_core/tool/gen.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/tool/gen.dart) (320 Zeilen) und
 benutzt nur `dart:io` und `dart:convert`. Er hat keine Abhängigkeit aus dem Pub-Verzeichnis und keine
 Analyse-Bibliothek. Seine Eingaben sind Ordner und Dateien, seine Ausgaben sind Dart-Dateien in
 `packages/gcw_core/lib/`:
@@ -110,7 +110,7 @@ Du führst ihn aus:
 - nachdem du einen Tool-Ordner, eine Beitragsdatei (`contrib/…`) oder eine `.arb`-Datei angelegt oder
   geändert hast;
 - in der Pipeline: Die CI führt ihn vor `dart format`, `flutter analyze` und den Tests aus
-  ([`.woodpecker.yml`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/.woodpecker.yml), [CI-006](../../spec/14-build-pipeline.md)).
+  ([`.woodpecker.yml`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/.woodpecker.yml), [CI-006](../../spec/14-build-pipeline.md)).
 
 `--check` schreibt nichts. Es erzeugt jede Datei im Speicher, formatiert sie und vergleicht sie mit der
 vorhandenen. Weicht eine ab, bricht es mit `check-fehler: <Pfad> ist veraltet` ab. Seit ADR-0040 gibt es
@@ -250,7 +250,7 @@ Die Texte kommen aus zwei Arten englischer Quellen und beliebig vielen Übersetz
 
 | Quelle | Inhalt | Beispiel |
 |---|---|---|
-| [`lib/l10n/common_en.arb`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/lib/l10n/common_en.arb) | Rahmen-Texte, Fehlertexte | `error_field_unknown` |
+| [`lib/l10n/common_en.arb`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/lib/l10n/common_en.arb) | Rahmen-Texte, Fehlertexte | `error_field_unknown` |
 | `lib/tools/**/l10n/en.arb` | Texte **eines** Tools (T1) | `tool.rotation_rot13`, `rotation_rot13.input` |
 | `lib/l10n/app_<locale>.arb` | Übersetzung (aus Crowdin) | `app_de.arb` |
 
@@ -462,7 +462,7 @@ Der JS-Build erzeugt Teildateien und hält Modulcode aus `main.dart.js` heraus, 
 Die Anforderung [T6](../../anforderungen.md) will Symboltabellen mit vielen Bildern ohne einen Eintrag je
 Datei in der `pubspec.yaml`. Im Prototyp liegt die Flaggen-Tabelle im Tool-Ordner
 (`packages/gcw_core/lib/tools/symbols/flag_lookup/assets/flags.json`). Abschnitt „4. Assets“ in
-[`tool/gen.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/tool/gen.dart) trägt **jeden** Ordner `lib/tools/**/assets/` in den
+[`tool/gen.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/tool/gen.dart) trägt **jeden** Ordner `lib/tools/**/assets/` in den
 markierten Block der `pubspec.yaml` von `gcw_core` ein ([TOOL-014](../../spec/02-tool.md)):
 
 ```yaml
@@ -521,7 +521,7 @@ nicht gibt (zum Beispiel ein fehlendes `common_en.arb`), erzeugt dagegen die all
 ## 9. Was der Generator beweist und was ihn absichert
 
 Der Generator selbst ist klein und wird durch einen Test gegengeprüft. `registry_coverage_test.dart`
-([`gcw_core/test/registry_coverage_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_core/test/registry_coverage_test.dart))
+([`gcw_core/test/registry_coverage_test.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_core/test/registry_coverage_test.dart))
 prüft die Kette *Ordner → Generator → öffentliche API*:
 
 | Prüfung | Was sie sicherstellt |
@@ -555,7 +555,7 @@ geänderten Dateien ablesen ([EXT-008](../../spec/17-erweiterungen.md), Diff-Pr�
 | [ADR-0021](../../adr/ADR-0021-kern-infrastruktur.md) beschreibt Modi (`entries`, `families`, `groups`, `symbols`, `assets`, `text`, `search`, `openapi`, `unsupported`) und eine Bootstrap-Datei unter `.dart_tool/gen/`, die die Definitionen importiert und ausführt | Der Prototyp-Generator hat keine Modi und liest Quelltext mit regulären Ausdrücken. Er erzeugt genau die Dateien der Tabelle in [TOOL-031](../../spec/02-tool.md). Im Zielbild folgen `custom_views.g.dart`, `assets.g.dart`, `search_index.g.dart`, `symbol_tables.g.dart`. |
 | [ARC-010](../../spec/01-architektur.md) nennt `packages/gcw_core/lib/*.g.dart` (Tabelle in TOOL-031) und im Zielbild einen markierten Asset-Block in `pubspec.yaml` | Der Prototyp legt alle Ausgaben direkt in `packages/gcw_core/lib/` ab (`*.g.dart`); den Asset-Block schreibt `tool/gen.dart` in `packages/gcw_core/pubspec.yaml`. |
 | [TOOL-009](../../spec/02-tool.md) nennt `gen.dart --check` als Prüfweg, [TOOL-010](../../spec/02-tool.md) sagt, ein Drift-Test entfalle | Beides gilt nebeneinander. `--check` ist ein lokales Hilfsmittel, die CI führt es nicht aus (`.woodpecker.yml` ruft nur `dart run tool/gen.dart` auf). |
-| [`prototype/README.md`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/README.md) und die Prototyp-Tabelle in [`spec/14-build-pipeline.md`](../../spec/14-build-pipeline.md) nennen als Generatorergebnis „8 Tools, 1 Formatbeitrag, 49 Texte“ | Der Quellcode enthält elf Tool-Ordner und je einen Beitrag zu vier Erweiterungspunkten. Die Zahlen in README und Tabelle sind veraltet. |
+| [`prototype/README.md`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/README.md) und die Prototyp-Tabelle in [`spec/14-build-pipeline.md`](../../spec/14-build-pipeline.md) nennen als Generatorergebnis „8 Tools, 1 Formatbeitrag, 49 Texte“ | Der Quellcode enthält elf Tool-Ordner und je einen Beitrag zu vier Erweiterungspunkten. Die Zahlen in README und Tabelle sind veraltet. |
 | [TOOL-014](../../spec/02-tool.md) nennt den Asset-Block in der `pubspec.yaml` von `gcw_core` | Umgesetzt: `tool/gen.dart` (Abschnitt „4. Assets“) schreibt ihn, `--check` prüft ihn. Es gibt kein eigenes `tool/gen_assets.dart`. |
 
 Weiter mit [Kapitel 16](16-architektur-qualitaet.md): Wie gut hält die Architektur Clean Architecture und

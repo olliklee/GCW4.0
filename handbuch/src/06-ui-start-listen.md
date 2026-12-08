@@ -1,7 +1,7 @@
 # 06 · Willkommen, Startseite, Suche, Werkzeuglisten, Favoriten
 Hinweis: KI-unterstützter Entwurf, nicht reviewt
 Status: Entwurf (Neubau nach Review R4) · Datum: 2026-12-02 · Betrifft: [U1](../../anforderungen.md), [U2](../../anforderungen.md), [U4](../../anforderungen.md), [U5](../../anforderungen.md), [T3](../../anforderungen.md)
-Verbindlich: [`spec/ui/22-rahmen.md`](../../spec/ui/22-rahmen.md) (UIX-APP-005 bis 010), [`spec/02-tool.md`](../../spec/02-tool.md) (TOOL-012, TOOL-018), [`spec/03-zustand.md`](../../spec/03-zustand.md) (STATE-023, STATE-034, STATE-038), [`spec/07-i18n.md`](../../spec/07-i18n.md) (L10N-012, L10N-013), [ADR-0008](../../adr/ADR-0008-i18n-suche.md), [UI-Spezifikation 05 §2 bis §5](../../../ui/doc/spec/02-framework.md)
+Verbindlich: [`spec/ui/22-rahmen.md`](../../spec/ui/22-rahmen.md) (UIX-APP-005 bis 010), [`spec/02-tool.md`](../../spec/02-tool.md) (TOOL-012, TOOL-018), [`spec/03-zustand.md`](../../spec/03-zustand.md) (STATE-023, STATE-034, STATE-038), [`spec/07-i18n.md`](../../spec/07-i18n.md) (L10N-012, L10N-013), [ADR-0008](../../adr/ADR-0008-i18n-suche.md), [UI-Spezifikation 05 §2 bis §5](../../../ui/doc/spec/05-app-rahmen.md)
 
 **Worum es geht und was du danach kannst.** Dieses Kapitel führt durch alles, was man vor dem eigentlichen Tool sieht: die Willkommensseite mit Profilwahl, die Startseite in zwei Varianten, die Suche, die Werkzeuglisten und die Favoriten. Du verstehst, welche Daten dafür gebraucht werden, wo sie im Tool-Ordner stehen (Suchbegriffe, Gruppen, Reihenfolge) und was davon der Prototyp schon zeigt. Danach kannst du ein neues Tool so beschreiben, dass es ohne Zutun in Suche, Gruppen und Listen auftaucht.
 
@@ -13,7 +13,7 @@ Beim ersten Start sieht die Nutzerin eine **Willkommensseite**. Sie fragt nach d
 
 !shot[ui](willkommen-handy "Zielbild: Willkommensseite mit zwei Auswahlkarten, Schalter und dem Knopf Los geht's")
 
-Die wichtigsten Regeln der UI-Spezifikation ([APP-23 bis APP-33](../../../ui/doc/spec/02-framework.md)):
+Die wichtigsten Regeln der UI-Spezifikation ([APP-23 bis APP-33](../../../ui/doc/spec/05-app-rahmen.md)):
 
 | Regel | Inhalt |
 |---|---|
@@ -24,23 +24,23 @@ Die wichtigsten Regeln der UI-Spezifikation ([APP-23 bis APP-33](../../../ui/doc
 | APP-30 | „Los geht's“ setzt das Profil **und** die Startseitenblöcke auf deren Standardwerte. |
 | APP-25 | Nach einem Update aus der Altapp erscheint die Seite erneut. Daten bleiben erhalten, ein Profil wird nicht automatisch vergeben (D4). |
 
-**Warum ist das eine Route und kein Dialog?** Eine Route hat eine Adresse. Damit kann die Architektur den Erststart wie jede andere Seite behandeln: Ein Test kann direkt dorthin navigieren, und der Rahmen (Seitenleiste, Leiste) liegt gar nicht erst darüber ([APP-8](../../../ui/doc/spec/02-framework.md)). Das Profil selbst liegt in den Einstellungen als kleiner Datensatz und ist später im Hauptmenü und unter „Einstellungen“ änderbar ([APP-33](../../../ui/doc/spec/02-framework.md)). Wie diese Datensätze gespeichert werden, erklärt [Kapitel 30](30-zustand.md).
+**Warum ist das eine Route und kein Dialog?** Eine Route hat eine Adresse. Damit kann die Architektur den Erststart wie jede andere Seite behandeln: Ein Test kann direkt dorthin navigieren, und der Rahmen (Seitenleiste, Leiste) liegt gar nicht erst darüber ([APP-8](../../../ui/doc/spec/05-app-rahmen.md)). Das Profil selbst liegt in den Einstellungen als kleiner Datensatz und ist später im Hauptmenü und unter „Einstellungen“ änderbar ([APP-33](../../../ui/doc/spec/05-app-rahmen.md)). Wie diese Datensätze gespeichert werden, erklärt [Kapitel 30](30-zustand.md).
 
 ## 2. Startseite: zwei Varianten
 
-Die Startseite hängt vom Profil ab ([D19](../../../ui/doc/spec/00-plan-und-entscheidungen.md)).
+Die Startseite hängt vom Profil ab ([D19](../../../ui/doc/spec/ai/ENTSCHEIDUNGEN.md)).
 
-**„Neu hier“** hat eine **feste** Startseite ([APP-41 bis APP-47](../../../ui/doc/spec/02-framework.md)): eine Tipp-Karte, dann „Beliebte Einstiege“ (acht Karten mit festen Tool-IDs wie `caesar`, `morse`, `rotation_rot13`) und „Kategorien“ (sechs Kacheln). Sie lässt sich nicht anpassen, weil Einsteiger nicht vor zu vielen Wahlmöglichkeiten stehen sollen.
+**„Neu hier“** hat eine **feste** Startseite ([APP-41 bis APP-47](../../../ui/doc/spec/05-app-rahmen.md)): eine Tipp-Karte, dann „Beliebte Einstiege“ (acht Karten mit festen Tool-IDs wie `caesar`, `morse`, `rotation_rot13`) und „Kategorien“ (sechs Kacheln). Sie lässt sich nicht anpassen, weil Einsteiger nicht vor zu vielen Wahlmöglichkeiten stehen sollen.
 
 !shots[ui](start-neu-handy "Zielbild: Startseite Neu hier mit Tipp, Einstiegen und Kategorien"; start-neu-web "Zielbild Web: dieselbe Startseite breit")
 
-**„Erfahren“** hat **konfigurierbare Blöcke** ([APP-48 bis APP-52](../../../ui/doc/spec/02-framework.md)): `intents`, `recent`, `favs`, `freq` und `cats`. Jeder Block steht auf „Aus“, „Liste“ oder „Kacheln“, die Reihenfolge ist frei, und eine gemeinsame Länge (3 oder 5) gilt für alle. Standard beim ersten Wechsel: „Zuletzt benutzt“ als Liste, „Favoriten“ und „Häufig benutzt“ als Kacheln.
+**„Erfahren“** hat **konfigurierbare Blöcke** ([APP-48 bis APP-52](../../../ui/doc/spec/05-app-rahmen.md)): `intents`, `recent`, `favs`, `freq` und `cats`. Jeder Block steht auf „Aus“, „Liste“ oder „Kacheln“, die Reihenfolge ist frei, und eine gemeinsame Länge (3 oder 5) gilt für alle. Standard beim ersten Wechsel: „Zuletzt benutzt“ als Liste, „Favoriten“ und „Häufig benutzt“ als Kacheln.
 
 !shots[ui](start-erfahren-handy "Zielbild: Startseite Erfahren mit Blöcken"; start-erfahren-web "Zielbild Web: mit der Spalte Offene Tools rechts")
 
 !shot[ui](start-anpassen-sheet-handy "Zielbild: Sheet Startseite anpassen mit Ziehgriff, Aus/Liste/Kacheln und Länge")
 
-Das Anpassen-Sheet wirkt sofort und speichert sofort ([APP-60](../../../ui/doc/spec/02-framework.md)). Ein Profilwechsel setzt die Blöcke zurück; wurde die Startseite angepasst, fragt die App vorher nach ([APP-63, APP-64](../../../ui/doc/spec/02-framework.md)). Auf `expanded` steht rechts neben den Blöcken die Spalte „Offene Tools“ ([APP-53](../../../ui/doc/spec/02-framework.md)); das zeigt auch der Prototyp.
+Das Anpassen-Sheet wirkt sofort und speichert sofort ([APP-60](../../../ui/doc/spec/05-app-rahmen.md)). Ein Profilwechsel setzt die Blöcke zurück; wurde die Startseite angepasst, fragt die App vorher nach ([APP-63, APP-64](../../../ui/doc/spec/05-app-rahmen.md)). Auf `expanded` steht rechts neben den Blöcken die Spalte „Offene Tools“ ([APP-53](../../../ui/doc/spec/05-app-rahmen.md)); das zeigt auch der Prototyp.
 
 **Im Prototyp** ist die Startseite einfacher: ein Suchfeld und eine Liste aller Tools, sortiert nach A–Z (mit Buchstabentrennern) oder „Zuletzt“ (Abschnitt 6).
 
@@ -65,15 +65,15 @@ class HomePage extends StatefulWidget {
 
 ## 3. Suche
 
-Die Suche ist der schnellste Weg zu einem der rund 800 Tools. Sie lebt in der Startseite: Das Suchfeld der Startseite ist eigentlich eine Schaltfläche in Feldoptik, die die **Suchansicht** öffnet ([APP-36](../../../ui/doc/spec/02-framework.md)).
+Die Suche ist der schnellste Weg zu einem der rund 800 Tools. Sie lebt in der Startseite: Das Suchfeld der Startseite ist eigentlich eine Schaltfläche in Feldoptik, die die **Suchansicht** öffnet ([APP-36](../../../ui/doc/spec/05-app-rahmen.md)).
 
-**Leere Suche.** Bei leerem Feld zeigt die Ansicht „Zuletzt benutzt“ (drei Tools mit „Fortsetzen“-Pille) und „Zuletzt gesucht“ (höchstens fünf Begriffe, neuester zuerst, gespeichert mit Enter, [APP-66 bis APP-68](../../../ui/doc/spec/02-framework.md)).
+**Leere Suche.** Bei leerem Feld zeigt die Ansicht „Zuletzt benutzt“ (drei Tools mit „Fortsetzen“-Pille) und „Zuletzt gesucht“ (höchstens fünf Begriffe, neuester zuerst, gespeichert mit Enter, [APP-66 bis APP-68](../../../ui/doc/spec/05-app-rahmen.md)).
 
 !shot[ui](suche-leer-handy "Zielbild: Suche ohne Eingabe, Zuletzt benutzt und Zuletzt gesucht")
 
 !shot[ui](liste-suche-handy "Zielbild: Suchfeld in der Werkzeugliste filtert die Einträge")
 
-**Treffer.** Mit Eingabe erscheint der Zähler „N Treffer“ und eine flache Liste. Die **Rangfolge** ([APP-71](../../../ui/doc/spec/02-framework.md)): erst Treffer im Namen, dann in einem Stichwort (Zeile „gefunden über …“), dann in einem Wort der Beschreibung oder des Beispiels (mindestens drei Zeichen), innerhalb eines Rangs alphabetisch. Die Suche ignoriert Groß- und Kleinschreibung und Akzente ([APP-72](../../../ui/doc/spec/02-framework.md)) und reagiert nach höchstens 150 ms Tippause ([APP-73](../../../ui/doc/spec/02-framework.md)).
+**Treffer.** Mit Eingabe erscheint der Zähler „N Treffer“ und eine flache Liste. Die **Rangfolge** ([APP-71](../../../ui/doc/spec/05-app-rahmen.md)): erst Treffer im Namen, dann in einem Stichwort (Zeile „gefunden über …“), dann in einem Wort der Beschreibung oder des Beispiels (mindestens drei Zeichen), innerhalb eines Rangs alphabetisch. Die Suche ignoriert Groß- und Kleinschreibung und Akzente ([APP-72](../../../ui/doc/spec/05-app-rahmen.md)) und reagiert nach höchstens 150 ms Tippause ([APP-73](../../../ui/doc/spec/05-app-rahmen.md)).
 
 !shots[ui](suche-treffer-handy "Zielbild: Treffer im Namen"; suche-treffer-stichwort-handy "Zielbild: Treffer über ein Stichwort, Zeile gefunden über")
 
@@ -114,7 +114,7 @@ bool _matches(ToolDefinition tool, String needle, String locale) =>
     );
 ```
 
-Was fehlt gegenüber dem Zielbild: Rangfolge, Akzent-Normalisierung (`normalizeSearch`, [THM-93](../../../ui/doc/spec/01-grundlagen.md)), Beschreibungs- und Beispieltexte, „gefunden über“, „Zuletzt gesucht“. Der Aufbau des Suchindex ist in [Kapitel 50](50-i18n.md) beschrieben.
+Was fehlt gegenüber dem Zielbild: Rangfolge, Akzent-Normalisierung (`normalizeSearch`, [THM-93](../../../ui/doc/spec/02-theme-schrift-sprache.md)), Beschreibungs- und Beispieltexte, „gefunden über“, „Zuletzt gesucht“. Der Aufbau des Suchindex ist in [Kapitel 50](50-i18n.md) beschrieben.
 
 ```mermaid
 %% caption: Von den Suchbegriffen im Tool-Ordner zur Trefferliste.
@@ -133,11 +133,11 @@ flowchart TB
 
 ## 4. Die Tools-Wurzel und die Kategorien
 
-Das Ziel „Tools“ ist die **Wurzel** der Werkzeuglisten ([APP-77 bis APP-80](../../../ui/doc/spec/02-framework.md)). Ganz oben steht „Alle Tools (A–Z)“, darunter folgen die **Kategorien** in fester Reihenfolge (Verschlüsselungen und Codes, Koordinaten, Symboltabellen, Wissenschaft und Technik, Bilder und Dateien, Spiele, Allgemeine Codelöser, Verschiedenes) und der „Formelrechner“ als Einzelzeile.
+Das Ziel „Tools“ ist die **Wurzel** der Werkzeuglisten ([APP-77 bis APP-80](../../../ui/doc/spec/05-app-rahmen.md)). Ganz oben steht „Alle Tools (A–Z)“, darunter folgen die **Kategorien** in fester Reihenfolge (Verschlüsselungen und Codes, Koordinaten, Symboltabellen, Wissenschaft und Technik, Bilder und Dateien, Spiele, Allgemeine Codelöser, Verschiedenes) und der „Formelrechner“ als Einzelzeile.
 
 !shot[ui](tools-wurzel-handy "Zielbild: Tools-Wurzel mit Alle Tools und Kategorien")
 
-Eine Kategorie ist eine Seite mit den **direkten Mitgliedern**: Tools und Untergruppen ([APP-81, APP-82](../../../ui/doc/spec/02-framework.md)). Eine Besonderheit ist die Kategorie „Symboltabellen“, die zwischen Liste und Raster umschaltet. Im Raster zeigt jede Kachel das Zeichen der Tabelle ([APP-84](../../../ui/doc/spec/02-framework.md)).
+Eine Kategorie ist eine Seite mit den **direkten Mitgliedern**: Tools und Untergruppen ([APP-81, APP-82](../../../ui/doc/spec/05-app-rahmen.md)). Eine Besonderheit ist die Kategorie „Symboltabellen“, die zwischen Liste und Raster umschaltet. Im Raster zeigt jede Kachel das Zeichen der Tabelle ([APP-84](../../../ui/doc/spec/05-app-rahmen.md)).
 
 !shot[ui](symboltabellen-raster-handy "Zielbild: Symboltabellen als Raster")
 
@@ -145,7 +145,7 @@ Eine Kategorie ist eine Seite mit den **direkten Mitgliedern**: Tools und Unterg
 
 ## 5. Gruppen und ihre Reihenfolge (T3)
 
-Eine **Gruppe** fasst verwandte Tools zusammen, zum Beispiel „Buchstabencodes“. Gruppen unterscheiden sich von Kategorien: Eine Kategorie ist eine Hauptrubrik der App, eine Gruppe eine Auswahlliste innerhalb davon ([APP-83](../../../ui/doc/spec/02-framework.md): Eine Gruppe mit genau einem Tool wird übersprungen).
+Eine **Gruppe** fasst verwandte Tools zusammen, zum Beispiel „Buchstabencodes“. Gruppen unterscheiden sich von Kategorien: Eine Kategorie ist eine Hauptrubrik der App, eine Gruppe eine Auswahlliste innerhalb davon ([APP-83](../../../ui/doc/spec/05-app-rahmen.md): Eine Gruppe mit genau einem Tool wird übersprungen).
 
 **Warum ist die Reihenfolge ein eigenes Thema?** Im Bestand ergibt sich die Reihenfolge mancher Unterlisten aus der Position in der 5000 Zeilen langen `registry.dart`. Werden Listen automatisch erzeugt, wäre die Reihenfolge sonst vom Zufall abhängig (zum Beispiel von der Reihenfolge, in der das Dateisystem Ordner liefert). Anforderung [T3](../../anforderungen.md) verlangt deshalb, Reihenfolgen **ausdrücklich zu modellieren**. Die Regel ist [TOOL-012](../../spec/02-tool.md): Gruppen entstehen aus `groups` der Definitionen, die Reihenfolge **innerhalb** einer Gruppe ist `order`, bei Gleichstand `id`, die Gruppen untereinander sortiert nach ID. Eine Gruppen-ID ist zugleich der Textschlüssel `group.<name>`.
 
@@ -202,11 +202,11 @@ flowchart TB
 
 ## 6. Alle Tools, Zuletzt, Häufig
 
-„Alle Tools“ ist **eine einzige** Werkzeugliste (`GcwToolList`) über alle Tools ([APP-86](../../../ui/doc/spec/02-framework.md)). Dieselbe Liste dient als Grundlage für Kategorien, Gruppen und Favoriten. Das spart Code und garantiert gleiches Verhalten.
+„Alle Tools“ ist **eine einzige** Werkzeugliste (`GcwToolList`) über alle Tools ([APP-86](../../../ui/doc/spec/05-app-rahmen.md)). Dieselbe Liste dient als Grundlage für Kategorien, Gruppen und Favoriten. Das spart Code und garantiert gleiches Verhalten.
 
 !shots[ui](liste-alle-handy "Zielbild Handy: Alle Tools mit Buchstabengruppen"; liste-alle-web "Zielbild Web: A–Z-Leiste und Detailpanel")
 
-Ihr Verhalten ([APP-90 bis APP-96](../../../ui/doc/spec/02-framework.md)):
+Ihr Verhalten ([APP-90 bis APP-96](../../../ui/doc/spec/05-app-rahmen.md)):
 
 | Merkmal | Regel |
 |---|---|
@@ -215,11 +215,11 @@ Ihr Verhalten ([APP-90 bis APP-96](../../../ui/doc/spec/02-framework.md)):
 | Schwelle | Suchfeld, Chips und Sortierung erscheinen erst ab **13 Einträgen** |
 | Buchstabengruppen | bei A–Z und mindestens 13 Einträgen je Anfangsbuchstabe eine Karte mit angeheftetem Kopf |
 | Navigation in der Liste | Handy: Buchstabenleiste rechts ab 40 Einträgen. Web: A–Z-Leiste oben |
-| Zustand | Sortierung, Filter und Suchtext sind Ansichtszustand und verfallen beim Verlassen ([APP-100](../../../ui/doc/spec/02-framework.md)) |
+| Zustand | Sortierung, Filter und Suchtext sind Ansichtszustand und verfallen beim Verlassen ([APP-100](../../../ui/doc/spec/05-app-rahmen.md)) |
 
 !shots[ui](liste-haeufig-handy "Zielbild: Sortierung Häufig"; liste-zuletzt-handy "Zielbild: Sortierung Zuletzt mit Fortsetzen-Pille")
 
-Eine Zeile hat bis zu vier Bedienziele: die Zeile selbst (öffnet das Tool **ohne Tab**), die Pille „Fortsetzen“ (öffnet mit dem letzten Stand), den Stern (Favorit) und langes Drücken beziehungsweise Rechtsklick (Optionen-Sheet, [APP-98, APP-103](../../../ui/doc/spec/02-framework.md)).
+Eine Zeile hat bis zu vier Bedienziele: die Zeile selbst (öffnet das Tool **ohne Tab**), die Pille „Fortsetzen“ (öffnet mit dem letzten Stand), den Stern (Favorit) und langes Drücken beziehungsweise Rechtsklick (Optionen-Sheet, [APP-98, APP-103](../../../ui/doc/spec/05-app-rahmen.md)).
 
 !shot[ui](liste-optionen-sheet-handy "Zielbild: Optionen-Sheet mit Fortsetzen, Leer öffnen, In neuem Tab öffnen und Favorit")
 
@@ -237,9 +237,9 @@ if (_sort == ToolSort.recent) {
 return tr(locale, a.titleKey).compareTo(tr(locale, b.titleKey));
 ```
 
-Die letzte Zeile ist der Gleichstand-Fall: A–Z, so wie [APP-90](../../../ui/doc/spec/02-framework.md) es verlangt.
+Die letzte Zeile ist der Gleichstand-Fall: A–Z, so wie [APP-90](../../../ui/doc/spec/05-app-rahmen.md) es verlangt.
 
-> **Änderung (Review R6, Schritt 5a, korrigiert in 5a-Korrektur):** Jede Zeile der Listen („Alle Tools“, „Zuletzt“, Favoriten, Suchtreffer) ist ein `ToolTile` ([`tool_tile.dart`](https://github.com/S-Man42/GCW4.0/blob/main/refactoring/arc/prototype/packages/gcw_app/lib/src/tool_tile.dart)). Er hat zwei Zusätze, die es im Bestand nicht gab:
+> **Änderung (Review R6, Schritt 5a, korrigiert in 5a-Korrektur):** Jede Zeile der Listen („Alle Tools“, „Zuletzt“, Favoriten, Suchtreffer) ist ein `ToolTile` ([`tool_tile.dart`](https://github.com/S-Man42/GCW4.0/blob/main/prototype/packages/gcw_app/lib/src/tool_tile.dart)). Er hat zwei Zusätze, die es im Bestand nicht gab:
 >
 > **1. Die Pille „Fortsetzen“.** Gibt es einen Stand zum Tool, erscheint unter dem Titel eine zweite Zeile mit eigenem Tippbereich (Testschlüssel `resume.<toolId>`). Der Stand ist der des **offenen Tabs**, sonst der **letzte Verlaufsstand** (`lastSavedAt`, [Kapitel 07](07-ui-tool-seite.md)). Die Pille ist ein `ActionChip` mit Play-Symbol („Fortsetzen · vor 3 min“); die Altersangabe kommt aus der reinen Funktion `resumeLabel` (Schlüssel `resume_now`, `resume_min`, `resume_hour`, `resume_day`, Platzhalter `{n}`). Tippen auf die Pille ruft `onResume` des Rahmens; Tippen auf die Zeile ruft `onTap` wie bisher. Manuelle Tools (`RunMode.manual`) zeigen rechts ein Uhr-Symbol statt des Pfeils.
 >
@@ -267,7 +267,7 @@ Die Frage war, ob es für die Buchstabentrenner ein fertiges Flutter-Widget gibt
 
 Quellen: api.flutter.dev, [`SliverMainAxisGroup`](https://api.flutter.dev/flutter/widgets/SliverMainAxisGroup-class.html) und [`PinnedHeaderSliver`](https://api.flutter.dev/flutter/widgets/PinnedHeaderSliver-class.html) (geprüft 2026-12-02). Ein Widget für eine Buchstabenleiste oder einen Index-Scrubber gibt es in Flutter nicht.
 
-**Warum der Kopf an der richtigen Stelle stehen bleibt.** Ein Sliver ist ein Stück einer scrollbaren Fläche. `PinnedHeaderSliver` bleibt oben stehen, solange er sichtbar ist. Liegt er in einer `SliverMainAxisGroup`, hält die Gruppe ihn in ihren Grenzen: Kommt die nächste Gruppe, schiebt deren Kopf den alten hinaus. Genau das Verhalten von [APP-94](../../../ui/doc/spec/02-framework.md). Das ältere `SliverPersistentHeader` könnte das auch, braucht aber einen eigenen Delegate mit festen Höhen; `PinnedHeaderSliver` misst sein Kind selbst und ist deshalb einfacher.
+**Warum der Kopf an der richtigen Stelle stehen bleibt.** Ein Sliver ist ein Stück einer scrollbaren Fläche. `PinnedHeaderSliver` bleibt oben stehen, solange er sichtbar ist. Liegt er in einer `SliverMainAxisGroup`, hält die Gruppe ihn in ihren Grenzen: Kommt die nächste Gruppe, schiebt deren Kopf den alten hinaus. Genau das Verhalten von [APP-94](../../../ui/doc/spec/05-app-rahmen.md). Das ältere `SliverPersistentHeader` könnte das auch, braucht aber einen eigenen Delegate mit festen Höhen; `PinnedHeaderSliver` misst sein Kind selbst und ist deshalb einfacher.
 
 ```dart
 // packages/gcw_app/lib/src/ui_kit/gcw_grouped_list.dart (gekürzt)
@@ -307,7 +307,7 @@ Future<void> _jumpTo(String letter) async {
 
 Geprüfte Alternativen (Details in Q-23): `scrollable_positioned_list` verträgt keine anderen Sliver und damit keine angehefteten Köpfe. `super_sliver_list` könnte es, stammt aber von einer Einzelperson, und das letzte Release ist von 2024-03. Feste Zeilenhöhen würden die Rechnung exakt machen, brechen aber bei großer Schrift. Das Paket bleibt Rückfallebene, falls der Sprung auf echten Geräten sichtbar ruckelt.
 
-**Die Schwellen.** Die UI-Spec verlangt Gruppen ab 13 und die Leiste ab 40 Einträgen ([APP-94, APP-95](../../../ui/doc/spec/02-framework.md)). Der Prototyp hat nur elf Tools und setzt auf der Startseite `groupMinItems: 5` und `scrubberMinItems: 8`, damit man beides sieht. Die Standardwerte des Widgets sind die aus der Spec. Bei „Zuletzt“ gibt es keine Trenner, weil die Reihenfolge dann nicht alphabetisch ist.
+**Die Schwellen.** Die UI-Spec verlangt Gruppen ab 13 und die Leiste ab 40 Einträgen ([APP-94, APP-95](../../../ui/doc/spec/05-app-rahmen.md)). Der Prototyp hat nur elf Tools und setzt auf der Startseite `groupMinItems: 5` und `scrubberMinItems: 8`, damit man beides sieht. Die Standardwerte des Widgets sind die aus der Spec. Bei „Zuletzt“ gibt es keine Trenner, weil die Reihenfolge dann nicht alphabetisch ist.
 
 Die Umlautregel ist eine kleine reine Funktion und deshalb einzeln testbar (`ui_kit_test.dart`):
 
@@ -320,19 +320,19 @@ String letterOf(String title) { // Ä/Ö/Ü zählen als A/O/U, sonst „#“
 }
 ```
 
-Noch nicht im Prototyp: die A–Z-Leiste oben im Web ([APP-96](../../../ui/doc/spec/02-framework.md)), gedimmte Buchstaben ohne Einträge, Gruppenkarten in Spalten.
+Noch nicht im Prototyp: die A–Z-Leiste oben im Web ([APP-96](../../../ui/doc/spec/05-app-rahmen.md)), gedimmte Buchstaben ohne Einträge, Gruppenkarten in Spalten.
 
 > **Prototyp und Zielbild beim Speicher.** `UsageStore` legt je Tool einen eigenen Schlüssel `v1/usage/<toolId>` an, mit dem Umschlag `{v, data}` und `data = {count, lastUsed}` ([STATE-038](../../spec/03-zustand.md), [STATE-023](../../spec/03-zustand.md)). Ein kaputter Datensatz zählt nicht.
 
 ## 7. Favoriten (STATE-034)
 
-Favoriten sind **keine eigene Liste**, sondern dieselbe Werkzeugliste, gefiltert auf die Favoriten ([APP-87](../../../ui/doc/spec/02-framework.md), D17). Es gibt keine eigene Reihenfolge-Verwaltung, kein Ziehen und keine Filter-Chips. Die Anzeige ist alphabetisch nach Titel.
+Favoriten sind **keine eigene Liste**, sondern dieselbe Werkzeugliste, gefiltert auf die Favoriten ([APP-87](../../../ui/doc/spec/05-app-rahmen.md), D17). Es gibt keine eigene Reihenfolge-Verwaltung, kein Ziehen und keine Filter-Chips. Die Anzeige ist alphabetisch nach Titel.
 
 !shots[ui](favoriten-handy "Zielbild: Favoriten als normale Liste"; liste-favoriten-chip-handy "Zielbild: Chip Favoriten in Alle Tools")
 
 !shot[proto](proto-favorites "Prototyp: Favoritenseite, gefüllt aus dem FavoritesStore")
 
-Die technische Regel ist [STATE-034](../../spec/03-zustand.md): Favoriten sind eine **Menge von Tool-IDs** ohne eigene Reihenfolge unter dem Schlüssel `v1/favorites` ([ST-121](../../../ui/doc/spec/05-zustand-und-verlauf.md)); angezeigt wird alphabetisch nach Titel. Stern, Favoritenseite und Rahmen lesen **dieselbe Quelle** (`FavoritesStore`). Unbekannte IDs (zum Beispiel ein entferntes Tool) werden bei der Anzeige übersprungen, aber **nicht gelöscht**. Das schützt Favoriten vor einem Update, das ein Tool vorübergehend umbenennt.
+Die technische Regel ist [STATE-034](../../spec/03-zustand.md): Favoriten sind eine **Menge von Tool-IDs** ohne eigene Reihenfolge unter dem Schlüssel `v1/favorites` ([ST-121](../../../ui/doc/spec/06-zustand.md)); angezeigt wird alphabetisch nach Titel. Stern, Favoritenseite und Rahmen lesen **dieselbe Quelle** (`FavoritesStore`). Unbekannte IDs (zum Beispiel ein entferntes Tool) werden bei der Anzeige übersprungen, aber **nicht gelöscht**. Das schützt Favoriten vor einem Update, das ein Tool vorübergehend umbenennt.
 
 ```dart
 // packages/gcw_app/lib/src/favorites.dart

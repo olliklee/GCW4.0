@@ -42,11 +42,11 @@
 <p>Status: Vorschlag   Klasse: C   Datum: 2026-12-01 Betrifft: U5, T1, P2 Ersetzt teilweise: ADR-0008</p>
 <h2 id="entscheidung">Entscheidung</h2>
 <p>Texte werden aus den ARB-Quellen von einem <strong>eigenen Generator</strong> in einen <strong>reinen Dart-Katalog</strong> übersetzt: Der Modus <code>text</code> von <code>tool/gen.dart</code> erzeugt <code>packages/gcw_core/lib/core/l10n/generated/text_catalog.g.dart</code> mit</p>
-<details class="code" open><summary><span class="code-lang">Code (dart)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl">final class TextCatalog {
-  String? lookup(String key);                 // null = fehlt
-  String format(String key, Map&lt;String,Object?&gt; params);
-  String plural(String oneKey, String otherKey, int count);
-}</code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (dart)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-dart hl"><span class="kd">final</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">TextCatalog</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kt">String</span><span class="o">?</span><span class="w"> </span><span class="n">lookup</span><span class="p">(</span><span class="kt">String</span><span class="w"> </span><span class="n">key</span><span class="p">);</span><span class="w">                 </span><span class="c1">// null = fehlt</span>
+<span class="w">  </span><span class="kt">String</span><span class="w"> </span><span class="n">format</span><span class="p">(</span><span class="kt">String</span><span class="w"> </span><span class="n">key</span><span class="p">,</span><span class="w"> </span><span class="n">Map</span><span class="o">&lt;</span><span class="kt">String</span><span class="p">,</span><span class="kt">Object</span><span class="o">?&gt;</span><span class="w"> </span><span class="n">params</span><span class="p">);</span>
+<span class="w">  </span><span class="kt">String</span><span class="w"> </span><span class="n">plural</span><span class="p">(</span><span class="kt">String</span><span class="w"> </span><span class="n">oneKey</span><span class="p">,</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="n">otherKey</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">count</span><span class="p">);</span>
+<span class="p">}</span></code></pre></div></details>
 <p>Die App kapselt den Katalog in einem <code>LocalizationsDelegate</code>; der Server nutzt denselben Katalog mit <code>Accept-Language</code>. <strong><code>gen-l10n</code> entfällt</strong>; <code>flutter_localizations</code> bleibt nur für Material-Widgets.</p>
 <h2 id="kontext">Kontext</h2>
 <p><code>gen-l10n</code> erzeugt Flutter-Code (<code>package:flutter/…</code>) und bietet keinen Lookup per Schlüssel. Der Kern darf kein Flutter importieren (ARC-002), der Server braucht Texte nach Sprache. Der bisherige Entwurf (ADR-0008) war damit nicht baubar (Review B1).</p>

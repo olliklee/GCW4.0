@@ -51,6 +51,23 @@ gelöscht, höchstens als „ersetzt“ markiert (AGENTS 12.1).
 | 0052 | verfeinert 0042/0044/0046/0048 | R6 Schritt 6b-B: `FileFieldKind`, `FileValue`/`AssetRef`/`AssetStore` (RAM je Tab, nie serialisiert), `BinaryOutput`, `FilePickerPort`, Datei als Base64 im Server, `ctx.partial` (Abbruch verwirft das Teilergebnis), `flag_lookup` ist `omitted` |
 | 0053 | verfeinert 0044/0034/0010 | R6 Schritt 6b-C: Server führt jeden Tool-Lauf in einem eigenen Isolate aus (`GCW_ISOLATE`, Standard an); Zeitlimit und `DELETE` beenden den Isolate hart (auch synchrone Tools); Web bleibt kooperativ; `dart:isolate` nur im Server (ARCH-019) |
 
+## 2a. Pflicht-Lesepfad (höchstens sechs ADRs)
+
+Wer am Neubau mitarbeitet, liest **zuerst nur diese sechs** ADRs. Sie tragen die heutige Architektur; die übrigen
+sind Begründungen, Korrekturen oder Details und werden nur bei Bedarf gelesen (Anforderung „Pflicht-Lesepfad“ in
+[`anforderungen.md`](../anforderungen.md), Abschnitt 13).
+
+| # | ADR | Worum es geht |
+|---|---|---|
+| 1 | [ADR-0002](ADR-0002-schichten-pakete.md) | drei Pakete, flutterfreier Kern, Abhängigkeitsregel |
+| 2 | [ADR-0042](ADR-0042-feldmodell-tool-arten.md) | Tool = Definition (Daten) + Verhalten; Feldmodell, zentrale Prüfung |
+| 3 | [ADR-0044](ADR-0044-einheitlicher-lauf-vertrag.md) | ein Lauf-Vertrag für jedes Tool: Fortschritt, Abbruch, Lauf gehört dem Tab |
+| 4 | [ADR-0045](ADR-0045-ordner-pro-tool-paketschnitt.md) | ein Ordner pro Tool im Kern; wann ein zweiter Ort in der App nötig ist |
+| 5 | [ADR-0047](ADR-0047-body-varianten-komplexe-ein-ausgabe.md) | Standardformular, eigene Ein-/Ausgabe-Views, Symboltabellen |
+| 6 | [ADR-0048](ADR-0048-navigation-von-tool-zu-tool.md) | Tabs mit Navigationsstapel, Tool-zu-Tool-Navigation |
+
+Pflege: Ersetzt ein neuer ADR einen dieser sechs, tritt er an dessen Stelle; die Liste bleibt bei höchstens sechs.
+
 ## 3. Lesereihenfolge für Neueinsteiger
 
 1. `ADR-0001` (Rebuild) → `ADR-0002` (Pakete) → `ADR-0003` (Tool).

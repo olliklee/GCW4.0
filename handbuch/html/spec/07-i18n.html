@@ -46,14 +46,14 @@
 <h2 id="3-suche">3. Suche</h2>
 <div class="table-wrap"><table><thead><tr><th>ID</th><th>Regel</th><th>Bezug</th><th>Prüfweg</th></tr></thead><tbody><tr><td>L10N-012</td><td>Suchbegriffe MÜSSEN als ARB-Schlüssel <code>&lt;toolId&gt;.keywords</code> in <code>keywords</code> der Definition stehen (Wörter durch Leerzeichen getrennt, übersetzbar); gesucht wird in der aktuellen Sprache und auf Englisch. Separate Suchdateien sind unzulässig.</td><td>U5, D20, ADR-0019</td><td><code>registry_coverage_test.dart</code> (jeder Schlüssel hat Text)</td></tr><tr><td>L10N-013</td><td>Der Suchindex MUSS zur Build-Zeit erzeugt werden (Titel, Beschreibung, Keywords, Synonyme; diakritikfrei).</td><td>U5</td><td><code>search_test.dart</code></td></tr><tr><td>L10N-014</td><td>Die Suche MUSS über den Index laufen; sie darf nicht bei jeder Eingabe alle Registry-Einträge neu normalisieren.</td><td>U5, P4</td><td><code>search_test.dart</code></td></tr><tr><td>L10N-015</td><td>Ein Suchtreffer MUSS die Tool-ID liefern; die Anzeige nutzt den lokalisierten Titel.</td><td>U5</td><td><code>search_test.dart</code></td></tr><tr><td>L10N-016</td><td>Der Server MUSS Texte/Fehler über denselben Katalog und <code>Accept-Language</code> auflösen; Fallback ist Englisch. Ergebnisdaten der Logik sind nicht lokalisiert.</td><td>P2, ADR-0032</td><td><code>api_i18n_test.dart</code></td></tr><tr><td>L10N-017</td><td>Die Übersetzung MUSS <code>tr(locale, key)</code> sein: gewählte Sprache → Englisch → Schlüssel selbst (sichtbar, nie <code>'</code>). Eine Sprache wird vor dem Umschalten mit <code>ensureLocale</code> geladen.</td><td>U5, ADR-0032</td><td><code>app_test.dart</code> (Sprache)</td></tr><tr><td>L10N-018</td><td>Der Katalog MUSS je Locale getrennt erzeugt und im Web <code>deferred</code> geladen werden; alle Sprachen im Startbundle sind unzulässig.</td><td>P4, ADR-0032</td><td><code>bundle_report</code></td></tr><tr><td>L10N-019</td><td>Beim Start MÜSSEN die aktuelle Locale und Englisch geladen werden; weitere Sprachen werden beim Wechsel nachgeladen.</td><td>U5, ADR-0032</td><td><code>l10n_test.dart</code></td></tr><tr><td>L10N-020</td><td>App und Web MÜSSEN eine manuelle Sprachwahl in den Einstellungen anbieten; die Wahl wird persistiert.</td><td>U5, ADR-0032</td><td><code>settings_test.dart</code></td></tr><tr><td>L10N-021</td><td><code>logic/</code> und <code>run.dart</code> DÜRFEN NICHT auf Katalog, Locale oder UI-Texte zugreifen; Fehler tragen Codes.</td><td>Q3, ADR-0032</td><td><code>imports_test.dart</code></td></tr></tbody></table></div>
 <h2 id="4-beispiel">4. Beispiel</h2>
-<details class="code" open><summary><span class="code-lang">Code (json)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-json hl">{
-  "toolRotationRot13Title": "ROT-13",
-  "toolRotationRot13Description": "Rotates letters by 13 positions.",
-  "toolRotationRot13Example": "HELLO → URYYB",
-  "toolRotationRot13Mode": "Mode",
-  "toolRotationRot13ModeEncode": "Encode",
-  "toolRotationRot13ModeDecode": "Decode"
-}</code></pre></div></details>
+<details class="code" open><summary><span class="code-lang">Code (json)</span><button type="button" class="code-copy">Kopieren</button></summary><div class="code-body"><pre><code class="language-json hl"><span class="p">{</span>
+<span class="w">  </span><span class="nt">"toolRotationRot13Title"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ROT-13"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"toolRotationRot13Description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Rotates letters by 13 positions."</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"toolRotationRot13Example"</span><span class="p">:</span><span class="w"> </span><span class="s2">"HELLO → URYYB"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"toolRotationRot13Mode"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Mode"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"toolRotationRot13ModeEncode"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Encode"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"toolRotationRot13ModeDecode"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Decode"</span>
+<span class="p">}</span></code></pre></div></details>
 
   </main>
 </div>
